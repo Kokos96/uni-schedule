@@ -19,6 +19,12 @@ export interface NotificationPreferences {
   fridayTime: string;
   /** Independent opt-in toggle for Uni Schedule release/news push notifications (default: false). */
   releaseUpdatesEnabled?: boolean;
+  /** Academic calendar / winter session reminders (v4.3.3). */
+  exam24hEnabled?: boolean;
+  exam1hEnabled?: boolean;
+  creditEveEnabled?: boolean;
+  consultationEnabled?: boolean;
+  academicChangeEnabled?: boolean;
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
@@ -34,6 +40,11 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   fridayEnabled: true,
   fridayTime: '18:00',
   releaseUpdatesEnabled: false,
+  exam24hEnabled: true,
+  exam1hEnabled: true,
+  creditEveEnabled: true,
+  consultationEnabled: true,
+  academicChangeEnabled: true,
 };
 
 export function isPushSupported(): boolean {

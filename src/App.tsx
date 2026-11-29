@@ -20,6 +20,7 @@ import { WeekGridSection } from './components/schedule/WeekGridSection';
 import { WeekStrip } from './components/schedule/WeekStrip';
 import type { BackupImportMeta } from './components/settings/BackupSection';
 import { ToastProvider, useToast } from './components/ui/Toast';
+import { useAcademicCalendar } from './hooks/useAcademicCalendar';
 import { useAttendance } from './hooks/useAttendance';
 import { useCurrentPair } from './hooks/useCurrentPair';
 import { useDeadlines } from './hooks/useDeadlines';
@@ -30,8 +31,12 @@ import { useScheduleSource } from './hooks/useScheduleSource';
 import { useSettings } from './hooks/useSettings';
 import { useTheme } from './hooks/useTheme';
 import { useTodayDate } from './hooks/useTodayDate';
-import type { Lesson, ThemeMode } from './types';
+import type { AttendanceStatus, Lesson, ThemeMode } from './types';
 import type { UniScheduleBackupData } from './types/backup';
+import {
+  resolveAttendanceStatusForLesson,
+  resolveTargetLessonIdForMutation,
+} from './utils/attendanceResolution';
 import {
   addDays,
   formatIsoDate,
@@ -40,7 +45,7 @@ import {
   parseIsoDate,
 } from './utils/date';
 import { isDateWithinCurrentSemester } from './utils/academicCalendar';
-import { buildWeekGrid } from './utils/schedule';
+import { buildWeekGrid, lessonsMap as builtinLessonsMap } from './utils/schedule';
 import {
   INSTALLED_APP_VERSION,
   RELEASES_CATALOG,
@@ -139,7 +144,6 @@ const AppContent: React.FC = () => {
   const {
     records,
     toggleAttendance,
-    getStatus,
     replaceRecords,
     mergeRecords,
     clearRecords,
@@ -557,6 +561,14 @@ const AppContent: React.FC = () => {
 
   const selectedDayAvailability = scheduleSource.getDateAvailability(selectedDate);
 
+  const academicCalendar = useAcademicCalendar({
+    universityId: settings.universityProfile?.universityId ?? 'lnu',
+    facultyId: settings.universityProfile?.facultyId,
+    groupName: settings.universityProfile?.groupName,
+    todayIso,
+    enabled: settings.scheduleSourceMode !== 'unconfigured',
+  });
+
   // On-demand semester history backfill when navigating to an uncovered past date
   useEffect(() => {
     if (
@@ -595,6 +607,44 @@ const AppContent: React.FC = () => {
       (settings.selectedElectives?.length ?? 0) === 0
   );
 
+  const isFep33sProfile =
+    settings.scheduleSourceMode !== 'live' ||
+    !settings.universityProfile?.groupName ||
+    settings.universityProfile.groupName.replace(/\s+/g, '').toUpperCase() === 'ФЕП-33С';
+
+  const attendanceFallbackMap = useMemo(
+    () => (isFep33sProfile ? builtinLessonsMap : new Map<string, Lesson>()),
+    [isFep33sProfile]
+  );
+
+  const getResolvedAttendanceStatus = useCallback(
+    (lessonId: string, dateIso: string): AttendanceStatus | null =>
+      resolveAttendanceStatusForLesson(
+        records,
+        scheduleSource.scheduleMap.get(lessonId),
+        lessonId,
+        dateIso,
+        scheduleSource.scheduleMap,
+        attendanceFallbackMap
+      ),
+    [records, scheduleSource.scheduleMap, attendanceFallbackMap]
+  );
+
+  const handleToggleResolvedAttendance = useCallback(
+    (lessonId: string, dateIso: string, status: AttendanceStatus) => {
+      const targetLessonId = resolveTargetLessonIdForMutation(
+        records,
+        scheduleSource.scheduleMap.get(lessonId),
+        lessonId,
+        dateIso,
+        scheduleSource.scheduleMap,
+        attendanceFallbackMap
+      );
+      toggleAttendance(targetLessonId, dateIso, status);
+    },
+    [records, scheduleSource.scheduleMap, attendanceFallbackMap, toggleAttendance]
+  );
+
   const renderedWeekGrid = (
     <WeekGridSection
       weekDates={weekDates}
@@ -621,8 +671,9 @@ const AppContent: React.FC = () => {
       onShiftWeek={handleShiftWeek}
       onResetToToday={handleResetToToday}
       onSelectDate={handleSelectIsoDate}
-      getAttendanceStatus={getStatus}
-      onToggleAttendance={toggleAttendance}
+      getAcademicEventsForDate={academicCalendar.getEventsForDate}
+      getAttendanceStatus={getResolvedAttendanceStatus}
+      onToggleAttendance={handleToggleResolvedAttendance}
       getNoteCountForLesson={getNoteCountForLesson}
       onOpenNotes={handleOpenNotes}
     />
@@ -714,14 +765,20 @@ const AppContent: React.FC = () => {
               onUpdateSettings={updateSettings}
               teachersMap={scheduleSource.teachersMap}
               classroomsMap={scheduleSource.classroomsMap}
-              getAttendanceStatus={getStatus}
-              onToggleAttendance={toggleAttendance}
+              getAttendanceStatus={getResolvedAttendanceStatus}
+              onToggleAttendance={handleToggleResolvedAttendance}
               notes={notes}
               deadlines={deadlines}
               onOpenNotes={handleOpenNotes}
               onNavigateToDeadlines={() => handleTabChange('deadlines')}
               onNavigateToSettings={() => handleTabChange('settings')}
               isDrawerOpen={notesDrawerTarget !== null}
+              academicEvents={academicCalendar.getEventsForDate(selectedIso)}
+              sessionSummary={academicCalendar.sessionSummary}
+              facultySource={academicCalendar.facultySource}
+              isAcademicEventCompleted={academicCalendar.isEventCompleted}
+              onToggleAcademicEventCompleted={academicCalendar.toggleEventCompleted}
+              onSelectIsoDate={handleSelectIsoDate}
               renderWeekStrip={renderedWeekStrip}
               renderWeekGrid={renderedWeekGrid}
             />

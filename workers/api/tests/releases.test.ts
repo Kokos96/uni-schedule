@@ -351,7 +351,7 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.3.2.1', dryRun: false, confirmLive: true }),
+        body: JSON.stringify({ version: '4.3.3', dryRun: false, confirmLive: true }),
       }),
       env
     );
@@ -362,7 +362,7 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.3.2.1' }),
+        body: JSON.stringify({ version: '4.3.3' }),
       }),
       env
     );

@@ -36,6 +36,11 @@ interface PreferenceRow {
   schedule_change_enabled?: number;
   release_updates_enabled?: number;
   release_updates_enabled_at?: string | null;
+  exam_24h_enabled?: number;
+  exam_1h_enabled?: number;
+  credit_eve_enabled?: number;
+  consultation_enabled?: number;
+  academic_change_enabled?: number;
   updated_at: string;
 }
 
@@ -53,6 +58,11 @@ const DEFAULT_PREFERENCES = {
   fridayTime: '18:00',
   scheduleChangeEnabled: true,
   releaseUpdatesEnabled: false,
+  exam24hEnabled: true,
+  exam1hEnabled: true,
+  creditEveEnabled: true,
+  consultationEnabled: true,
+  academicChangeEnabled: true,
 };
 
 function mapPreferenceRow(row: PreferenceRow) {
@@ -70,6 +80,11 @@ function mapPreferenceRow(row: PreferenceRow) {
     fridayTime: row.friday_time,
     scheduleChangeEnabled: row.schedule_change_enabled !== 0,
     releaseUpdatesEnabled: row.release_updates_enabled === 1,
+    exam24hEnabled: row.exam_24h_enabled !== 0,
+    exam1hEnabled: row.exam_1h_enabled !== 0,
+    creditEveEnabled: row.credit_eve_enabled !== 0,
+    consultationEnabled: row.consultation_enabled !== 0,
+    academicChangeEnabled: row.academic_change_enabled !== 0,
     updatedAt: row.updated_at,
   };
 }
@@ -285,7 +300,9 @@ export async function handleGetNotificationPreferences(
             before_end_enabled, before_end_minutes,
             evening_enabled, evening_time,
             friday_enabled, friday_time, schedule_change_enabled,
-            release_updates_enabled, release_updates_enabled_at, updated_at
+            release_updates_enabled, release_updates_enabled_at,
+            exam_24h_enabled, exam_1h_enabled, credit_eve_enabled,
+            consultation_enabled, academic_change_enabled, updated_at
      FROM notification_preferences
      WHERE user_id = ?`
   )
@@ -318,7 +335,9 @@ export async function handleUpdateNotificationPreferences(
             before_end_enabled, before_end_minutes,
             evening_enabled, evening_time,
             friday_enabled, friday_time, schedule_change_enabled,
-            release_updates_enabled, release_updates_enabled_at, updated_at
+            release_updates_enabled, release_updates_enabled_at,
+            exam_24h_enabled, exam_1h_enabled, credit_eve_enabled,
+            consultation_enabled, academic_change_enabled, updated_at
      FROM notification_preferences
      WHERE user_id = ?`
   )
@@ -400,6 +419,19 @@ export async function handleUpdateNotificationPreferences(
     base.releaseUpdatesEnabled,
     'releaseUpdatesEnabled'
   );
+  const rExam24hEnabled = parseBool(b.exam24hEnabled, base.exam24hEnabled, 'exam24hEnabled');
+  const rExam1hEnabled = parseBool(b.exam1hEnabled, base.exam1hEnabled, 'exam1hEnabled');
+  const rCreditEveEnabled = parseBool(b.creditEveEnabled, base.creditEveEnabled, 'creditEveEnabled');
+  const rConsultationEnabled = parseBool(
+    b.consultationEnabled,
+    base.consultationEnabled,
+    'consultationEnabled'
+  );
+  const rAcademicChangeEnabled = parseBool(
+    b.academicChangeEnabled,
+    base.academicChangeEnabled,
+    'academicChangeEnabled'
+  );
 
   const results = [
     rEnabled,
@@ -415,6 +447,11 @@ export async function handleUpdateNotificationPreferences(
     rFridayTime,
     rScheduleChangeEnabled,
     rReleaseUpdatesEnabled,
+    rExam24hEnabled,
+    rExam1hEnabled,
+    rCreditEveEnabled,
+    rConsultationEnabled,
+    rAcademicChangeEnabled,
   ];
   const invalid = results.find((r) => !r.ok);
   if (invalid && !invalid.ok) {
@@ -439,6 +476,11 @@ export async function handleUpdateNotificationPreferences(
   const fridayTime = (rFridayTime as { ok: true; value: string }).value;
   const scheduleChangeEnabled = (rScheduleChangeEnabled as { ok: true; value: boolean }).value;
   const releaseUpdatesEnabled = (rReleaseUpdatesEnabled as { ok: true; value: boolean }).value;
+  const exam24hEnabled = (rExam24hEnabled as { ok: true; value: boolean }).value;
+  const exam1hEnabled = (rExam1hEnabled as { ok: true; value: boolean }).value;
+  const creditEveEnabled = (rCreditEveEnabled as { ok: true; value: boolean }).value;
+  const consultationEnabled = (rConsultationEnabled as { ok: true; value: boolean }).value;
+  const academicChangeEnabled = (rAcademicChangeEnabled as { ok: true; value: boolean }).value;
 
   const now = new Date().toISOString();
   // Server-managed consent timestamp:
@@ -464,8 +506,10 @@ export async function handleUpdateNotificationPreferences(
        before_end_enabled, before_end_minutes,
        evening_enabled, evening_time,
        friday_enabled, friday_time, schedule_change_enabled,
-       release_updates_enabled, release_updates_enabled_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       release_updates_enabled, release_updates_enabled_at,
+       exam_24h_enabled, exam_1h_enabled, credit_eve_enabled,
+       consultation_enabled, academic_change_enabled, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET
        enabled = excluded.enabled,
        morning_enabled = excluded.morning_enabled,
@@ -481,6 +525,11 @@ export async function handleUpdateNotificationPreferences(
        schedule_change_enabled = excluded.schedule_change_enabled,
        release_updates_enabled = excluded.release_updates_enabled,
        release_updates_enabled_at = excluded.release_updates_enabled_at,
+       exam_24h_enabled = excluded.exam_24h_enabled,
+       exam_1h_enabled = excluded.exam_1h_enabled,
+       credit_eve_enabled = excluded.credit_eve_enabled,
+       consultation_enabled = excluded.consultation_enabled,
+       academic_change_enabled = excluded.academic_change_enabled,
        updated_at = excluded.updated_at`
   )
     .bind(
@@ -499,6 +548,11 @@ export async function handleUpdateNotificationPreferences(
       scheduleChangeEnabled ? 1 : 0,
       releaseUpdatesEnabled ? 1 : 0,
       releaseUpdatesEnabledAt,
+      exam24hEnabled ? 1 : 0,
+      exam1hEnabled ? 1 : 0,
+      creditEveEnabled ? 1 : 0,
+      consultationEnabled ? 1 : 0,
+      academicChangeEnabled ? 1 : 0,
       now
     )
     .run();
@@ -519,6 +573,11 @@ export async function handleUpdateNotificationPreferences(
         fridayTime,
         scheduleChangeEnabled,
         releaseUpdatesEnabled,
+        exam24hEnabled,
+        exam1hEnabled,
+        creditEveEnabled,
+        consultationEnabled,
+        academicChangeEnabled,
         updatedAt: now,
       },
     },

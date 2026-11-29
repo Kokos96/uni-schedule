@@ -5,6 +5,99 @@ export interface AcademicSemesterBounds {
   endDate: string; // YYYY-MM-DD
 }
 
+export type AcademicEventType =
+  | 'lesson'
+  | 'credit'
+  | 'exam'
+  | 'consultation'
+  | 'retake'
+  | 'practice'
+  | 'holiday'
+  | 'semester_start'
+  | 'semester_end';
+
+export type AcademicEventScope = 'university' | 'faculty' | 'group';
+
+export type AcademicConfirmationStatus = 'confirmed' | 'tentative' | 'cancelled' | 'needs_review';
+
+export type FacultyCoverageStatus =
+  | 'VERIFIED'
+  | 'PARTIAL'
+  | 'NOT_PUBLISHED'
+  | 'UNAVAILABLE'
+  | 'NEEDS_REVIEW';
+
+export interface AcademicEvent {
+  id: string;
+  universityId: string;
+  scopeType: AcademicEventScope;
+  facultyId?: string | null;
+  groupId?: string | null;
+  applicableGroups?: string[] | null;
+  academicYear: string;
+  semesterId: string;
+  eventType: AcademicEventType;
+  subject: string;
+  date: string; // YYYY-MM-DD
+  endDate?: string | null; // YYYY-MM-DD for multi-day spans (holidays, retakes)
+  startTime?: string | null; // HH:MM or null ("Час уточнюється")
+  endTime?: string | null;
+  teacher?: string | null;
+  classroom?: string | null;
+  building?: string | null;
+  description?: string | null;
+  sourceUrl?: string | null;
+  sourceHash?: string | null;
+  sourcePublishedAt?: string | null;
+  lastVerifiedAt: string;
+  confirmationStatus: AcademicConfirmationStatus;
+}
+
+export interface FacultyAcademicSource {
+  id: string;
+  universityId: string;
+  facultyId: string;
+  facultyName: string;
+  sourceUrl?: string | null;
+  coverageStatus: FacultyCoverageStatus;
+  discoveredFilesCount: number;
+  coveredGroupsCount: number;
+  eventsCount: number;
+  changeDetected?: boolean;
+  lastCheckedAt: string;
+  note?: string | null;
+}
+
+export interface AcademicEventCompletion {
+  eventId: string;
+  completed: boolean;
+  note?: string | null;
+  updatedAt: string;
+}
+
+export type AcademicPeriodKind =
+  | 'classes'
+  | 'credits'
+  | 'exams'
+  | 'holiday_break'
+  | 'winter_vacation'
+  | 'retakes'
+  | 'practice'
+  | 'next_semester';
+
+export interface AcademicSessionSummary {
+  currentPeriod: AcademicPeriodKind;
+  currentPeriodLabel: string;
+  upcomingExamsCount: number;
+  upcomingCreditsCount: number;
+  completedSessionItems: number;
+  totalSessionItems: number;
+  nextEvent: AcademicEvent | null;
+  daysUntilNextEvent: number | null;
+  daysUntilSessionStart: number | null;
+  activeSimultaneousPeriods: string[];
+}
+
 export interface HistoryChunk {
   from: string; // YYYY-MM-DD
   to: string; // YYYY-MM-DD
@@ -158,5 +251,130 @@ export function resolveHistoryChunkForDate(
     from,
     to,
     label: formatMonthLabelUk(from),
+  };
+}
+
+/** Checks whether an academic event (single-day or multi-day span) occurs on `isoDate`. */
+export function doesAcademicEventOccurOnDate(event: AcademicEvent, isoDate: string): boolean {
+  if (event.confirmationStatus === 'cancelled') return false;
+  const end = event.endDate && event.endDate >= event.date ? event.endDate : event.date;
+  return isoDate >= event.date && isoDate <= end;
+}
+
+/** Filters academic events occurring on a specific calendar date. */
+export function getAcademicEventsForDate(
+  events: ReadonlyArray<AcademicEvent>,
+  isoDate: string
+): AcademicEvent[] {
+  return events
+    .filter((ev) => doesAcademicEventOccurOnDate(ev, isoDate))
+    .sort((a, b) => {
+      const order: Record<AcademicEventType, number> = {
+        exam: 0,
+        credit: 1,
+        retake: 2,
+        consultation: 3,
+        practice: 4,
+        semester_start: 5,
+        semester_end: 6,
+        holiday: 7,
+        lesson: 8,
+      };
+      const typeCmp = order[a.eventType] - order[b.eventType];
+      if (typeCmp !== 0) return typeCmp;
+      return (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99');
+    });
+}
+
+/**
+ * Computes the student's current academic period, countdowns, simultaneous periods
+ * (e.g. retakes during winter vacation), and completion progress from confirmed events.
+ * Purely data-driven — never hardcodes FEKT dates onto other faculties.
+ */
+export function computeAcademicSessionSummary(
+  events: ReadonlyArray<AcademicEvent>,
+  todayIso: string,
+  completionsById: Readonly<Record<string, AcademicEventCompletion>> = {}
+): AcademicSessionSummary {
+  const activeEvents = events.filter((e) => e.confirmationStatus !== 'cancelled');
+  const sessionItems = activeEvents.filter(
+    (e) => e.eventType === 'exam' || e.eventType === 'credit'
+  );
+  const upcomingExams = activeEvents.filter((e) => e.eventType === 'exam' && e.date >= todayIso);
+  const upcomingCredits = activeEvents.filter((e) => e.eventType === 'credit' && e.date >= todayIso);
+
+  const completedSessionItems = sessionItems.filter((e) => Boolean(completionsById[e.id]?.completed)).length;
+
+  const upcomingActionable = activeEvents
+    .filter((e) => (e.eventType === 'exam' || e.eventType === 'credit' || e.eventType === 'consultation') && e.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99'));
+  const nextEvent = upcomingActionable[0] ?? null;
+  const daysUntilNextEvent = nextEvent ? daysBetweenIso(todayIso, nextEvent.date) : null;
+
+  const earliestSessionDate = sessionItems.map((e) => e.date).sort()[0] ?? null;
+  const daysUntilSessionStart =
+    earliestSessionDate && todayIso < earliestSessionDate
+      ? daysBetweenIso(todayIso, earliestSessionDate)
+      : null;
+
+  const todayEvents = getAcademicEventsForDate(activeEvents, todayIso);
+  const simultaneous: string[] = [];
+  if (todayEvents.some((e) => e.eventType === 'retake')) simultaneous.push('Перескладання');
+  if (todayEvents.some((e) => e.eventType === 'holiday')) simultaneous.push('Канікули / святкова перерва');
+  if (todayEvents.some((e) => e.eventType === 'practice')) simultaneous.push('Практика');
+
+  let currentPeriod: AcademicPeriodKind = 'classes';
+  let currentPeriodLabel = 'Навчальний семестр';
+
+  if (todayEvents.some((e) => e.eventType === 'semester_start')) {
+    currentPeriod = 'next_semester';
+    currentPeriodLabel = 'Початок нового семестру';
+  } else if (todayEvents.some((e) => e.eventType === 'retake')) {
+    currentPeriod = 'retakes';
+    currentPeriodLabel = 'Період перескладань';
+  } else if (todayEvents.some((e) => e.eventType === 'holiday')) {
+    const hol = todayEvents.find((e) => e.eventType === 'holiday');
+    if (hol?.subject.toLowerCase().includes('святков')) {
+      currentPeriod = 'holiday_break';
+      currentPeriodLabel = 'Святкова перерва';
+    } else {
+      currentPeriod = 'winter_vacation';
+      currentPeriodLabel = 'Зимові канікули';
+    }
+  } else if (todayEvents.some((e) => e.eventType === 'exam')) {
+    currentPeriod = 'exams';
+    currentPeriodLabel = 'Екзаменаційна сесія';
+  } else if (todayEvents.some((e) => e.eventType === 'credit')) {
+    currentPeriod = 'credits';
+    currentPeriodLabel = 'Заліковий тиждень';
+  } else if (
+    sessionItems.length > 0 &&
+    earliestSessionDate &&
+    todayIso >= earliestSessionDate &&
+    upcomingExams.length > 0
+  ) {
+    currentPeriod = 'exams';
+    currentPeriodLabel = 'Екзаменаційна сесія';
+  } else if (
+    sessionItems.length > 0 &&
+    earliestSessionDate &&
+    todayIso >= earliestSessionDate &&
+    upcomingCredits.length > 0
+  ) {
+    currentPeriod = 'credits';
+    currentPeriodLabel = 'Заліковий тиждень';
+  }
+
+  return {
+    currentPeriod,
+    currentPeriodLabel,
+    upcomingExamsCount: upcomingExams.length,
+    upcomingCreditsCount: upcomingCredits.length,
+    completedSessionItems,
+    totalSessionItems: sessionItems.length,
+    nextEvent,
+    daysUntilNextEvent,
+    daysUntilSessionStart,
+    activeSimultaneousPeriods: simultaneous,
   };
 }

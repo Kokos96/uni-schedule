@@ -26,6 +26,7 @@ import {
 } from '../../utils/date';
 import type { WeekGridData } from '../../utils/schedule';
 import type { ScheduleDateAvailability } from '../../hooks/useScheduleSource';
+import type { AcademicEvent } from '../../utils/academicCalendar';
 import { cn } from '../../utils/cn';
 import { LessonTypeBadge, MetaChip, StatusDot, type StatusDotTone } from '../ui/Badge';
 import { FreeDayIllustration } from '../ui/EditorialOrnaments';
@@ -47,6 +48,7 @@ export interface WeekGridProps {
   getNoteCountForLesson: (lessonId: string, dateIso: string) => number;
   onOpenNotes: (lesson: Lesson, dateIso: string) => void;
   onSelectDate: (dateIso: string) => void;
+  getAcademicEventsForDate?: (dateIso: string) => AcademicEvent[];
   needsElectiveSelection?: boolean;
   onNavigateToSettings?: () => void;
 }
@@ -145,6 +147,7 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
   getNoteCountForLesson,
   onOpenNotes,
   onSelectDate,
+  getAcademicEventsForDate,
   needsElectiveSelection = false,
   onNavigateToSettings,
 }) => {
@@ -270,7 +273,7 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
                       {shortDate}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center gap-1.5">
+                  <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10.5px] text-ink-muted">
                       {day.lessons.length > 0 ? `${day.lessons.length} пар.` : 'Вільно'}
                     </span>
@@ -279,6 +282,34 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
                         Сьогодні
                       </span>
                     )}
+                    {(() => {
+                      const dayAcad = getAcademicEventsForDate?.(day.isoDate) ?? [];
+                      if (dayAcad.length === 0) return null;
+                      const hasExam = dayAcad.some((e) => e.eventType === 'exam');
+                      const hasCredit = dayAcad.some((e) => e.eventType === 'credit');
+                      const label = hasExam
+                        ? 'Іспит'
+                        : hasCredit
+                          ? 'Залік'
+                          : dayAcad[0]!.eventType === 'holiday'
+                            ? 'Канікули'
+                            : 'Сесія';
+                      return (
+                        <span
+                          data-testid={`week-academic-badge-${day.isoDate}`}
+                          className={cn(
+                            'inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.04em]',
+                            hasExam
+                              ? 'bg-terracotta-soft text-terracotta-fg'
+                              : hasCredit
+                                ? 'bg-amber-soft text-amber-fg'
+                                : 'bg-sage-soft text-sage-fg'
+                          )}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </button>
               );
@@ -398,13 +429,28 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
                                           label="Зараз триває"
                                         />
                                       )}
-                                      {attendanceMeta && (
-                                        <span title={`Відмітка: ${attendanceMeta.label}`}>
-                                          <StatusDot
-                                            tone={attendanceMeta.tone}
-                                            size="sm"
-                                            label={`Відмітка: ${attendanceMeta.label}`}
-                                          />
+                                      {attendanceMeta && attendance && (
+                                        <span
+                                          data-testid={`week-cell-attendance-${attendance}`}
+                                          title={`Відмітка: ${attendanceMeta.label}`}
+                                          aria-label={`Відмітка: ${attendanceMeta.label}`}
+                                          className={cn(
+                                            'inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9.5px] font-semibold leading-none',
+                                            attendance === 'present'
+                                              ? 'bg-sage-soft text-sage-fg'
+                                              : attendance === 'absent'
+                                                ? 'bg-terracotta-soft text-terracotta-fg'
+                                                : 'bg-amber-soft text-amber-fg'
+                                          )}
+                                        >
+                                          {attendance === 'present' ? (
+                                            <Check className="h-2.5 w-2.5" weight="bold" aria-hidden="true" />
+                                          ) : attendance === 'absent' ? (
+                                            <X className="h-2.5 w-2.5" weight="bold" aria-hidden="true" />
+                                          ) : (
+                                            <Clock className="h-2.5 w-2.5" weight="bold" aria-hidden="true" />
+                                          )}
+                                          <span className="sr-only">{attendanceMeta.label}</span>
                                         </span>
                                       )}
                                       {noteCount > 0 && (

@@ -347,6 +347,63 @@ export const NotificationsSettingsSection: React.FC = () => {
           </div>
         </div>
 
+        {/* Academic Calendar & Winter Session Reminders (v4.3.3) */}
+        <div className="border-t border-line/70 pt-3 space-y-2.5" data-testid="academic-reminders-settings">
+          <div>
+            <p className="text-xs font-semibold text-ink">
+              Сесія та академічні нагадування
+            </p>
+            <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+              Нагадування про іспити, заліки та консультації за київським часом. Якщо точний час ще уточнюється, нагадування за 1 годину не надсилається.
+            </p>
+          </div>
+          <label className="flex items-center justify-between gap-2 text-xs text-ink">
+            <span>Іспит за 24 години</span>
+            <input
+              type="checkbox"
+              data-testid="academic-exam-24h-toggle"
+              checked={prefs.exam24hEnabled !== false}
+              onChange={(e) => updatePrefs({ exam24hEnabled: e.target.checked })}
+              className="h-4 w-4 accent-[#D88B45]"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-ink">
+            <span>Іспит за 1 годину (коли відомий час)</span>
+            <input
+              type="checkbox"
+              data-testid="academic-exam-1h-toggle"
+              checked={prefs.exam1hEnabled !== false}
+              onChange={(e) => updatePrefs({ exam1hEnabled: e.target.checked })}
+              className="h-4 w-4 accent-[#D88B45]"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-ink">
+            <span>Нагадування про залік напередодні (18:00)</span>
+            <input
+              type="checkbox"
+              data-testid="academic-credit-eve-toggle"
+              checked={prefs.creditEveEnabled !== false}
+              onChange={(e) => updatePrefs({ creditEveEnabled: e.target.checked })}
+              className="h-4 w-4 accent-[#D88B45]"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-ink">
+            <span>Консультації та зміни в офіційному розкладі</span>
+            <input
+              type="checkbox"
+              data-testid="academic-consultation-toggle"
+              checked={prefs.consultationEnabled !== false}
+              onChange={(e) =>
+                updatePrefs({
+                  consultationEnabled: e.target.checked,
+                  academicChangeEnabled: e.target.checked,
+                })
+              }
+              className="h-4 w-4 accent-[#D88B45]"
+            />
+          </label>
+        </div>
+
         {/* Independent Release Updates / News category (default OFF) */}
         <div className="border-t border-line/70 pt-3">
           <div className="flex items-start justify-between gap-3">

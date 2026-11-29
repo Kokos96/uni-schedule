@@ -1,3 +1,9 @@
+import {
+  handleGetAcademicCalendar,
+  handleGetAcademicCompletions,
+  handleGetAcademicSources,
+  handleUpsertAcademicCompletions,
+} from './routes/academic';
 import { handleGetAttendance, handleSyncAttendance } from './routes/attendance';
 import {
   handleLinkDevice,
@@ -72,7 +78,7 @@ export default {
           return errorResponse('DB_UNAVAILABLE', 'База даних недоступна', 503, corsHeaders);
         }
         return jsonResponse(
-          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.3.2.1' },
+          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.3.3' },
           200,
           corsHeaders
         );
@@ -197,6 +203,27 @@ export default {
           methods: ['GET'],
           authRequired: false,
           handler: ({ url: u, env: e, corsHeaders: ch }) => handleGetScheduleHistory(u, e, ch),
+        },
+        {
+          pattern: '/api/academic/calendar',
+          methods: ['GET'],
+          authRequired: false,
+          handler: ({ url: u, env: e, corsHeaders: ch }) => handleGetAcademicCalendar(u, e, ch),
+        },
+        {
+          pattern: '/api/academic/sources',
+          methods: ['GET'],
+          authRequired: false,
+          handler: ({ url: u, env: e, corsHeaders: ch }) => handleGetAcademicSources(u, e, ch),
+        },
+        {
+          pattern: '/api/academic/completions',
+          methods: ['GET', 'PUT'],
+          authRequired: true,
+          handler: ({ request: req, auth, env: e, corsHeaders: ch }) =>
+            req.method === 'GET'
+              ? handleGetAcademicCompletions(auth!, e, ch)
+              : handleUpsertAcademicCompletions(req, auth!, e, ch),
         },
         {
           pattern: '/api/auth/register',

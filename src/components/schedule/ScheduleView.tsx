@@ -7,8 +7,13 @@ import {
   CalendarDots,
   CaretLeft,
   CaretRight,
+  CheckCircle,
+  Clock,
   Columns,
+  GraduationCap,
+  MapPin,
   SlidersHorizontal,
+  User,
 } from '@phosphor-icons/react';
 import type { CurrentPairState } from '../../hooks/useCurrentPair';
 import type {
@@ -16,7 +21,12 @@ import type {
   HistoryLoadStatus,
   ScheduleDateAvailability,
 } from '../../hooks/useScheduleSource';
-import { isDateWithinCurrentSemester } from '../../utils/academicCalendar';
+import {
+  isDateWithinCurrentSemester,
+  type AcademicEvent,
+  type AcademicSessionSummary,
+  type FacultyAcademicSource,
+} from '../../utils/academicCalendar';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
 import {
@@ -55,9 +65,11 @@ import {
 import { EmptyState } from '../ui/EmptyState';
 import { GlassCard } from '../ui/GlassCard';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { AcademicEventDrawer } from './AcademicEventDrawer';
 import { LivePairHero } from './LivePairHero';
 import { PairCard } from './PairCard';
 import { ScheduleSidebarWidgets } from './ScheduleSidebarWidgets';
+import { SessionOverviewCard } from './SessionOverviewCard';
 
 export interface ScheduleViewProps {
   selectedDate: Date;
@@ -97,6 +109,12 @@ export interface ScheduleViewProps {
   onNavigateToDeadlines?: () => void;
   onNavigateToSettings?: () => void;
   isDrawerOpen?: boolean;
+  academicEvents?: AcademicEvent[];
+  sessionSummary?: AcademicSessionSummary;
+  facultySource?: FacultyAcademicSource | null;
+  isAcademicEventCompleted?: (eventId: string) => boolean;
+  onToggleAcademicEventCompleted?: (eventId: string) => void;
+  onSelectIsoDate?: (dateIso: string) => void;
   renderWeekStrip: React.ReactNode;
   renderWeekGrid: React.ReactNode;
 }
@@ -148,9 +166,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onNavigateToDeadlines,
   onNavigateToSettings,
   isDrawerOpen = false,
+  academicEvents = [],
+  sessionSummary,
+  facultySource = null,
+  isAcademicEventCompleted,
+  onToggleAcademicEventCompleted,
+  onSelectIsoDate,
   renderWeekStrip,
   renderWeekGrid,
 }) => {
+  const [selectedAcademicEvent, setSelectedAcademicEvent] = useState<AcademicEvent | null>(null);
   const isDesktop = useIsDesktop();
   const reducedMotion = useAppReducedMotion();
   const [mobileMode, setMobileMode] = useState<DesktopScheduleMode>('day');
@@ -276,8 +301,90 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       ? currentPair.currentLesson?.id
       : undefined;
 
+  const renderAcademicDayEvents = () => {
+    if (!academicEvents || academicEvents.length === 0) return null;
+    return (
+      <div className="space-y-2.5 mb-3" data-testid="academic-day-events">
+        {academicEvents.map((ev) => {
+          const completed = isAcademicEventCompleted?.(ev.id) ?? false;
+          const isExam = ev.eventType === 'exam';
+          const isCredit = ev.eventType === 'credit';
+          const badgeLabel =
+            isExam
+              ? 'Іспит'
+              : isCredit
+                ? 'Залік'
+                : ev.eventType === 'consultation'
+                  ? 'Консультація'
+                  : ev.eventType === 'retake'
+                    ? 'Перескладання'
+                    : ev.eventType === 'holiday'
+                      ? 'Канікули / перерва'
+                      : ev.eventType === 'semester_start'
+                        ? 'Початок семестру'
+                        : ev.eventType;
+          const chipVariant = isExam
+            ? 'terracotta'
+            : isCredit
+              ? 'amber'
+              : ev.eventType === 'holiday'
+                ? 'neutral'
+                : 'sage';
+          return (
+            <button
+              key={ev.id}
+              type="button"
+              onClick={() => setSelectedAcademicEvent(ev)}
+              data-testid={`academic-event-card-${ev.eventType}`}
+              className="w-full text-left rounded-2xl border border-terracotta/30 bg-surface p-3.5 shadow-subtle hover:border-terracotta/60 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <MetaChip variant={chipVariant}>
+                    <GraduationCap size={12} weight="bold" className="mr-0.5" />
+                    {badgeLabel}
+                  </MetaChip>
+                  {completed && (
+                    <MetaChip variant="sage">
+                      <CheckCircle size={12} weight="fill" className="mr-0.5" />
+                      Складено
+                    </MetaChip>
+                  )}
+                </div>
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-ink-secondary shrink-0">
+                  <Clock size={13} />
+                  {ev.startTime ?? 'Час уточнюється'}
+                </span>
+              </div>
+              <p className="mt-2 text-sm font-semibold text-ink">{ev.subject}</p>
+              {(ev.teacher || ev.classroom) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                  {ev.teacher && (
+                    <span className="inline-flex items-center gap-1">
+                      <User size={13} />
+                      {ev.teacher}
+                    </span>
+                  )}
+                  {ev.classroom && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={13} />
+                      {ev.classroom}
+                    </span>
+                  )}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   const renderDayLessons = () => {
     if (visibleDayLessons.length === 0) {
+      if (academicEvents && academicEvents.length > 0) {
+        return <div>{renderAcademicDayEvents()}</div>;
+      }
       const unavailable = dateAvailability === 'outside_coverage' || dateAvailability === 'not_loaded';
       const canBackfillHistory =
         settings.scheduleSourceMode === 'live' &&
@@ -378,6 +485,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
     return (
       <div className="space-y-3">
+        {renderAcademicDayEvents()}
         {isShowingAllParallelToday && hiddenParallelCount > 0 && (
           <div
             data-testid="showing-all-parallel-banner"
@@ -641,6 +749,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               noteCountMap={todayNoteCountMap}
             />
 
+            {sessionSummary && (
+              <SessionOverviewCard
+                summary={sessionSummary}
+                facultySource={facultySource}
+                onJumpToDate={onSelectIsoDate}
+                onSelectEvent={(ev) => {
+                  onSelectIsoDate?.(ev.date);
+                  setSelectedAcademicEvent(ev);
+                }}
+              />
+            )}
+
             <ScheduleSidebarWidgets
               upcomingDeadlines={upcomingDeadlines}
               todayIso={todayIso}
@@ -701,12 +821,31 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   />
                 )}
 
+                {sessionSummary && (
+                  <SessionOverviewCard
+                    summary={sessionSummary}
+                    facultySource={facultySource}
+                    onJumpToDate={onSelectIsoDate}
+                    onSelectEvent={(ev) => {
+                      onSelectIsoDate?.(ev.date);
+                      setSelectedAcademicEvent(ev);
+                    }}
+                  />
+                )}
+
                 {renderDayLessons()}
               </motion.div>
             </AnimatePresence>
           </SwipeableDayContainer>
         </div>
       )}
+
+      <AcademicEventDrawer
+        event={selectedAcademicEvent}
+        isCompleted={selectedAcademicEvent ? Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id)) : false}
+        onClose={() => setSelectedAcademicEvent(null)}
+        onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
+      />
     </div>
   );
 };

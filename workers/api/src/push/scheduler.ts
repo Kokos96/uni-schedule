@@ -108,6 +108,11 @@ export interface ActiveSubscriptionRow {
   evening_time: string;
   friday_enabled: number;
   friday_time: string;
+  exam_24h_enabled?: number;
+  exam_1h_enabled?: number;
+  credit_eve_enabled?: number;
+  consultation_enabled?: number;
+  academic_change_enabled?: number;
   department?: string | null;
   elective_course?: string | null;
   selected_electives?: string | null;
@@ -681,6 +686,217 @@ export interface CronRunStats {
 const MAX_SUBSCRIPTIONS_PER_TICK = 25;
 const MAX_CONCURRENT_DELIVERIES = 10;
 
+export interface ScheduledAcademicEventRow {
+  id: string;
+  event_type: string;
+  subject: string;
+  event_date: string;
+  start_time: string | null;
+  teacher: string | null;
+  classroom: string | null;
+  confirmation_status: string;
+}
+
+export interface AcademicReminderCandidate {
+  dedupKey: string;
+  type: 'exam_24h' | 'exam_1h' | 'credit_eve' | 'consultation';
+  eventId: string;
+  eventDate: string;
+  payload: PushPayload;
+}
+
+/**
+ * Evaluates window-bounded academic reminders (exams, credits, consultations) in the user's
+ * local timezone (Europe/Kyiv by default).
+ *
+ * CRITICAL SAFETY INVARIANT:
+ * - Never generates a fake `exam_1h` reminder when `start_time` is NULL ("Час уточнюється").
+ * - Respects explicit user opt-out flags (`exam_24h_enabled`, `exam_1h_enabled`, `credit_eve_enabled`, `consultation_enabled`).
+ */
+export function evaluateAcademicRemindersForUser(
+  row: ActiveSubscriptionRow,
+  local: LocalDateTimeParts,
+  academicEvents: ScheduledAcademicEventRow[]
+): AcademicReminderCandidate[] {
+  const candidates: AcademicReminderCandidate[] = [];
+  const tomorrowIso = addDaysToIso(local.isoDate, 1);
+
+  for (const ev of academicEvents) {
+    if (ev.confirmation_status !== 'confirmed') continue;
+    const roomStr = ev.classroom ? `, ${ev.classroom}` : '';
+    const teacherStr = ev.teacher ? ` (${ev.teacher})` : '';
+
+    // 1. Exam 24h before (fires tomorrow's exam at its start_time, or 09:00 if time TBD)
+    if (
+      ev.event_type === 'exam' &&
+      ev.event_date === tomorrowIso &&
+      row.exam_24h_enabled !== 0
+    ) {
+      const targetMin = ev.start_time ? (hhmmToMinutes(ev.start_time) ?? 9 * 60) : 9 * 60;
+      if (isTimeInCronWindow(local.minutesOfDay, targetMin)) {
+        const timeLabel = ev.start_time ? ` о ${ev.start_time}` : ' (час уточнюється)';
+        candidates.push({
+          dedupKey: `academic:exam_24h:${ev.id}:${ev.event_date}:${row.sub_id}`,
+          type: 'exam_24h',
+          eventId: ev.id,
+          eventDate: ev.event_date,
+          payload: {
+            title: `Іспит завтра${timeLabel}`,
+            body: `${ev.subject}${roomStr}${teacherStr}`,
+            tag: `academic-exam-24h-${ev.id}`,
+            url: `/?date=${ev.event_date}`,
+          },
+        });
+      }
+    }
+
+    // 2. Exam 1h before — ONLY when official start_time is explicitly known!
+    if (
+      ev.event_type === 'exam' &&
+      ev.event_date === local.isoDate &&
+      row.exam_1h_enabled !== 0 &&
+      ev.start_time
+    ) {
+      const startMin = hhmmToMinutes(ev.start_time);
+      if (startMin !== null && startMin >= 60 && isTimeInCronWindow(local.minutesOfDay, startMin - 60)) {
+        candidates.push({
+          dedupKey: `academic:exam_1h:${ev.id}:${ev.event_date}:${row.sub_id}`,
+          type: 'exam_1h',
+          eventId: ev.id,
+          eventDate: ev.event_date,
+          payload: {
+            title: `Іспит за годину (${ev.start_time})`,
+            body: `${ev.subject}${roomStr}${teacherStr}`,
+            tag: `academic-exam-1h-${ev.id}`,
+            url: `/?date=${ev.event_date}`,
+          },
+        });
+      }
+    }
+
+    // 3. Credit eve reminder (18:00 the day before a credit)
+    if (
+      ev.event_type === 'credit' &&
+      ev.event_date === tomorrowIso &&
+      row.credit_eve_enabled !== 0
+    ) {
+      if (isTimeInCronWindow(local.minutesOfDay, 18 * 60)) {
+        const timeLabel = ev.start_time ? ` о ${ev.start_time}` : '';
+        candidates.push({
+          dedupKey: `academic:credit_eve:${ev.id}:${ev.event_date}:${row.sub_id}`,
+          type: 'credit_eve',
+          eventId: ev.id,
+          eventDate: ev.event_date,
+          payload: {
+            title: `Залік завтра${timeLabel}`,
+            body: `${ev.subject}${roomStr}${teacherStr}`,
+            tag: `academic-credit-eve-${ev.id}`,
+            url: `/?date=${ev.event_date}`,
+          },
+        });
+      }
+    }
+
+    // 4. Consultation reminder (1h before if start_time known, else 08:30 on the day)
+    if (
+      ev.event_type === 'consultation' &&
+      ev.event_date === local.isoDate &&
+      row.consultation_enabled !== 0
+    ) {
+      const startMin = ev.start_time ? hhmmToMinutes(ev.start_time) : null;
+      const targetMin = startMin !== null && startMin >= 60 ? startMin - 60 : 8 * 60 + 30;
+      if (isTimeInCronWindow(local.minutesOfDay, targetMin)) {
+        const timeLabel = ev.start_time ? ` о ${ev.start_time}` : '';
+        candidates.push({
+          dedupKey: `academic:consultation:${ev.id}:${ev.event_date}:${row.sub_id}`,
+          type: 'consultation',
+          eventId: ev.id,
+          eventDate: ev.event_date,
+          payload: {
+            title: `Консультація сьогодні${timeLabel}`,
+            body: `${ev.subject}${roomStr}${teacherStr}`,
+            tag: `academic-consultation-${ev.id}`,
+            url: `/?date=${ev.event_date}`,
+          },
+        });
+      }
+    }
+  }
+
+  return candidates;
+}
+
+export interface AcademicEventChangeNotice {
+  eventId: string;
+  eventType: string;
+  subject: string;
+  changeKind: 'rescheduled' | 'cancelled' | 'updated';
+  changeRevision: string; // stable hash/timestamp of this specific change
+  eventDate: string;
+  previousDate?: string | null;
+  startTime?: string | null;
+  classroom?: string | null;
+}
+
+export interface AcademicChangeCandidate {
+  dedupKey: string;
+  type: 'academic_change';
+  eventId: string;
+  eventDate: string;
+  reminderType: string;
+  payload: PushPayload;
+}
+
+/**
+ * Evaluates academic_change Push notifications for rescheduled, cancelled, or updated
+ * academic events (exams, credits, consultations).
+ * Strictly enforces:
+ * - explicit user opt-out (`academic_change_enabled === 0`)
+ * - atomic per-revision deduplication (`academic:change:<eventId>:<changeRevision>:<subId>`)
+ */
+export function evaluateAcademicChangeNotificationsForUser(
+  row: ActiveSubscriptionRow,
+  changes: AcademicEventChangeNotice[]
+): AcademicChangeCandidate[] {
+  if (row.academic_change_enabled === 0) return [];
+  const candidates: AcademicChangeCandidate[] = [];
+
+  for (const ch of changes) {
+    const timeStr = ch.startTime ? ` о ${ch.startTime}` : '';
+    const roomStr = ch.classroom ? `, ${ch.classroom}` : '';
+    let title: string;
+    let body: string;
+
+    if (ch.changeKind === 'cancelled') {
+      title = `Скасовано подію сесії`;
+      body = `${ch.subject} (${ch.eventDate}) позначено як скасовану в офіційному розкладі.`;
+    } else if (ch.changeKind === 'rescheduled') {
+      const fromStr = ch.previousDate && ch.previousDate !== ch.eventDate ? `з ${ch.previousDate} ` : '';
+      title = `Перенесено подію сесії`;
+      body = `${ch.subject}: перенесено ${fromStr}на ${ch.eventDate}${timeStr}${roomStr}`;
+    } else {
+      title = `Оновлення розкладу сесії`;
+      body = `${ch.subject} (${ch.eventDate}${timeStr}${roomStr})`;
+    }
+
+    candidates.push({
+      dedupKey: `academic:change:${ch.eventId}:${ch.changeRevision}:${row.sub_id}`,
+      type: 'academic_change',
+      eventId: ch.eventId,
+      eventDate: ch.eventDate,
+      reminderType: `academic_change:${ch.changeRevision}`,
+      payload: {
+        title,
+        body,
+        tag: `academic-change-${ch.eventId}-${ch.changeRevision}`,
+        url: `/?date=${ch.eventDate}`,
+      },
+    });
+  }
+
+  return candidates;
+}
+
 export async function runNotificationCron(
   env: Env,
   nowUtc: Date = new Date()
@@ -726,6 +942,11 @@ export async function runNotificationCron(
             np.before_end_enabled, np.before_end_minutes,
             np.evening_enabled, np.evening_time,
             np.friday_enabled, np.friday_time,
+            COALESCE(np.exam_24h_enabled, 1) AS exam_24h_enabled,
+            COALESCE(np.exam_1h_enabled, 1) AS exam_1h_enabled,
+            COALESCE(np.credit_eve_enabled, 1) AS credit_eve_enabled,
+            COALESCE(np.consultation_enabled, 1) AS consultation_enabled,
+            COALESCE(np.academic_change_enabled, 1) AS academic_change_enabled,
             sp.department, sp.elective_course, sp.selected_electives, sp.selected_track,
             sp.selected_parallel_groups, sp.revision, ug.schedule_source_type, ug.covered_from, ug.covered_to
      FROM push_subscriptions ps
@@ -743,6 +964,7 @@ export async function runNotificationCron(
   // Cache in-flight Promises per (groupKey, date/week) so concurrent Promise.allSettled subscribers
   // in the same Cron tick truly share 1 SQL query per unique group!
   const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
+  const academicEventsCache = new Map<string, Promise<ScheduledAcademicEventRow[]>>();
   const fridayWeekScheduleCache = new Map<string, Promise<Array<{
     lesson_id: string;
     lesson_date: string | null;
@@ -761,30 +983,51 @@ export async function runNotificationCron(
     try {
       const local = getLocalDateTimeParts(nowUtc, row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
-      if (
-        row.schedule_source_type === 'dated' &&
-        ((row.covered_from && local.isoDate < row.covered_from) ||
-          (row.covered_to && local.isoDate > row.covered_to))
-      ) {
-        return;
-      }
       const groupKey = `${row.university_id}:${row.group_id}`;
       const dayCacheKey = `${groupKey}:${local.isoDate}`;
+      const outsideLessonCoverage =
+        row.schedule_source_type === 'dated' &&
+        ((row.covered_from && local.isoDate < row.covered_from) ||
+          (row.covered_to && local.isoDate > row.covered_to));
 
-      let todayPromise = dayScheduleCache.get(dayCacheKey);
-      if (!todayPromise) {
-        todayPromise = env.DB.prepare(
-          `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
-                  subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, status
-           FROM schedule_entries
-           WHERE group_id = ? AND (lesson_date = ? OR (lesson_date IS NULL AND day_of_week = ?))`
+      // Fetch group-scoped academic events for [today, tomorrow] (1 shared D1 query per active group)
+      let acadPromise = academicEventsCache.get(dayCacheKey);
+      if (!acadPromise) {
+        const tomorrowIso = addDaysToIso(local.isoDate, 1);
+        acadPromise = env.DB.prepare(
+          `SELECT id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
+           FROM academic_events
+           WHERE university_id = ?
+             AND group_id = ?
+             AND confirmation_status = 'confirmed'
+             AND event_date IN (?, ?)`
         )
-          .bind(groupKey, local.isoDate, local.weekday)
-          .all<ScheduledLessonRow>()
-          .then((res) => res.results ?? []);
-        dayScheduleCache.set(dayCacheKey, todayPromise);
+          .bind(row.university_id, groupKey, local.isoDate, tomorrowIso)
+          .all<ScheduledAcademicEventRow>()
+          .then((r) => r.results ?? [])
+          .catch(() => []);
+        academicEventsCache.set(dayCacheKey, acadPromise);
       }
-      const todayLessons = await todayPromise;
+      const academicRows = await acadPromise;
+      const academicCandidates = evaluateAcademicRemindersForUser(row, local, academicRows);
+
+      let todayLessons: ScheduledLessonRow[] = [];
+      if (!outsideLessonCoverage) {
+        let todayPromise = dayScheduleCache.get(dayCacheKey);
+        if (!todayPromise) {
+          todayPromise = env.DB.prepare(
+            `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
+                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, status
+             FROM schedule_entries
+             WHERE group_id = ? AND (lesson_date = ? OR (lesson_date IS NULL AND day_of_week = ?))`
+          )
+            .bind(groupKey, local.isoDate, local.weekday)
+            .all<ScheduledLessonRow>()
+            .then((res) => res.results ?? []);
+          dayScheduleCache.set(dayCacheKey, todayPromise);
+        }
+        todayLessons = await todayPromise;
+      }
 
       // O1 (v4.3.2): Check Friday time window eligibility BEFORE executing expensive week SQL query,
       // and reuse raw group week rows via per-tick Promise cache without mixing personal filters!
@@ -882,14 +1125,30 @@ export async function runNotificationCron(
         );
       }
 
-      const candidates = evaluateNotificationsForUser(
-        row,
-        local,
-        todayLessons,
-        weekLessons.length,
-        todaySummary,
-        weekSummary
-      );
+      const lessonCandidates = outsideLessonCoverage
+        ? []
+        : evaluateNotificationsForUser(
+            row,
+            local,
+            todayLessons,
+            weekLessons.length,
+            todaySummary,
+            weekSummary
+          );
+      const candidates: Array<{
+        dedupKey: string;
+        type: string;
+        payload: PushPayload;
+        academicMeta?: { eventId: string; eventDate: string };
+      }> = [
+        ...lessonCandidates,
+        ...academicCandidates.map((ac) => ({
+          dedupKey: ac.dedupKey,
+          type: ac.type,
+          payload: ac.payload,
+          academicMeta: { eventId: ac.eventId, eventDate: ac.eventDate },
+        })),
+      ];
 
       if (candidates.length > 0 && typeof row.revision === 'number') {
         const currentProfile = await env.DB.prepare(
@@ -953,6 +1212,23 @@ export async function runNotificationCron(
           )
             .bind(nowIso, row.sub_id)
             .run();
+          if (candidate.academicMeta) {
+            await env.DB.prepare(
+              `INSERT OR IGNORE INTO academic_notification_deliveries (
+                 id, user_id, event_id, reminder_type, event_date, sent_at
+               ) VALUES (?, ?, ?, ?, ?, ?)`
+            )
+              .bind(
+                crypto.randomUUID(),
+                row.user_id,
+                candidate.academicMeta.eventId,
+                candidate.type,
+                candidate.academicMeta.eventDate,
+                nowIso
+              )
+              .run()
+              .catch(() => {});
+          }
         } else if (sendRes.expired) {
           stats.expiredDeleted += 1;
           await env.DB.batch([

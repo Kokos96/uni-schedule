@@ -8,6 +8,7 @@ import type { AttendanceStatus, Classroom, Lesson, ScheduleSourceMode, Teacher, 
 import { formatIsoDate, formatShortDateUa } from '../../utils/date';
 import type { WeekGridData } from '../../utils/schedule';
 import type { ScheduleDateAvailability } from '../../hooks/useScheduleSource';
+import type { AcademicEvent } from '../../utils/academicCalendar';
 import { GlassCard } from '../ui/GlassCard';
 
 const WeekGrid = lazy(() =>
@@ -33,6 +34,7 @@ export interface WeekGridSectionProps {
   onShiftWeek: (deltaWeeks: number) => void;
   onResetToToday: () => void;
   onSelectDate: (dateIso: string) => void;
+  getAcademicEventsForDate?: (dateIso: string) => AcademicEvent[];
   getAttendanceStatus: (lessonId: string, dateIso: string) => AttendanceStatus | null;
   onToggleAttendance: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
   getNoteCountForLesson: (lessonId: string, dateIso: string) => number;
@@ -56,6 +58,7 @@ export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
   onShiftWeek,
   onResetToToday,
   onSelectDate,
+  getAcademicEventsForDate,
   getAttendanceStatus,
   onToggleAttendance,
   getNoteCountForLesson,
@@ -150,6 +153,7 @@ export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
           getNoteCountForLesson={getNoteCountForLesson}
           onOpenNotes={onOpenNotes}
           onSelectDate={onSelectDate}
+          getAcademicEventsForDate={getAcademicEventsForDate}
         />
       </Suspense>
     </div>
