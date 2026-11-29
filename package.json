@@ -1,12 +1,13 @@
 {
   "name": "uni-schedule",
   "private": true,
-  "version": "4.3.1",
+  "version": "4.3.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test:unit": "npx tsx --test tests/unit/*.test.ts tests/unit/*.test.tsx",
     "preview": "vite preview"
   },
   "dependencies": {

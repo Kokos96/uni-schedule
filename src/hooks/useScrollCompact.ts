@@ -50,6 +50,7 @@ export function useScrollDockProgress({
   const [dockState, setDockState] = useState<'expanded' | 'compact'>('expanded');
 
   const lastYRef = useRef(0);
+  const lastScrollHeightRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
   const suppressUntilRef = useRef(0);
@@ -100,12 +101,26 @@ export function useScrollDockProgress({
       if (pausedRef.current) return;
 
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      // Ignore synthetic scroll/pan events while user is pinch-zoomed on iOS/mobile
+      if (window.visualViewport && window.visualViewport.scale > 1.03) {
+        return;
+      }
+
       const rawY = window.scrollY;
-      const maxScroll = Math.max(
-        0,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
+      const scrollHeight = document.documentElement.scrollHeight;
+      const maxScroll = Math.max(0, scrollHeight - window.innerHeight);
       const y = Math.max(0, Math.min(rawY, maxScroll));
+
+      // Ignore layout-shift scroll clamps (e.g. toggling settings/electives changing page height)
+      if (
+        lastScrollHeightRef.current > 0 &&
+        Math.abs(scrollHeight - lastScrollHeightRef.current) > 4
+      ) {
+        lastScrollHeightRef.current = scrollHeight;
+        lastYRef.current = y;
+        return;
+      }
+      lastScrollHeightRef.current = scrollHeight;
 
       if (now < suppressUntilRef.current) {
         lastYRef.current = y;

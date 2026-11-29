@@ -119,10 +119,108 @@ export function readCachedSchedule(profile: StudentSelection | undefined): Norma
   return null;
 }
 
+function rangesTouchOrOverlap(
+  aFrom: string | undefined,
+  aTo: string | undefined,
+  bFrom: string,
+  bTo: string
+): boolean {
+  if (!aFrom || !aTo) return false;
+  const addOneDay = (iso: string): string => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+  return addOneDay(aTo) >= bFrom && addOneDay(bTo) >= aFrom;
+}
+
+/**
+ * Preserves confirmed historical AND future dated lessons outside the refreshed
+ * `[incoming.coveredFrom, incoming.coveredTo]` window when a newer rolling-window
+ * schedule arrives for the same compatible group.
+ * Inside `[incoming.coveredFrom, incoming.coveredTo]`, `incoming` is authoritative so
+ * confirmed substitutions, cancellations, and reschedules are reflected accurately.
+ * Coverage bounds are extended only when the old and new windows touch or overlap;
+ * if there is an unfetched gap, coverage stays honest (`incoming.coveredFrom..coveredTo`).
+ */
+export function mergeScheduleHistory(
+  existing: NormalizedSchedule | null,
+  incoming: NormalizedSchedule
+): NormalizedSchedule {
+  if (!existing || !isScheduleCompatibleWithProfile(existing, incoming)) {
+    return incoming;
+  }
+  const incomingIsDated =
+    incoming.sourceType === 'dated' || incoming.lessons.some((l) => Boolean(l.date));
+  if (!incomingIsDated || !incoming.coveredFrom || !incoming.coveredTo) {
+    return incoming;
+  }
+
+  // Never allow an empty/partial incoming payload to wipe valid existing history
+  if (incoming.lessons.length === 0 && existing.lessons.length > 0) {
+    return existing;
+  }
+
+  const windowFrom = incoming.coveredFrom;
+  const windowTo = incoming.coveredTo;
+  const preservedOutsideWindow = existing.lessons.filter(
+    (l) => typeof l.date === 'string' && (l.date < windowFrom || l.date > windowTo)
+  );
+  if (preservedOutsideWindow.length === 0) {
+    return incoming;
+  }
+
+  const seenKeys = new Set<string>();
+  const mergedLessons = [];
+  for (const lesson of preservedOutsideWindow) {
+    const k = `${lesson.date ?? ''}::${lesson.id}`;
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      mergedLessons.push(lesson);
+    }
+  }
+  for (const lesson of incoming.lessons) {
+    const k = `${lesson.date ?? ''}::${lesson.id}`;
+    if (!seenKeys.has(k)) {
+      seenKeys.add(k);
+      mergedLessons.push(lesson);
+    }
+  }
+  mergedLessons.sort((a, b) => {
+    const dateCmp = (a.date ?? '').localeCompare(b.date ?? '');
+    if (dateCmp !== 0) return dateCmp;
+    return a.number - b.number;
+  });
+
+  const contiguous = rangesTouchOrOverlap(
+    existing.coveredFrom,
+    existing.coveredTo,
+    windowFrom,
+    windowTo
+  );
+  const coveredFrom =
+    contiguous && existing.coveredFrom && existing.coveredFrom < windowFrom
+      ? existing.coveredFrom
+      : windowFrom;
+  const coveredTo =
+    contiguous && existing.coveredTo && existing.coveredTo > windowTo
+      ? existing.coveredTo
+      : windowTo;
+
+  return {
+    ...incoming,
+    coveredFrom,
+    coveredTo,
+    lessons: mergedLessons,
+  };
+}
+
 export function writeCachedSchedule(schedule: NormalizedSchedule): boolean {
   if (!isValidCachedSchedule(schedule)) return false;
   const entries = readEntries();
-  entries[scheduleIdentity(schedule)] = schedule;
+  const key = scheduleIdentity(schedule);
+  const existing = entries[key] ?? null;
+  entries[key] = mergeScheduleHistory(existing, schedule);
   const bounded = Object.fromEntries(Object.entries(entries)
     .sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt))
     .slice(0, MAX_ENTRIES));

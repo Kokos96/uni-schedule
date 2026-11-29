@@ -71,7 +71,14 @@ export const NotificationsSettingsSection: React.FC = () => {
     try {
       await subscribeDeviceToPush();
       setIsSubscribed(true);
-      const next = { ...prefs, enabled: true };
+      // v4.3.2: On new Push opt-in, enable release updates by default unless the user previously opted out explicitly.
+      const explicitDecision = readStorage<string | null>('uni_schedule_release_push_decision_v1', null);
+      const nextReleaseEnabled =
+        explicitDecision === 'opt_out' ? false : true;
+      if (!explicitDecision) {
+        writeStorage('uni_schedule_release_push_decision_v1', 'opt_in');
+      }
+      const next = { ...prefs, enabled: true, releaseUpdatesEnabled: nextReleaseEnabled };
       setPrefs(next);
       writeStorage(PUSH_PREFS_KEY, next);
       await syncNotificationPreferences(next);
@@ -150,15 +157,20 @@ export const NotificationsSettingsSection: React.FC = () => {
 
       <div className="flex flex-wrap items-center gap-2">
         {!isSubscribed ? (
-          <button
-            type="button"
-            disabled={busy || !pushSupported || (isIos && !standalone)}
-            onClick={() => void handleEnablePush()}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber px-3.5 text-xs font-semibold text-[#242522] transition-all hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
-          >
-            <Bell weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Увімкнути сповіщення</span>
-          </button>
+          <div className="w-full space-y-2">
+            <button
+              type="button"
+              disabled={busy || !pushSupported || (isIos && !standalone)}
+              onClick={() => void handleEnablePush()}
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber px-3.5 text-xs font-semibold text-[#242522] transition-all hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+            >
+              <Bell weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Увімкнути сповіщення</span>
+            </button>
+            <p className="text-[11px] leading-snug text-ink-secondary">
+              Включає нагадування про пари, підсумки дня/тижня та «Новини та оновлення» — кожну категорію можна вимкнути окремо нижче.
+            </p>
+          </div>
         ) : (
           <button
             type="button"
@@ -171,6 +183,42 @@ export const NotificationsSettingsSection: React.FC = () => {
           </button>
         )}
       </div>
+
+      {/* One-time transparent confirmation for existing Push subscribers from <= v4.3.1 */}
+      {isSubscribed &&
+        !prefs.releaseUpdatesEnabled &&
+        readStorage<string | null>('uni_schedule_release_push_decision_v1', null) === null && (
+          <div
+            data-testid="release-updates-existing-prompt"
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-amber/35 bg-amber-soft/60 p-3 text-xs"
+          >
+            <p className="min-w-0 flex-1 leading-snug text-ink">
+              Отримувати короткі сповіщення про нові версії Uni Schedule?
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  writeStorage('uni_schedule_release_push_decision_v1', 'opt_in');
+                  updatePrefs({ releaseUpdatesEnabled: true });
+                }}
+                className="rounded-lg bg-amber px-2.5 py-1 text-[11px] font-semibold text-[#242522]"
+              >
+                Увімкнути
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  writeStorage('uni_schedule_release_push_decision_v1', 'opt_out');
+                  updatePrefs({ releaseUpdatesEnabled: false });
+                }}
+                className="rounded-lg border border-line bg-surface-elevated px-2.5 py-1 text-[11px] font-medium text-ink-secondary"
+              >
+                Ні, дякую
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Granular Notification Preferences */}
       <div className="space-y-2.5 border-t border-line/70 pt-3">
@@ -331,7 +379,13 @@ export const NotificationsSettingsSection: React.FC = () => {
               type="checkbox"
               aria-label="Новини та оновлення"
               checked={Boolean(prefs.releaseUpdatesEnabled)}
-              onChange={(e) => updatePrefs({ releaseUpdatesEnabled: e.target.checked })}
+              onChange={(e) => {
+                writeStorage(
+                  'uni_schedule_release_push_decision_v1',
+                  e.target.checked ? 'opt_in' : 'opt_out'
+                );
+                updatePrefs({ releaseUpdatesEnabled: e.target.checked });
+              }}
               className="mt-0.5 h-4 w-4 shrink-0 accent-[#D88B45]"
             />
           </div>

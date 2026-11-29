@@ -1,5 +1,12 @@
 # Release Notes — Uni Schedule
 
+## v4.3.2 (2026-11-29) — Stability & Offline Recovery
+
+- **Offline-First (SW `v17`):** Build-aware атомарний precaching усіх Vite JS/CSS чанків (включно з lazy-вкладками), швидкий timeout-fallback навігації (`2500 мс`) та реальний індикатор готовності до офлайн-роботи.
+- **Історія розкладу та відвідуваності:** Збереження минулих дат розкладу в D1 та `scheduleCache` при синхронізації нових періодів; повна історія відвідуваності за замовчуванням у `StatsView` із fallback-зіставленням legacy IDs.
+- **iOS PWA, UX та Push-згода:** Стабілізовано `BottomNav`, усунуто випадковий double-tap zoom без блокування pinch-zoom, оновлено `black-translucent` статус-бар і нижні відступи, оновлено прозору згоду «Новини та оновлення».
+- **Інфраструктура (O1–O2):** Виправлено п'ятничний баг `weekRes` у `scheduler.ts` і підготовлено вимкнення idle staging Cron у `wrangler.toml`. Деталі: [docs/releases/v4.3.2.md](releases/v4.3.2.md).
+
 ## v4.3.1 (2026-11-26) — Signature Animation Correction
 
 - **Покращена анімація запуску (Hybrid №25):** Точніше відтворення Signature Calendar Reveal (`3000 мс`, `prefers-reduced-motion` `280 мс`) на єдиному `elapsed`-time `rAF` timeline без покадрових React `setState`.

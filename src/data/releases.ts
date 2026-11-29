@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.3.1';
+export const INSTALLED_APP_VERSION = '4.3.2';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -69,9 +69,37 @@ export function compareSemver(a: string, b: string): number {
 
 /**
  * Canonical catalog built exclusively from verified project releases and docs/releases/*.md.
- * Note: v4.3.1 remains `draft` with `publishedAt: null` until actual production publication.
+ * Note: v4.3.2 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_3_2',
+    version: '4.3.2',
+    title: 'Stability & Offline Recovery',
+    ukTitle: 'Стабільність, офлайн-режим та історія розкладу',
+    summary:
+      'Відновлено повноцінну офлайн-роботу всіх вкладок PWA, збереження історії минулих тижнів розкладу, повну історію відвідуваності за замовчуванням та виправлено iOS PWA і серверні оптимізації.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'Повноцінний офлайн-режим (SW v17): усі JS/CSS чанки включно з лінивими вкладками прекешуються атомарно при встановленні; додано індикатор готовності до офлайн-роботи.',
+      'Збереження історії минулих тижнів розкладу під час синхронізації нових періодів у D1 та локальному кеші.',
+    ],
+    improvements: [
+      'Статистика відвідуваності тепер за замовчуванням показує всю історію (фільтр «Лише пари поточного профілю» залишено опційним зі збереженням вибору).',
+      'Покращено стабільність BottomNav на iOS при зміні налаштувань і viewport, усунуто випадковий double-tap zoom (зі збереженням pinch-to-zoom), збільшено нижні відступи та оновлено статус-бар для Dynamic Island.',
+      'Прозорі категорії при підключенні Push («Новини та оновлення» увімкнені за замовчуванням для нових підписок зі збереженням явного opt-out).',
+      'Оптимізація п’ятничного Cron-планувальника (O1) та вимкнення idle staging Cron (O2) — суттєве зниження D1 Reads.',
+    ],
+    fixes: [
+      'Виправлено втрату минулих тижнів розкладу («Ця дата поза завантаженим періодом») після оновлення 2-тижневого вікна ЛНУ.',
+      'Виправлено приховування історичних та legacy-записів відвідуваності у статистиці.',
+      'Виправлено п’ятничний запит weekRes у scheduler.ts, який виконувався поза часовим вікном п’ятничного підсумку.',
+    ],
+    notificationTitle: 'Uni Schedule v4.3.2',
+    notificationBody:
+      'Повноцінний офлайн-режим усіх вкладок, збереження історії минулих тижнів розкладу, вся історія відвідуваності та фікси iOS PWA.',
+  },
   {
     id: 'rel_4_3_1',
     version: '4.3.1',
@@ -79,8 +107,8 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Покращена анімація запуску',
     summary:
       'Ми вдосконалили фірмову анімацію запуску Uni Schedule. Оновлено рух календаря, хвильове відкриття інтерфейсу, появу нижньої навігації та оптимізовано плавність анімації.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-11-26',
+    publicationStatus: 'published',
     features: [],
     improvements: [
       'Точніше відтворення Signature Calendar Reveal (Hybrid №25).',
@@ -94,6 +122,7 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     notificationTitle: 'Uni Schedule v4.3.1',
     notificationBody:
       'Покращена фірмова анімація запуску: плавніший перехід календаря, оновлена хвиля та нижня навігація.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.3.1',
   },
   {
     id: 'rel_4_3_0',

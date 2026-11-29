@@ -740,8 +740,22 @@ export async function runNotificationCron(
   const rows = subsResult.results ?? [];
   stats.checkedSubscriptions = rows.length;
 
-  // Cache schedule lookups per (groupKey, localIsoDate) within this Cron tick
-  const dayScheduleCache = new Map<string, ScheduledLessonRow[]>();
+  // Cache in-flight Promises per (groupKey, date/week) so concurrent Promise.allSettled subscribers
+  // in the same Cron tick truly share 1 SQL query per unique group!
+  const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
+  const fridayWeekScheduleCache = new Map<string, Promise<Array<{
+    lesson_id: string;
+    lesson_date: string | null;
+    day_of_week?: number;
+    subgroup: number | null;
+    subject: string;
+    teacher?: string | null;
+    is_elective?: number;
+    elective_key?: string | null;
+    track_number?: number | null;
+    week_type?: string | null;
+    status?: string;
+  }>>>();
 
   const processSubscription = async (row: ActiveSubscriptionRow) => {
     try {
@@ -757,20 +771,23 @@ export async function runNotificationCron(
       const groupKey = `${row.university_id}:${row.group_id}`;
       const dayCacheKey = `${groupKey}:${local.isoDate}`;
 
-      let todayLessons = dayScheduleCache.get(dayCacheKey);
-      if (!todayLessons) {
-        const res = await env.DB.prepare(
+      let todayPromise = dayScheduleCache.get(dayCacheKey);
+      if (!todayPromise) {
+        todayPromise = env.DB.prepare(
           `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
                   subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, status
            FROM schedule_entries
            WHERE group_id = ? AND (lesson_date = ? OR (lesson_date IS NULL AND day_of_week = ?))`
         )
           .bind(groupKey, local.isoDate, local.weekday)
-          .all<ScheduledLessonRow>();
-        todayLessons = res.results ?? [];
-        dayScheduleCache.set(dayCacheKey, todayLessons);
+          .all<ScheduledLessonRow>()
+          .then((res) => res.results ?? []);
+        dayScheduleCache.set(dayCacheKey, todayPromise);
       }
+      const todayLessons = await todayPromise;
 
+      // O1 (v4.3.2): Check Friday time window eligibility BEFORE executing expensive week SQL query,
+      // and reuse raw group week rows via per-tick Promise cache without mixing personal filters!
       let weekLessons: Array<{
         lesson_id: string;
         lesson_date: string | null;
@@ -784,28 +801,41 @@ export async function runNotificationCron(
         week_type?: string | null;
         status?: string;
       }> = [];
-      if (local.weekday === 5 && row.friday_enabled === 1) {
+      const fridayMin = hhmmToMinutes(row.friday_time);
+      const inFridayWindow =
+        local.weekday === 5 &&
+        row.friday_enabled === 1 &&
+        fridayMin !== null &&
+        isTimeInCronWindow(local.minutesOfDay, fridayMin);
+      if (inFridayWindow) {
         const mondayIso = addDaysToIso(local.isoDate, -4);
-        const weekRes = await env.DB.prepare(
-          `SELECT lesson_id, lesson_date, day_of_week, subgroup, subject, teacher, is_elective, elective_key, track_number, week_type, status
-           FROM schedule_entries
-           WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR lesson_date IS NULL)`
-        )
-          .bind(groupKey, mondayIso, local.isoDate)
-          .all<{
-            lesson_id: string;
-            lesson_date: string | null;
-            day_of_week?: number;
-            subgroup: number | null;
-            subject: string;
-            teacher?: string | null;
-            is_elective?: number;
-            elective_key?: string | null;
-            track_number?: number | null;
-            week_type?: string | null;
-            status?: string;
-          }>();
-        weekLessons = (weekRes.results ?? []).filter((l) =>
+        const weekCacheKey = `${groupKey}:${mondayIso}:${local.isoDate}`;
+        let weekPromise = fridayWeekScheduleCache.get(weekCacheKey);
+        if (!weekPromise) {
+          weekPromise = env.DB.prepare(
+            `SELECT lesson_id, lesson_date, day_of_week, subgroup, subject, teacher, is_elective, elective_key, track_number, week_type, status
+             FROM schedule_entries
+             WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR lesson_date IS NULL)`
+          )
+            .bind(groupKey, mondayIso, local.isoDate)
+            .all<{
+              lesson_id: string;
+              lesson_date: string | null;
+              day_of_week?: number;
+              subgroup: number | null;
+              subject: string;
+              teacher?: string | null;
+              is_elective?: number;
+              elective_key?: string | null;
+              track_number?: number | null;
+              week_type?: string | null;
+              status?: string;
+            }>()
+            .then((weekRes) => weekRes.results ?? []);
+          fridayWeekScheduleCache.set(weekCacheKey, weekPromise);
+        }
+        const rawWeekRows = await weekPromise;
+        weekLessons = rawWeekRows.filter((l) =>
           matchesStudentLessonProfile(l, row, todayParity)
         );
       }
@@ -835,14 +865,7 @@ export async function runNotificationCron(
       }
 
       let weekSummary: AttendanceSummaryCounts | undefined;
-      const fridayMin = hhmmToMinutes(row.friday_time);
-      if (
-        row.friday_enabled === 1 &&
-        local.weekday === 5 &&
-        weekLessons.length > 0 &&
-        fridayMin !== null &&
-        isTimeInCronWindow(local.minutesOfDay, fridayMin)
-      ) {
+      if (inFridayWindow && weekLessons.length > 0) {
         const mondayIso = addDaysToIso(local.isoDate, -4);
         const weekAttRes = await env.DB.prepare(
           `SELECT lesson_id, lesson_date, status

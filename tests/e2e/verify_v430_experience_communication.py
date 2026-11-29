@@ -66,7 +66,7 @@ BASE_SETTINGS = {
 }
 
 
-def init_script(settings=None, last_ver='4.3.1', seen=None, skip_splash=True):
+def init_script(settings=None, last_ver='4.3.2', seen=None, skip_splash=True):
     lines = []
     if skip_splash:
         lines.append("sessionStorage.setItem('uni_schedule_splash_seen_v1', '1');")
@@ -121,32 +121,32 @@ def main():
             save_video(page, ctx, '08_developer_contact.webm')
             print('PASS 08_developer_contact')
 
-            # 09: What's New on first launch after upgrade (simulate published 4.3.1 via cached releases)
+            # 09: What's New on first launch after upgrade (simulate published 4.3.2 via cached releases)
             ctx = new_ctx(browser, 'dark')
             page = ctx.new_page()
             page.on('pageerror', lambda e: errors.append(f'09: {e}'))
-            published_431_cache = [{
-                'id': 'rel_4_3_1',
-                'version': '4.3.1',
-                'title': 'Signature Animation Correction',
-                'ukTitle': 'Покращена анімація запуску',
-                'summary': 'Оновлено фірмову анімацію запуску Uni Schedule.',
-                'publishedAt': '2026-11-27',
+            published_432_cache = [{
+                'id': 'rel_4_3_2',
+                'version': '4.3.2',
+                'title': 'Stability & Offline Recovery',
+                'ukTitle': 'Стабільність, офлайн-режим та історія розкладу',
+                'summary': 'Повноцінний офлайн-режим і збереження історії розкладу.',
+                'publishedAt': '2026-11-29',
                 'publicationStatus': 'published',
-                'features': [],
-                'improvements': ['Точніше відтворення Signature Calendar Reveal.'],
+                'features': ['Офлайн-режим SW v17.'],
+                'improvements': ['Історія розкладу та відвідуваності.'],
                 'fixes': [],
-                'notificationTitle': 'Uni Schedule v4.3.1',
-                'notificationBody': 'Покращена анімація запуску!',
+                'notificationTitle': 'Uni Schedule v4.3.2',
+                'notificationBody': 'Повноцінний офлайн-режим!',
             }]
             page.add_init_script(
-                init_script(BASE_SETTINGS, last_ver='4.3.0', seen=['rel_4_3_0']) +
-                f"\nlocalStorage.setItem('uni_schedule_cached_releases_v1', {json.dumps(json.dumps(published_431_cache, ensure_ascii=False))});"
+                init_script(BASE_SETTINGS, last_ver='4.3.1', seen=['rel_4_3_1']) +
+                f"\nlocalStorage.setItem('uni_schedule_cached_releases_v1', {json.dumps(json.dumps(published_432_cache, ensure_ascii=False))});"
             )
             page.goto(BASE_URL, wait_until='networkidle')
             modal = page.get_by_test_id('whats-new-modal-content')
             modal.wait_for(state='visible', timeout=7000)
-            assert 'v4.3.1' in modal.inner_text()
+            assert 'v4.3.2' in modal.inner_text()
             page.get_by_role('button', name='Зрозуміло').click()
             page.wait_for_timeout(500)
             assert page.get_by_test_id('whats-new-modal-content').count() == 0
@@ -194,8 +194,8 @@ def main():
             hist = page.get_by_test_id('update-history-modal-content')
             assert hist.is_visible()
             hist_text = hist.inner_text()
-            assert 'v4.3.0' in hist_text and 'v4.2.1' in hist_text
-            assert 'v4.3.1' not in hist_text, 'Draft v4.3.1 must NOT appear in published history'
+            assert 'v4.3.1' in hist_text and 'v4.3.0' in hist_text
+            assert 'v4.3.2' not in hist_text, 'Draft v4.3.2 must NOT appear in published history'
             save_video(page, ctx, '11_update_history.webm')
             print('PASS 11_update_history')
 

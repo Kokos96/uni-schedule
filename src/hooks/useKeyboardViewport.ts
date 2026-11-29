@@ -10,12 +10,17 @@ const NON_TEXT_INPUT_TYPES = new Set([
   'file',
   'color',
   'hidden',
+  'date',
+  'time',
+  'month',
+  'week',
+  'datetime-local',
 ]);
 
 function isEditableTarget(el: EventTarget | null): boolean {
   if (!el || !(el instanceof HTMLElement)) return false;
   if (el.isContentEditable) return true;
-  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'TEXTAREA') return true;
   if (el.tagName === 'INPUT') {
     const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
     return !NON_TEXT_INPUT_TYPES.has(type);

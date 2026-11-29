@@ -622,9 +622,28 @@ def test_cached_live_schedule_labels(browser: Browser, base_url: str, failures: 
     try:
         context.add_init_script("""
             const today = new Date();
-            const iso = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+            const fmt = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+            const iso = fmt(today);
             const weekday = ((today.getDay() + 6) % 7) + 1;
+            const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (weekday - 1));
+            const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+            const mondayIso = fmt(monday);
+            const sundayIso = fmt(sunday);
             const profile = { universityId: 'lnu', facultyId: '1005', groupId: 'ФЕП-33с', groupName: 'ФЕП-33с' };
+            const lessons = [{
+              id: 'live_label_test', date: iso, dayOfWeek: weekday, number: 1,
+              startTime: '08:30', endTime: '09:50', subject: 'Тестова пара ЛНУ',
+              lessonType: 'Л', teacher: 'Тестовий Викладач', room: '301/1',
+              universityId: 'lnu'
+            }];
+            if (weekday > 5) {
+              lessons.push({
+                id: 'live_label_test_mon', date: mondayIso, dayOfWeek: 1, number: 1,
+                startTime: '08:30', endTime: '09:50', subject: 'Тестова пара ЛНУ',
+                lessonType: 'Л', teacher: 'Тестовий Викладач', room: '301/1',
+                universityId: 'lnu'
+              });
+            }
             localStorage.setItem('uni_schedule_settings_v2', JSON.stringify({
               subgroup: 1, department: 'sp', electiveCourse: 'both',
               desktopScheduleMode: 'day', universityProfile: profile,
@@ -633,11 +652,8 @@ def test_cached_live_schedule_labels(browser: Browser, base_url: str, failures: 
               schemaVersion: 2,
               schedule: { universityId: 'lnu', universityName: 'ЛНУ', facultyId: '1005',
                 groupId: 'ФЕП-33с', groupName: 'ФЕП-33с', fetchedAt: today.toISOString(),
-                sourceType: 'dated', coveredFrom: iso, coveredTo: iso, warnings: [],
-                lessons: [{ id: 'live_label_test', date: iso, dayOfWeek: weekday, number: 1,
-                  startTime: '08:30', endTime: '09:50', subject: 'Тестова пара ЛНУ',
-                  lessonType: 'Л', teacher: 'Тестовий Викладач', room: '301/1',
-                  universityId: 'lnu' }]
+                sourceType: 'dated', coveredFrom: mondayIso, coveredTo: sundayIso, warnings: [],
+                lessons
               }
             }));
         """)

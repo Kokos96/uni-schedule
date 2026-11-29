@@ -50,15 +50,17 @@ export interface MonthDeltaResult {
   deltaPercent: number | null;
 }
 
-/** Filter attendance records to only lessons belonging to the student's profile. */
+/** Filter attendance records to only lessons belonging to the student's profile.
+ * Falls back to `fallbackLessonsById` for legacy builtin lesson IDs when `lessonsById` is live-scoped. */
 export function filterRecordsBySettings(
   records: readonly AttendanceRecord[],
   settings: LessonFilterProfile,
-  lessonsById: Map<string, Lesson> = lessonsMap
+  lessonsById: Map<string, Lesson> = lessonsMap,
+  fallbackLessonsById: Map<string, Lesson> = lessonsMap
 ): AttendanceRecord[] {
   const effectiveMap = lessonsById.size > 0 ? lessonsById : lessonsMap;
   return records.filter((record) => {
-    const lesson = effectiveMap.get(record.lessonId);
+    const lesson = effectiveMap.get(record.lessonId) ?? fallbackLessonsById.get(record.lessonId);
     if (!lesson) return false;
     return filterLessons([lesson], settings).length > 0;
   });

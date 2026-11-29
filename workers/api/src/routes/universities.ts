@@ -612,6 +612,49 @@ export async function handleGetSchedule(
       )
       .run();
 
+    const isDatedRefresh =
+      (fresh.sourceType ?? 'dated') === 'dated' &&
+      Boolean(fresh.coveredFrom) &&
+      Boolean(fresh.coveredTo);
+
+    const rangesTouchOrOverlap = (
+      aFrom: string | null | undefined,
+      aTo: string | null | undefined,
+      bFrom: string,
+      bTo: string
+    ): boolean => {
+      if (!aFrom || !aTo) return false;
+      const addOneDay = (iso: string): string => {
+        const d = new Date(`${iso}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + 1);
+        return d.toISOString().slice(0, 10);
+      };
+      return addOneDay(aTo) >= bFrom && addOneDay(bTo) >= aFrom;
+    };
+
+    const canMergeCoverage =
+      isDatedRefresh &&
+      rangesTouchOrOverlap(
+        effectiveGroupRow?.covered_from,
+        effectiveGroupRow?.covered_to,
+        fresh.coveredFrom!,
+        fresh.coveredTo!
+      );
+
+    // Only extend covered_from..covered_to when old and new windows touch or overlap.
+    // If there is an unfetched gap, keep fresh's exact confirmed bounds so we never
+    // falsely claim coverage across missing dates (while still keeping historical rows).
+    const mergedCoveredFrom = canMergeCoverage
+      ? effectiveGroupRow!.covered_from! < fresh.coveredFrom!
+        ? effectiveGroupRow!.covered_from!
+        : fresh.coveredFrom!
+      : (fresh.coveredFrom ?? effectiveGroupRow?.covered_from ?? null);
+    const mergedCoveredTo = canMergeCoverage
+      ? effectiveGroupRow!.covered_to! > fresh.coveredTo!
+        ? effectiveGroupRow!.covered_to!
+        : fresh.coveredTo!
+      : (fresh.coveredTo ?? effectiveGroupRow?.covered_to ?? null);
+
     const publishMetadataStmt = env.DB.prepare(
       `UPDATE university_groups
        SET faculty_id = COALESCE(?, faculty_id),
@@ -628,13 +671,15 @@ export async function handleGetSchedule(
       contentHash,
       now,
       fresh.sourceType ?? 'dated',
-      fresh.coveredFrom ?? null,
-      fresh.coveredTo ?? null,
+      mergedCoveredFrom,
+      mergedCoveredTo,
       groupKey
     );
 
-    // A2 (BUG-006): Staged replacement — insert new rows with updated_at=now first;
-    // only after all inserts succeed, atomically delete stale rows and publish metadata.
+    // A2 (BUG-006) + v4.3.2 History Preservation:
+    // Insert new rows with updated_at=now first; after all inserts succeed, atomically delete
+    // stale rows ONLY within the refreshed date window (`lesson_date >= fresh.coveredFrom`) so
+    // past historical lessons remain intact across the semester!
     if (effectiveGroupRow?.content_hash !== contentHash) {
       const insertStmts: D1PreparedStatement[] = [];
       for (const lesson of fresh.lessons) {
@@ -675,12 +720,16 @@ export async function handleGetSchedule(
         for (let i = 0; i < insertStmts.length; i += 100) {
           await env.DB.batch(insertStmts.slice(i, i + 100));
         }
-        await env.DB.batch([
-          env.DB.prepare(
-            `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at != ?`
-          ).bind(groupKey, now),
-          publishMetadataStmt,
-        ]);
+        const deleteStaleStmt = isDatedRefresh
+          ? env.DB.prepare(
+              `DELETE FROM schedule_entries
+               WHERE group_id = ? AND updated_at != ?
+                 AND (lesson_date IS NULL OR (lesson_date >= ? AND lesson_date <= ?))`
+            ).bind(groupKey, now, fresh.coveredFrom!, fresh.coveredTo!)
+          : env.DB.prepare(
+              `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at != ?`
+            ).bind(groupKey, now);
+        await env.DB.batch([deleteStaleStmt, publishMetadataStmt]);
       } catch (writeErr) {
         // Clean up any partial rows from this failed attempt; preserve prior valid rows
         await env.DB.prepare(
@@ -699,8 +748,22 @@ export async function handleGetSchedule(
       .bind(crypto.randomUUID(), groupKey, fresh.lessons.length, now)
       .run();
 
+    // Return full merged schedule (including preserved historical dates before fresh.coveredFrom)
+    const mergedSchedule = await readCachedGroupSchedule(
+      env.DB,
+      groupKey,
+      resolvedGroupName,
+      now,
+      {
+        sourceType: fresh.sourceType ?? 'dated',
+        coveredFrom: mergedCoveredFrom,
+        coveredTo: mergedCoveredTo,
+        facultyId: verifiedFacultyId,
+      }
+    );
+
     return jsonResponse(
-      { schedule: fresh, cacheHit: false, stale: false },
+      { schedule: mergedSchedule ?? fresh, cacheHit: false, stale: false },
       200,
       corsHeaders
     );

@@ -375,14 +375,15 @@ export function useScheduleSource(
           }
 
           const persisted = writeCachedSchedule(received);
-          setCachedSchedule(received);
+          const merged = readCachedSchedule(selection) ?? received;
+          setCachedSchedule(merged);
           setSyncStatus('synced');
           setSyncError(
             persisted
               ? null
               : 'Розклад завантажено, але локальне сховище переповнене — офлайн-кеш може не зберегтися.'
           );
-          return { ok: true, schedule: received };
+          return { ok: true, schedule: merged };
         } catch (err) {
           if (!isCurrent()) {
             return { ok: false, cancelled: true };

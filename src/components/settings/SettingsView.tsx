@@ -9,6 +9,8 @@ import {
   Sparkle,
 } from '@phosphor-icons/react';
 import { INSTALLED_APP_VERSION } from '../../data/releases';
+import { readCachedSchedule } from '../../hooks/scheduleCache';
+import { checkOfflineReadiness, type OfflineReadinessStatus } from '../../utils/offlineReadiness';
 import { DEPARTMENT_OPTIONS } from '../../constants/profile';
 import { DEFAULT_SETTINGS, normalizeSettings, type UseSettingsResult } from '../../hooks/useSettings';
 import type { ScheduleActivationResult, ScheduleSyncStatus } from '../../hooks/useScheduleSource';
@@ -94,6 +96,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const { toast } = useToast();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [offlineStatus, setOfflineStatus] = useState<OfflineReadinessStatus | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const hasData =
+      settings.scheduleSourceMode === 'builtin' ||
+      settings.scheduleSourceMode === 'manual' ||
+      Boolean(
+        settings.universityProfile?.groupId &&
+          readCachedSchedule(settings.universityProfile)
+      );
+    void checkOfflineReadiness(hasData).then((status) => {
+      if (active) setOfflineStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    settings.scheduleSourceMode,
+    settings.universityProfile?.universityId,
+    settings.universityProfile?.facultyId,
+    settings.universityProfile?.groupId,
+    syncStatus,
+    lastSyncedAt,
+  ]);
 
   const resolved = useMemo(() => normalizeSettings(settings), [settings]);
   const currentParity = useMemo(
@@ -122,7 +149,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 pb-28 md:px-6 md:pb-10">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 pb-36 md:px-6 md:pb-12">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -220,6 +247,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <p className="mt-0.5 text-xs text-ink-secondary">
                   Розклад занять, відвідуваність, нотатки та дедлайни (PWA)
                 </p>
+                {offlineStatus?.ready && (
+                  <div
+                    data-testid="offline-ready-indicator"
+                    className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-sage/35 bg-sage/10 px-2.5 py-0.5 text-[11px] font-medium text-sage-fg"
+                  >
+                    <StatusDot tone="sage" size="sm" />
+                    <span>Готово до роботи офлайн</span>
+                  </div>
+                )}
               </div>
             </div>
 

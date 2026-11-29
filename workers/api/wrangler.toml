@@ -28,8 +28,10 @@ ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:4173,https://uni-sched
 SCHEDULE_CACHE_TTL_SECONDS = "21600"
 GROUPS_CACHE_TTL_SECONDS = "86400"
 
+# O2 (v4.3.2): Disabled idle staging Cron (`*/5 * * * *` burned ~288 req/day + ~20k D1 reads/day).
+# Manual staging cron testing remains available via `wrangler dev --test-scheduled` + `/__scheduled`.
 [env.staging.triggers]
-crons = ["*/5 * * * *"]
+crons = []
 
 [[env.staging.d1_databases]]
 binding = "DB"

@@ -316,3 +316,17 @@ a,
     clip-path: ellipse(165% 142% at 50% 100%);
   }
 }
+
+/* v4.3.2: Prevent accidental iOS double-tap zoom on controls while preserving intentional pinch-to-zoom */
+button,
+a,
+label,
+[role="button"],
+[role="switch"],
+[role="tab"],
+[role="radio"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}

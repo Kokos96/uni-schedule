@@ -11,6 +11,7 @@ import {
 } from '../../utils/attendanceMath';
 import { MONTH_NAMES_UA, formatYearMonth } from '../../utils/date';
 import { lessonsMap } from '../../utils/schedule';
+import { readStorage, writeStorage } from '../../utils/storage';
 import { EditorialUnderline } from '../ui/EditorialOrnaments';
 import { SegmentedControl, SegmentedOption } from '../ui/SegmentedControl';
 import { AttendanceCalculator } from './AttendanceCalculator';
@@ -32,6 +33,8 @@ const FILTER_OPTIONS: Array<SegmentedOption<FilterMode>> = [
   { value: 'all', label: 'Весь семестр' },
 ];
 
+const STATS_SCOPE_STORAGE_KEY = 'uni_schedule_stats_only_my_lessons_v1';
+
 export const StatsView: React.FC<StatsViewProps> = ({
   records,
   settings,
@@ -41,7 +44,19 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const activeScheduleMap = scheduleMap && scheduleMap.size > 0 ? scheduleMap : lessonsMap;
   const [filterMode, setFilterMode] = useState<FilterMode>('month');
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-  const [onlyMyLessons, setOnlyMyLessons] = useState<boolean>(true);
+  // Default to full attendance history (false) so historical/legacy records are never hidden silently;
+  // persist explicit user toggles in localStorage.
+  const [onlyMyLessons, setOnlyMyLessons] = useState<boolean>(() => {
+    const saved = readStorage<boolean | null>(STATS_SCOPE_STORAGE_KEY, null);
+    return typeof saved === 'boolean' ? saved : false;
+  });
+  const handleToggleOnlyMyLessons = (next: boolean | ((prev: boolean) => boolean)) => {
+    setOnlyMyLessons((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      writeStorage(STATS_SCOPE_STORAGE_KEY, resolved);
+      return resolved;
+    });
+  };
   const [fallbackGoal, setFallbackGoal] = useState<number>(DEFAULT_SETTINGS.attendanceGoal);
 
   const resolvedSettings = useMemo(
@@ -137,7 +152,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
     filterMode === 'month' ? `${selectedMonthTitle} ${selectedYear}` : 'Весь семестр';
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 pb-28 md:px-6 md:pb-10">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 pb-36 md:px-6 md:pb-12">
       {/* Header & Filter Controls */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
@@ -206,7 +221,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
               {profileFilterLabel}
             </strong>
           </span>
-          {onlyMyLessons && unmatchedByScheduleCount > 0 && (
+          {unmatchedByScheduleCount > 0 && (
             <span className="text-[11px] text-ink-muted">
               {unmatchedByScheduleCount} відміток не зіставлено з поточним розкладом; вони збережені
             </span>
@@ -222,7 +237,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           type="button"
           role="switch"
           aria-checked={onlyMyLessons}
-          onClick={() => setOnlyMyLessons((prev) => !prev)}
+          onClick={() => handleToggleOnlyMyLessons((prev) => !prev)}
           className="inline-flex items-center gap-2.5 rounded-xl px-1 py-0.5 text-xs font-medium text-ink transition-colors hover:text-amber-fg"
         >
           <span>Лише пари поточного профілю</span>
@@ -278,7 +293,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           }
           onlyMyLessons={onlyMyLessons}
           hiddenByFilterCount={hiddenByFilterCount}
-          onShowAllLessons={() => setOnlyMyLessons(false)}
+          onShowAllLessons={() => handleToggleOnlyMyLessons(false)}
         />
       </div>
     </div>

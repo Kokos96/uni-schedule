@@ -359,6 +359,7 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
                                 <button
                                   key={lesson.id}
                                   type="button"
+                                  title={lesson.name}
                                   onClick={() =>
                                     setActiveCell({
                                       lesson,

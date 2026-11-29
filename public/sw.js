@@ -1,33 +1,48 @@
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const SHELL_CACHE = `rozklad-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `rozklad-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
+const NAV_NETWORK_TIMEOUT_MS = 2500;
 
 const OFFLINE_URL = '/offline.html';
-const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  OFFLINE_URL,
-  '/manifest.json',
+const CRITICAL_SHELL_URLS = ['/', '/index.html', OFFLINE_URL, '/manifest.json'];
+const OPTIONAL_SHELL_URLS = [
   '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png?v=4',
   '/icons/favicon-32x32.png?v=4',
 ];
+// Populated automatically at build time by vite.config.ts with all Vite JS/CSS chunks (incl. lazy routes)
+const BUILD_PRECACHE_URLS = /* __PRECACHE_MANIFEST__ */ [];
+
+async function fetchAndCacheStrict(cache, url) {
+  const response = await fetch(url, { cache: 'reload' });
+  if (!response || !response.ok) {
+    throw new Error(`Precache failed for ${url}: HTTP ${response ? response.status : 'network'}`);
+  }
+  await cache.put(url, response.clone());
+  return response;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(SHELL_CACHE);
+      const shellCache = await caches.open(SHELL_CACHE);
+      const assetCache = await caches.open(ASSET_CACHE);
+
+      // Atomic strict precache: if ANY critical shell file or Vite JS/CSS chunk fails,
+      // reject install so the previous working Service Worker stays active and intact.
+      await Promise.all(CRITICAL_SHELL_URLS.map((url) => fetchAndCacheStrict(shellCache, url)));
+      if (Array.isArray(BUILD_PRECACHE_URLS) && BUILD_PRECACHE_URLS.length > 0) {
+        await Promise.all(BUILD_PRECACHE_URLS.map((url) => fetchAndCacheStrict(assetCache, url)));
+      }
+
+      // Optional icons do not abort installation if temporarily unavailable
       await Promise.allSettled(
-        PRECACHE_URLS.map(async (url) => {
-          const response = await fetch(url, { cache: 'reload' });
-          if (response.ok) {
-            await cache.put(url, response);
-          }
-        })
+        OPTIONAL_SHELL_URLS.map((url) => fetchAndCacheStrict(shellCache, url))
       );
+
+      // Only skipWaiting on first install (when no previous SW controls the client);
+      // for updates with open tabs, wait for explicit SKIP_WAITING to avoid mixing versions.
       if (!self.registration?.active) {
         await self.skipWaiting();
       }
@@ -38,20 +53,50 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => key.startsWith('rozklad-') && !ACTIVE_CACHES.has(key))
-          .map((key) => caches.delete(key))
-      );
+      // Safety guard: never wipe previous caches unless the new shell cache is actually populated
+      const shellCache = await caches.open(SHELL_CACHE);
+      const hasShell = Boolean(await shellCache.match('/index.html') || (await shellCache.match('/')));
+      if (hasShell) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith('rozklad-') && !ACTIVE_CACHES.has(key))
+            .map((key) => caches.delete(key))
+        );
+      }
       await self.clients.claim();
     })()
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (event.data.type === 'CHECK_OFFLINE_READY') {
+    const port = event.ports && event.ports[0];
+    if (!port) return;
+    (async () => {
+      try {
+        const shellCache = await caches.open(SHELL_CACHE);
+        const assetCache = await caches.open(ASSET_CACHE);
+        const hasIndex = Boolean((await shellCache.match('/index.html')) || (await shellCache.match('/')));
+        const assetKeys = await assetCache.keys();
+        const expectedAssets = Array.isArray(BUILD_PRECACHE_URLS) ? BUILD_PRECACHE_URLS.length : 0;
+        const cachedAssets = assetKeys.length;
+        const assetsOk = expectedAssets === 0 ? true : cachedAssets >= expectedAssets;
+        port.postMessage({
+          ready: hasIndex && assetsOk,
+          version: CACHE_VERSION,
+          cachedAssets,
+          expectedAssets,
+        });
+      } catch {
+        port.postMessage({ ready: false, version: CACHE_VERSION, cachedAssets: 0, expectedAssets: 0 });
+      }
+    })();
   }
 });
 
@@ -63,42 +108,72 @@ function isNavigationRequest(request) {
   return accept.includes('text/html');
 }
 
-async function handleNavigation(request) {
-  const shellCache = await caches.open(SHELL_CACHE);
+async function fetchWithTimeout(request, timeoutMs) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
-    const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.ok) {
-      await shellCache.put(request, networkResponse.clone());
-      const reqPath = new URL(request.url).pathname;
-      if (reqPath === '/' || reqPath === '/index.html') {
-        await shellCache.put('/', networkResponse.clone());
-      }
-    }
-    return networkResponse;
-  } catch {
+    return await fetch(request, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+async function handleNavigation(request, event) {
+  const shellCache = await caches.open(SHELL_CACHE);
+  const cachedFallback = async () => {
     const exactMatch = await shellCache.match(request);
-    if (exactMatch) {
-      return exactMatch;
-    }
+    if (exactMatch) return exactMatch;
+    const indexMatch = await shellCache.match('/index.html');
+    if (indexMatch) return indexMatch;
     const rootMatch = await shellCache.match('/');
-    if (rootMatch) {
-      return rootMatch;
-    }
+    if (rootMatch) return rootMatch;
     const offlineFallback = await shellCache.match(OFFLINE_URL);
-    if (offlineFallback) {
-      return offlineFallback;
-    }
+    if (offlineFallback) return offlineFallback;
     return new Response('Offline', {
       status: 503,
       statusText: 'Service Unavailable',
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
+  };
+
+  try {
+    const networkResponse = await fetchWithTimeout(request, NAV_NETWORK_TIMEOUT_MS);
+    if (networkResponse && networkResponse.ok) {
+      const updateTask = (async () => {
+        await shellCache.put(request, networkResponse.clone());
+        const reqPath = new URL(request.url).pathname;
+        if (reqPath === '/' || reqPath === '/index.html') {
+          await shellCache.put('/', networkResponse.clone());
+          await shellCache.put('/index.html', networkResponse.clone());
+        }
+      })();
+      if (event && typeof event.waitUntil === 'function') {
+        event.waitUntil(updateTask);
+      } else {
+        await updateTask;
+      }
+      return networkResponse;
+    }
+    return await cachedFallback();
+  } catch {
+    return await cachedFallback();
   }
 }
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  const url = new URL(request.url);
+  // Scope ignoreVary and pathname fallback strictly to same-origin static build assets,
+  // never to /api/* or third-party URLs where query/Vary semantics matter.
+  const isSameOriginStaticAsset =
+    url.origin === self.location.origin &&
+    url.pathname.startsWith('/assets/') &&
+    !url.pathname.startsWith('/api/');
+
+  const cached = isSameOriginStaticAsset
+    ? (await cache.match(request, { ignoreVary: true })) ||
+      (await cache.match(url.pathname, { ignoreVary: true }))
+    : await cache.match(request);
   if (cached) {
     return cached;
   }
@@ -138,7 +213,7 @@ async function staleWhileRevalidate(request, cacheName, event) {
 async function networkFirstWithCache(request, cacheName) {
   const cache = await caches.open(cacheName);
   try {
-    const networkResponse = await fetch(request);
+    const networkResponse = await fetchWithTimeout(request, NAV_NETWORK_TIMEOUT_MS);
     if (networkResponse && networkResponse.ok) {
       await cache.put(request, networkResponse.clone());
     }
@@ -178,7 +253,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never cache API calls in Service Worker
+  // Never cache private API calls in Service Worker
   if (url.pathname.startsWith('/api/')) {
     return;
   }
@@ -188,13 +263,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML / SPA navigation so users never stay on outdated builds
+  // Network-first with fast timeout fallback for HTML / SPA navigation
   if (isNavigationRequest(request)) {
-    event.respondWith(handleNavigation(request));
+    event.respondWith(handleNavigation(request, event));
     return;
   }
 
-  // Cache-first for Vite content-hashed build assets
+  // Cache-first for Vite content-hashed build assets (precached on install)
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(cacheFirst(request, ASSET_CACHE));
     return;

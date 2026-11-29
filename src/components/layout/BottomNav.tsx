@@ -72,7 +72,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onResize = () => setViewportWidth(window.innerWidth);
+    const onResize = () => {
+      if (window.visualViewport && window.visualViewport.scale > 1.03) return;
+      const nextWidth = window.innerWidth;
+      setViewportWidth((prev) => (Math.abs(nextWidth - prev) >= 4 ? nextWidth : prev));
+    };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
