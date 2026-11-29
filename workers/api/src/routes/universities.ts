@@ -14,10 +14,38 @@ import type {
   NormalizedSchedule,
   ScheduleLesson,
 } from '../../../../src/integrations/universities/types';
+import {
+  CURRENT_ACADEMIC_SEMESTER,
+  MAX_HISTORY_CHUNK_DAYS,
+  addDaysIso,
+  daysBetweenIso,
+  isValidIsoDate,
+} from '../../../../src/utils/academicCalendar';
 import { errorResponse, jsonResponse } from '../security';
 import type { Env } from '../types';
 
 const lnuAdapter = new LnuAdapter();
+/** Standard /api/schedule returns active window (last 14d + upcoming) to keep responses slim. */
+const ACTIVE_SCHEDULE_LOOKBACK_DAYS = 14;
+
+type HistoryBackfillOutcome = {
+  schedule: NormalizedSchedule;
+  cacheHit: boolean;
+  fetchedFromUpstream: boolean;
+};
+
+/** Per-isolate in-flight deduplication for concurrent history requests on the same group+range. */
+const inFlightHistoryBackfills = new Map<string, Promise<HistoryBackfillOutcome>>();
+
+function rangesTouchOrOverlapIso(
+  aFrom: string | null | undefined,
+  aTo: string | null | undefined,
+  bFrom: string,
+  bTo: string
+): boolean {
+  if (!aFrom || !aTo) return false;
+  return addDaysIso(aTo, 1) >= bFrom && addDaysIso(bTo, 1) >= aFrom;
+}
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
   const num = Number(raw);
@@ -355,22 +383,46 @@ async function readCachedGroupSchedule(
   groupKey: string,
   groupName: string,
   fetchedAt: string,
-  coverage?: { sourceType?: 'dated' | 'recurring' | null; coveredFrom?: string | null; coveredTo?: string | null; facultyId?: string | null }
+  coverage?: {
+    sourceType?: 'dated' | 'recurring' | null;
+    coveredFrom?: string | null;
+    coveredTo?: string | null;
+    facultyId?: string | null;
+    historyAvailableFrom?: string | null;
+  },
+  range?: { minDate?: string; maxDate?: string; allowEmpty?: boolean }
 ): Promise<NormalizedSchedule | null> {
+  const conditions = ['group_id = ?'];
+  const params: unknown[] = [groupKey];
+  if (range?.minDate && range?.maxDate) {
+    conditions.push('lesson_date >= ? AND lesson_date <= ?');
+    params.push(range.minDate, range.maxDate);
+  } else if (range?.minDate) {
+    conditions.push('(lesson_date IS NULL OR lesson_date >= ?)');
+    params.push(range.minDate);
+  }
+
   const entries = await db
     .prepare(
       `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
               subject, lesson_type, teacher, room, building, subgroup, is_elective,
               status, updated_at, elective_key, track_number, week_type, group_label
        FROM schedule_entries
-       WHERE group_id = ?
+       WHERE ${conditions.join(' AND ')}
        ORDER BY lesson_date ASC, pair_number ASC`
     )
-    .bind(groupKey)
+    .bind(...params)
     .all<ScheduleEntryRow>();
 
   const rows = entries.results ?? [];
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !range?.allowEmpty) return null;
+
+  const effectiveCoveredFrom =
+    range?.minDate && coverage?.coveredFrom && coverage.coveredFrom < range.minDate
+      ? range.minDate
+      : coverage?.coveredFrom ?? range?.minDate ?? undefined;
+  const effectiveCoveredTo = range?.maxDate ?? coverage?.coveredTo ?? undefined;
+  const historyAvailableFrom = coverage?.historyAvailableFrom ?? coverage?.coveredFrom ?? undefined;
 
   return {
     universityId: 'lnu',
@@ -380,8 +432,9 @@ async function readCachedGroupSchedule(
     groupName,
     fetchedAt,
     sourceType: coverage?.sourceType ?? (rows.every((r) => r.lesson_date) ? 'dated' : 'recurring'),
-    ...(coverage?.coveredFrom ? { coveredFrom: coverage.coveredFrom } : {}),
-    ...(coverage?.coveredTo ? { coveredTo: coverage.coveredTo } : {}),
+    ...(effectiveCoveredFrom ? { coveredFrom: effectiveCoveredFrom } : {}),
+    ...(effectiveCoveredTo ? { coveredTo: effectiveCoveredTo } : {}),
+    ...(historyAvailableFrom ? { historyAvailableFrom } : {}),
     lessons: rows.map((r) => {
       return {
         id: r.lesson_id,
@@ -515,14 +568,18 @@ export async function handleGetSchedule(
       }
     : undefined;
 
-  // Serve shared group cache if fresh, faculty-compatible, and not force-refreshed
+  // Serve shared group cache if fresh, faculty-compatible, and not force-refreshed.
+  // Keep standard /api/schedule responses slim (active window: last 14d + upcoming) while
+  // advertising full D1 `historyAvailableFrom` for on-demand /api/schedule/history requests.
+  const activeMinDate = addDaysIso(new Date().toISOString().slice(0, 10), -ACTIVE_SCHEDULE_LOOKBACK_DAYS);
   if (!force && effectiveGroupRow && facultyMatches && isFreshTimestamp(effectiveGroupRow.last_synced_at, cacheTtl)) {
     const cached = await readCachedGroupSchedule(
       env.DB,
       groupKey,
       resolvedGroupName,
       effectiveGroupRow.last_synced_at!,
-      cacheCoverage
+      cacheCoverage,
+      { minDate: activeMinDate }
     );
     if (cached) {
       return jsonResponse(
@@ -748,7 +805,7 @@ export async function handleGetSchedule(
       .bind(crypto.randomUUID(), groupKey, fresh.lessons.length, now)
       .run();
 
-    // Return full merged schedule (including preserved historical dates before fresh.coveredFrom)
+    // Return slim active window (last 14d + upcoming) with historyAvailableFrom metadata
     const mergedSchedule = await readCachedGroupSchedule(
       env.DB,
       groupKey,
@@ -759,7 +816,9 @@ export async function handleGetSchedule(
         coveredFrom: mergedCoveredFrom,
         coveredTo: mergedCoveredTo,
         facultyId: verifiedFacultyId,
-      }
+        historyAvailableFrom: mergedCoveredFrom,
+      },
+      { minDate: activeMinDate }
     );
 
     return jsonResponse(
@@ -783,7 +842,8 @@ export async function handleGetSchedule(
         groupKey,
         resolvedGroupName,
         effectiveGroupRow.last_synced_at,
-        cacheCoverage
+        cacheCoverage,
+        { minDate: activeMinDate }
       );
       if (staleCache) {
         staleCache.warnings.push(
@@ -800,6 +860,333 @@ export async function handleGetSchedule(
     return errorResponse(
       'UPSTREAM_UNAVAILABLE',
       'Не вдалося отримати розклад із сервера університету',
+      502,
+      corsHeaders
+    );
+  }
+}
+
+/**
+ * On-demand historical schedule backfill for any supported LNU group.
+ * - Serves from D1 immediately (`cacheHit: true`, 0 upstream calls) when D1 already covers `[from, to]`.
+ * - Otherwise deduplicates concurrent requests per isolate, fetches ONLY the missing historical slice
+ *   (never overlapping or overwriting the active rolling window), persists idempotently into D1,
+ *   and updates `covered_from` only when contiguous with existing coverage.
+ */
+export async function handleGetScheduleHistory(
+  url: URL,
+  env: Env,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  const universityId = (url.searchParams.get('universityId') ?? 'lnu').trim();
+  const groupName = (url.searchParams.get('group') ?? url.searchParams.get('groupId') ?? '').trim();
+  const facultyId = (url.searchParams.get('facultyId') ?? '0').trim();
+  const programId = (url.searchParams.get('programId') ?? '').trim();
+  const from = (url.searchParams.get('from') ?? '').trim();
+  const to = (url.searchParams.get('to') ?? '').trim();
+
+  if (universityId !== 'lnu') {
+    return errorResponse('UNSUPPORTED_UNIVERSITY', 'Підтримується лише університет lnu', 400, corsHeaders);
+  }
+  if (!groupName || groupName.length > 64) {
+    return errorResponse('VALIDATION_ERROR', 'Необхідно вказати коректну назву групи', 400, corsHeaders);
+  }
+  if (!isValidIsoDate(from) || !isValidIsoDate(to) || from > to) {
+    return errorResponse('VALIDATION_ERROR', 'Некоректний діапазон історичних дат (from/to)', 400, corsHeaders);
+  }
+  if (from < CURRENT_ACADEMIC_SEMESTER.startDate || to > CURRENT_ACADEMIC_SEMESTER.endDate) {
+    return errorResponse(
+      'OUT_OF_SEMESTER_BOUNDS',
+      `Історія доступна в межах поточного семестру (${CURRENT_ACADEMIC_SEMESTER.startDate} — ${CURRENT_ACADEMIC_SEMESTER.endDate})`,
+      400,
+      corsHeaders
+    );
+  }
+  if (daysBetweenIso(from, to) > MAX_HISTORY_CHUNK_DAYS) {
+    return errorResponse(
+      'RANGE_TOO_LARGE',
+      `За один запит можна завантажити не більше ${MAX_HISTORY_CHUNK_DAYS} днів історії`,
+      400,
+      corsHeaders
+    );
+  }
+
+  let resolvedGroupName = groupName;
+  let groupKey = `${universityId}:${groupName}`;
+
+  let groupRow = await env.DB.prepare(
+    `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+     FROM university_groups
+     WHERE id = ?
+     LIMIT 1`
+  )
+    .bind(groupKey)
+    .first<{
+      id: string;
+      faculty_id: string | null;
+      group_name: string;
+      last_synced_at: string | null;
+      schedule_source_type: 'dated' | 'recurring' | null;
+      covered_from: string | null;
+      covered_to: string | null;
+    }>();
+
+  if (!groupRow) {
+    const requestedNorm = normalizeGroupHomoglyphs(groupName);
+    const dirRows = await env.DB.prepare(
+      `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+       FROM university_groups WHERE university_id = ?`
+    )
+      .bind(universityId)
+      .all<{
+        id: string;
+        faculty_id: string | null;
+        group_name: string;
+        last_synced_at: string | null;
+        schedule_source_type: 'dated' | 'recurring' | null;
+        covered_from: string | null;
+        covered_to: string | null;
+      }>();
+    const homoglyphMatch = (dirRows.results ?? []).find(
+      (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+    );
+    if (homoglyphMatch) {
+      groupRow = homoglyphMatch;
+      resolvedGroupName = homoglyphMatch.group_name;
+      groupKey = homoglyphMatch.id;
+    }
+  }
+
+  const validation = validateLnuAcademicSelection({
+    facultyId: facultyId && facultyId !== '0' ? facultyId : null,
+    programId: programId || null,
+    groupName: resolvedGroupName,
+  });
+  if (!validation.ok) {
+    return errorResponse('VALIDATION_ERROR', validation.reason ?? 'Несумісні параметри профілю', 400, corsHeaders);
+  }
+
+  const verifiedFacultyId = validation.verified?.facultyId ?? (facultyId && facultyId !== '0' ? facultyId : null);
+  const inferredCourse = inferCourseFromGroupName(resolvedGroupName) ?? null;
+
+  const rangeMarker = `history_backfill:${from}..${to}`;
+
+  // 1. Fast path (cross-isolate via D1): either contiguous coverage OR exact non-contiguous
+  //    historical slice already persisted in D1 -> serve directly with 0 upstream requests!
+  const coveredContiguously = Boolean(
+    groupRow?.covered_from &&
+      groupRow.covered_to &&
+      groupRow.covered_from <= from &&
+      groupRow.covered_to >= to
+  );
+  const sliceAlreadyBackfilled = coveredContiguously
+    ? true
+    : Boolean(
+        await env.DB.prepare(
+          `SELECT 1 AS hit FROM schedule_sync_logs
+           WHERE group_id = ? AND status = 'success' AND error_message = ?
+           LIMIT 1`
+        )
+          .bind(groupKey, rangeMarker)
+          .first<{ hit: number }>()
+      );
+
+  if (sliceAlreadyBackfilled) {
+    const cachedSlice = await readCachedGroupSchedule(
+      env.DB,
+      groupKey,
+      resolvedGroupName,
+      groupRow?.last_synced_at ?? new Date().toISOString(),
+      {
+        sourceType: groupRow?.schedule_source_type ?? 'dated',
+        coveredFrom: from,
+        coveredTo: to,
+        facultyId: verifiedFacultyId ?? groupRow?.faculty_id,
+        historyAvailableFrom: groupRow?.covered_from ?? from,
+      },
+      { minDate: from, maxDate: to, allowEmpty: true }
+    );
+    return jsonResponse(
+      {
+        schedule: cachedSlice,
+        cacheHit: true,
+        fetchedFromUpstream: false,
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  // 2. Deduplicated upstream backfill for the missing slice (never overlapping active window!)
+  const dedupKey = `${groupKey}::${from}::${to}`;
+  let pending = inFlightHistoryBackfills.get(dedupKey);
+  if (!pending) {
+    pending = (async (): Promise<HistoryBackfillOutcome> => {
+      const now = new Date().toISOString();
+      // Clamp upper bound ONLY if [from, to] starts before existing covered_from and overlaps it,
+      // so historical backfill NEVER overwrites already-covered active rolling window.
+      const fetchTo =
+        groupRow?.covered_from && from < groupRow.covered_from && to >= groupRow.covered_from
+          ? addDaysIso(groupRow.covered_from, -1)
+          : to;
+
+      if (fetchTo >= from) {
+        const rawHistory = await lnuAdapter.fetchSchedule(
+          {
+            universityId,
+            facultyId: verifiedFacultyId ?? undefined,
+            course: inferredCourse ?? undefined,
+            groupId: resolvedGroupName,
+            groupName: resolvedGroupName,
+          },
+          { from, to: fetchTo }
+        );
+
+        // Ensure parent group row exists
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO university_groups (
+             id, university_id, faculty_id, course, group_code, group_name, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(groupKey, universityId, verifiedFacultyId, inferredCourse, resolvedGroupName, resolvedGroupName, now)
+          .run();
+
+        // Filter strictly to requested [from, fetchTo] so stray dates never pollute active window
+        const boundedLessons = rawHistory.lessons.filter(
+          (l) => typeof l.date === 'string' && l.date >= from && l.date <= fetchTo
+        );
+
+        const insertStmts: D1PreparedStatement[] = boundedLessons.map((lesson) =>
+          env.DB.prepare(
+            `INSERT INTO schedule_entries (
+               id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
+               start_time, end_time, subject, lesson_type, teacher, room,
+               building, subgroup, is_elective, status, updated_at,
+               elective_key, track_number, week_type, group_label
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            crypto.randomUUID(),
+            groupKey,
+            lesson.id,
+            lesson.date ?? null,
+            lesson.dayOfWeek,
+            lesson.number,
+            lesson.startTime,
+            lesson.endTime,
+            lesson.subject,
+            lesson.lessonType,
+            lesson.teacher ?? null,
+            lesson.room ?? null,
+            lesson.building ?? null,
+            lesson.subgroup ?? null,
+            lesson.isElective ? 1 : 0,
+            lesson.status ?? 'active',
+            now,
+            lesson.electiveKey ?? null,
+            lesson.trackNumber ?? null,
+            lesson.weekType ?? null,
+            lesson.groupLabel ?? null
+          )
+        );
+
+        try {
+          for (let i = 0; i < insertStmts.length; i += 100) {
+            await env.DB.batch(insertStmts.slice(i, i + 100));
+          }
+
+          // Bounded deletion strictly inside [from, fetchTo] (never touches active window or other months)
+          const deleteOldInSlice = env.DB.prepare(
+            `DELETE FROM schedule_entries
+             WHERE group_id = ? AND updated_at != ?
+               AND lesson_date >= ? AND lesson_date <= ?`
+          ).bind(groupKey, now, from, fetchTo);
+
+          // Extend university_groups.covered_from ONLY if contiguous/overlapping with existing coverage
+          const contiguousWithExisting =
+            !groupRow?.covered_from ||
+            rangesTouchOrOverlapIso(groupRow.covered_from, groupRow.covered_to ?? groupRow.covered_from, from, fetchTo);
+          const nextCoveredFrom =
+            contiguousWithExisting && (!groupRow?.covered_from || from < groupRow.covered_from)
+              ? from
+              : (groupRow?.covered_from ?? null);
+          const nextCoveredTo =
+            contiguousWithExisting && (!groupRow?.covered_to || fetchTo > groupRow.covered_to)
+              ? fetchTo
+              : (groupRow?.covered_to ?? fetchTo);
+
+          const updateCovStmt = env.DB.prepare(
+            `UPDATE university_groups
+             SET faculty_id = COALESCE(?, faculty_id),
+                 course = COALESCE(?, course),
+                 schedule_source_type = COALESCE(schedule_source_type, 'dated'),
+                 covered_from = COALESCE(?, covered_from),
+                 covered_to = COALESCE(?, covered_to)
+             WHERE id = ?`
+          ).bind(verifiedFacultyId, inferredCourse, nextCoveredFrom, nextCoveredTo, groupKey);
+
+          // Record exact confirmed range marker in schedule_sync_logs (status='success' satisfies CHECK constraint)
+          const logSliceStmt = env.DB.prepare(
+            `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+             VALUES (?, ?, 'success', ?, ?, ?)`
+          ).bind(crypto.randomUUID(), groupKey, boundedLessons.length, rangeMarker, now);
+
+          await env.DB.batch([deleteOldInSlice, updateCovStmt, logSliceStmt]);
+        } catch (writeErr) {
+          await env.DB.prepare(
+            `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at = ?`
+          ).bind(groupKey, now).run().catch(() => {});
+          throw writeErr;
+        }
+      }
+
+      const refreshedMeta = await env.DB.prepare(
+        `SELECT covered_from, covered_to, last_synced_at FROM university_groups WHERE id = ? LIMIT 1`
+      )
+        .bind(groupKey)
+        .first<{ covered_from: string | null; covered_to: string | null; last_synced_at: string | null }>();
+
+      const resultSchedule = await readCachedGroupSchedule(
+        env.DB,
+        groupKey,
+        resolvedGroupName,
+        refreshedMeta?.last_synced_at ?? now,
+        {
+          sourceType: 'dated',
+          coveredFrom: from,
+          coveredTo: to,
+          facultyId: verifiedFacultyId ?? groupRow?.faculty_id,
+          historyAvailableFrom: refreshedMeta?.covered_from ?? from,
+        },
+        { minDate: from, maxDate: to, allowEmpty: true }
+      );
+
+      return {
+        schedule: resultSchedule!,
+        cacheHit: false,
+        fetchedFromUpstream: fetchTo >= from,
+      };
+    })().finally(() => {
+      inFlightHistoryBackfills.delete(dedupKey);
+    });
+    inFlightHistoryBackfills.set(dedupKey, pending);
+  }
+
+  try {
+    const outcome = await pending;
+    return jsonResponse(outcome, 200, corsHeaders);
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message.slice(0, 240) : 'History backfill failed';
+    await env.DB.prepare(
+      `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+       VALUES (?, ?, 'error', 0, ?, ?)`
+    )
+      .bind(crypto.randomUUID(), groupKey, errMsg, new Date().toISOString())
+      .run()
+      .catch(() => {});
+
+    return errorResponse(
+      'UPSTREAM_UNAVAILABLE',
+      'Не вдалося завантажити історію розкладу з сервера університету',
       502,
       corsHeaders
     );

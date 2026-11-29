@@ -26,6 +26,7 @@ import {
   handleGetFaculties,
   handleGetGroups,
   handleGetSchedule,
+  handleGetScheduleHistory,
   handleListUniversities,
 } from './routes/universities';
 import { runNotificationCron } from './push/scheduler';
@@ -71,7 +72,7 @@ export default {
           return errorResponse('DB_UNAVAILABLE', 'База даних недоступна', 503, corsHeaders);
         }
         return jsonResponse(
-          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.3.2' },
+          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.3.2.1' },
           200,
           corsHeaders
         );
@@ -190,6 +191,12 @@ export default {
           methods: ['GET'],
           authRequired: false,
           handler: ({ url: u, env: e, corsHeaders: ch }) => handleGetSchedule(u, e, ch),
+        },
+        {
+          pattern: '/api/schedule/history',
+          methods: ['GET'],
+          authRequired: false,
+          handler: ({ url: u, env: e, corsHeaders: ch }) => handleGetScheduleHistory(u, e, ch),
         },
         {
           pattern: '/api/auth/register',

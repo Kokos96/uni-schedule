@@ -78,6 +78,11 @@ export interface ScheduleLesson {
   updatedAt?: string;
 }
 
+export interface ScheduleDateRange {
+  from: string; // YYYY-MM-DD
+  to: string; // YYYY-MM-DD
+}
+
 export interface NormalizedSchedule {
   universityId: string;
   universityName: string;
@@ -88,6 +93,10 @@ export interface NormalizedSchedule {
   sourceType?: 'dated' | 'recurring';
   coveredFrom?: string;
   coveredTo?: string;
+  /** Disjoint confirmed historical ranges already cached locally (honest gap tracking). */
+  coveredRanges?: ScheduleDateRange[];
+  /** Earliest date already cached on server D1 for this group (even when slim active window is returned). */
+  historyAvailableFrom?: string;
   sourceUrl?: string;
   lessons: ScheduleLesson[];
   warnings: string[];
@@ -124,5 +133,8 @@ export interface UniversityAdapter {
     includeAll?: boolean;
   }): Promise<Group[]>;
   getSubgroups?(groupId: string): Promise<Subgroup[]>;
-  fetchSchedule(selection: StudentSelection, options?: { force?: boolean }): Promise<NormalizedSchedule>;
+  fetchSchedule(
+    selection: StudentSelection,
+    options?: { force?: boolean; from?: string; to?: string }
+  ): Promise<NormalizedSchedule>;
 }

@@ -13,7 +13,12 @@ import { readCachedSchedule } from '../../hooks/scheduleCache';
 import { checkOfflineReadiness, type OfflineReadinessStatus } from '../../utils/offlineReadiness';
 import { DEPARTMENT_OPTIONS } from '../../constants/profile';
 import { DEFAULT_SETTINGS, normalizeSettings, type UseSettingsResult } from '../../hooks/useSettings';
-import type { ScheduleActivationResult, ScheduleSyncStatus } from '../../hooks/useScheduleSource';
+import type {
+  HistoryLoadProgress,
+  HistoryLoadStatus,
+  ScheduleActivationResult,
+  ScheduleSyncStatus,
+} from '../../hooks/useScheduleSource';
 import type { StudentSelection } from '../../integrations/universities/types';
 import type { AttendanceRecord, UserSettings } from '../../types';
 import type { UniScheduleBackupData } from '../../types/backup';
@@ -43,6 +48,12 @@ export interface SettingsViewProps {
   syncStatus?: ScheduleSyncStatus;
   lastSyncedAt?: string | null;
   syncError?: string | null;
+  historyStatus?: HistoryLoadStatus;
+  historyProgress?: HistoryLoadProgress | null;
+  historyError?: string | null;
+  availableHistoryRange?: { from: string; to: string } | null;
+  isFullSemesterLoaded?: boolean;
+  onLoadFullSemesterHistory?: () => Promise<boolean>;
   profileSyncStatus?: UseSettingsResult['profileSyncStatus'];
   profileSyncError?: string | null;
   onConfirmProfileOverwrite?: () => void;
@@ -78,6 +89,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   syncStatus,
   lastSyncedAt,
   syncError,
+  historyStatus = 'idle',
+  historyProgress = null,
+  historyError = null,
+  availableHistoryRange = null,
+  isFullSemesterLoaded = false,
+  onLoadFullSemesterHistory,
   profileSyncStatus = 'idle',
   profileSyncError,
   onConfirmProfileOverwrite,
@@ -176,6 +193,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             syncStatus={syncStatus}
             lastSyncedAt={lastSyncedAt}
             syncError={syncError}
+            historyStatus={historyStatus}
+            historyProgress={historyProgress}
+            historyError={historyError}
+            availableHistoryRange={availableHistoryRange}
+            isFullSemesterLoaded={isFullSemesterLoaded}
+            onLoadFullSemesterHistory={onLoadFullSemesterHistory}
             profileSyncStatus={profileSyncStatus}
             profileSyncError={profileSyncError}
             onConfirmProfileOverwrite={onConfirmProfileOverwrite}

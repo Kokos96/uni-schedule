@@ -11,7 +11,12 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import type { CurrentPairState } from '../../hooks/useCurrentPair';
-import type { ScheduleDateAvailability } from '../../hooks/useScheduleSource';
+import type {
+  HistoryLoadProgress,
+  HistoryLoadStatus,
+  ScheduleDateAvailability,
+} from '../../hooks/useScheduleSource';
+import { isDateWithinCurrentSemester } from '../../utils/academicCalendar';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
 import {
@@ -66,6 +71,10 @@ export interface ScheduleViewProps {
   unfilteredParallelLessons?: Lesson[];
   dateAvailability?: ScheduleDateAvailability;
   todayAvailability?: ScheduleDateAvailability;
+  historyStatus?: HistoryLoadStatus;
+  historyProgress?: HistoryLoadProgress | null;
+  historyError?: string | null;
+  onRetryHistory?: () => void;
   needsElectiveSelection?: boolean;
   unconfiguredParallelGroups?: ParallelGroupDimension[];
   staleParallelGroups?: ParallelGroupDimension[];
@@ -117,6 +126,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   unfilteredParallelLessons,
   dateAvailability = 'loaded',
   todayAvailability = 'loaded',
+  historyStatus = 'idle',
+  historyProgress = null,
+  historyError = null,
+  onRetryHistory,
   needsElectiveSelection = false,
   unconfiguredParallelGroups = [],
   staleParallelGroups = [],
@@ -266,6 +279,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const renderDayLessons = () => {
     if (visibleDayLessons.length === 0) {
       const unavailable = dateAvailability === 'outside_coverage' || dateAvailability === 'not_loaded';
+      const canBackfillHistory =
+        settings.scheduleSourceMode === 'live' &&
+        dateAvailability === 'outside_coverage' &&
+        selectedIso <= todayIso &&
+        isDateWithinCurrentSemester(selectedIso);
+      const isLoadingHistory = canBackfillHistory && historyStatus === 'loading';
+      const isHistoryError = canBackfillHistory && historyStatus === 'error';
       const hasHiddenParallel = !unavailable && hiddenParallelCount > 0;
       return (
         <GlassCard variant="matte" padding="none">
@@ -279,38 +299,55 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             }
             showUnderline
             title={
-              unavailable
-                ? settings.scheduleSourceMode === 'unconfigured' ? 'Оберіть розклад' : 'Розклад недоступний'
-                : hasHiddenParallel
-                  ? 'Пар обраної підгрупи немає'
-                  : needsElectiveSelection && !isWeekend
-                    ? 'Потрібно обрати ДВВС'
-                    : isWeekend
-                      ? 'Вихідний день'
-                      : 'Пар немає'
+              isLoadingHistory
+                ? 'Завантаження історії…'
+                : isHistoryError
+                  ? 'Не вдалося завантажити історію'
+                  : unavailable
+                    ? settings.scheduleSourceMode === 'unconfigured' ? 'Оберіть розклад' : 'Розклад недоступний'
+                    : hasHiddenParallel
+                      ? 'Пар обраної підгрупи немає'
+                      : needsElectiveSelection && !isWeekend
+                        ? 'Потрібно обрати ДВВС'
+                        : isWeekend
+                          ? 'Вихідний день'
+                          : 'Пар немає'
             }
             description={
-              settings.scheduleSourceMode === 'unconfigured'
-                ? 'Оберіть університет, факультет і групу в налаштуваннях, щоб завантажити розклад.'
-                : dateAvailability === 'outside_coverage'
-                ? 'Ця дата поза завантаженим періодом. Оновіть розклад групи в налаштуваннях.'
-                : dateAvailability === 'not_loaded'
-                  ? 'Розклад обраної групи ще не завантажено. Відкрийте налаштування та синхронізуйте його.'
-                  : hasHiddenParallel
-                    ? `У цей день є ${hiddenParallelCount} паралельних занять інших викладачів (можлива точкова заміна викладача).`
-                    : needsElectiveSelection && !isWeekend
-                      ? 'У завантаженому розкладі знайдено вибіркові дисципліни (ДВВС), але жодна ще не обрана.'
-                      : isWeekend
-                        ? 'Час перепочити або спокійно підготуватися до наступного тижня.'
-                        : 'У цей день за вашим профілем занять немає. Можна переглянути дедлайни або сусідній день.'
+              isLoadingHistory
+                ? `Отримуємо офіційний розклад за ${historyProgress?.label ?? 'обраний місяць'} із деканату ЛНУ…`
+                : isHistoryError
+                  ? historyError ?? 'Сервер університету тимчасово недоступний. Спробуйте повторити пізніше.'
+                  : settings.scheduleSourceMode === 'unconfigured'
+                    ? 'Оберіть університет, факультет і групу в налаштуваннях, щоб завантажити розклад.'
+                    : dateAvailability === 'outside_coverage'
+                      ? canBackfillHistory
+                        ? 'Історія за цей місяць ще не збережена локально. Завантажте її для перегляду онлайн та офлайн.'
+                        : 'Ця дата поза межами поточного навчального семестру або завантаженого періоду.'
+                      : dateAvailability === 'not_loaded'
+                        ? 'Розклад обраної групи ще не завантажено. Відкрийте налаштування та синхронізуйте його.'
+                        : hasHiddenParallel
+                          ? `У цей день є ${hiddenParallelCount} паралельних занять інших викладачів (можлива точкова заміна викладача).`
+                          : needsElectiveSelection && !isWeekend
+                            ? 'У завантаженому розкладі знайдено вибіркові дисципліни (ДВВС), але жодна ще не обрана.'
+                            : isWeekend
+                              ? 'Час перепочити або спокійно підготуватися до наступного тижня.'
+                              : 'У цей день за вашим профілем занять немає. Можна переглянути дедлайни або сусідній день.'
             }
             action={
-              unavailable && onNavigateToSettings
-                ? {
-                    label: 'Відкрити налаштування розкладу',
-                    onClick: onNavigateToSettings,
-                  }
-                : hasHiddenParallel
+              isLoadingHistory
+                ? undefined
+                : canBackfillHistory && onRetryHistory
+                  ? {
+                      label: isHistoryError ? 'Повторити завантаження' : 'Завантажити історію',
+                      onClick: onRetryHistory,
+                    }
+                  : unavailable && onNavigateToSettings
+                    ? {
+                        label: 'Відкрити налаштування розкладу',
+                        onClick: onNavigateToSettings,
+                      }
+                    : hasHiddenParallel
                   ? {
                       label: `Показати всі підгрупи (${hiddenParallelCount})`,
                       onClick: () => setShowAllParallelForDateIso(selectedIso),

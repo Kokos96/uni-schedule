@@ -16,6 +16,11 @@ import type {
 } from '../types';
 import { formatIsoDate, getScheduleDayNumber } from '../utils/date';
 import {
+  CURRENT_ACADEMIC_SEMESTER,
+  getMonthlyHistoryChunks,
+  resolveHistoryChunkForDate,
+} from '../utils/academicCalendar';
+import {
   detectParallelGroupDimensions,
   resolveActiveParallelSelections,
   type ParallelGroupDimension,
@@ -36,8 +41,11 @@ import {
 } from '../utils/schedule';
 import {
   clearCachedSchedules,
+  getScheduleCoveredRanges,
   isConfirmedEmptySchedule,
+  isDateInScheduleCoverage,
   isScheduleCompatibleWithProfile,
+  mergeScheduleHistory,
   readCachedSchedule,
   scheduleIdentity,
   shouldRefreshSchedule,
@@ -57,6 +65,13 @@ function isCacheMatchingProfile(
 
 export type ScheduleSyncStatus = 'builtin' | 'idle' | 'syncing' | 'synced' | 'error' | 'manual';
 export type ScheduleDateAvailability = 'loaded' | 'free_day' | 'outside_coverage' | 'not_loaded';
+export type HistoryLoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
+
+export interface HistoryLoadProgress {
+  current: number;
+  total: number;
+  label: string;
+}
 
 export interface ScheduleActivationResult {
   ok: boolean;
@@ -98,6 +113,13 @@ export interface ScheduleSourceState {
     selection: StudentSelection,
     options?: { force?: boolean; background?: boolean }
   ) => Promise<boolean>;
+  historyStatus: HistoryLoadStatus;
+  historyProgress: HistoryLoadProgress | null;
+  historyError: string | null;
+  availableHistoryRange: { from: string; to: string } | null;
+  isFullSemesterLoaded: boolean;
+  loadHistoryForDate: (isoDate: string, options?: { manual?: boolean }) => Promise<boolean>;
+  loadFullSemesterHistory: () => Promise<boolean>;
   clearCachedSchedule: () => void;
 }
 
@@ -128,6 +150,11 @@ export function useScheduleSource(
   } | null>(null);
   const committedKeyRef = useRef(committedSourceKey);
   const unmountedRef = useRef(false);
+  const inFlightHistoryRef = useRef<Set<string>>(new Set());
+  const failedHistoryCooldownRef = useRef<Map<string, number>>(new Map());
+  const [historyStatus, setHistoryStatus] = useState<HistoryLoadStatus>('idle');
+  const [historyProgress, setHistoryProgress] = useState<HistoryLoadProgress | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -276,8 +303,7 @@ export function useScheduleSource(
     if (!bundle || !cachedSchedule) return 'not_loaded';
     const iso = formatIsoDate(date);
     if (cachedSchedule.sourceType === 'dated' || Object.keys(bundle.datedLessonsByIso).length > 0) {
-      if (!cachedSchedule.coveredFrom || !cachedSchedule.coveredTo ||
-          iso < cachedSchedule.coveredFrom || iso > cachedSchedule.coveredTo) {
+      if (!isDateInScheduleCoverage(cachedSchedule, iso)) {
         return 'outside_coverage';
       }
       return bundle.datedLessonsByIso[iso]?.length ? 'loaded' : 'free_day';
@@ -476,14 +502,178 @@ export function useScheduleSource(
     };
   }, [committedSourceKey, mode, activateGroupSchedule]);
 
+  const loadHistoryChunk = useCallback(
+    async (
+      selection: StudentSelection,
+      from: string,
+      to: string,
+      label: string,
+      options?: { manual?: boolean; progress?: HistoryLoadProgress }
+    ): Promise<boolean> => {
+      const adapter = getUniversityAdapter(selection.universityId);
+      if (!adapter || adapter.meta.supportStatus !== 'live') return false;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (options?.manual) {
+          setHistoryStatus('error');
+          setHistoryError('Немає підключення до інтернету для завантаження історії.');
+        }
+        return false;
+      }
+
+      const chunkKey = `${scheduleIdentity(selection)}::${from}::${to}`;
+      if (inFlightHistoryRef.current.has(chunkKey)) return true;
+
+      const lastFail = failedHistoryCooldownRef.current.get(chunkKey);
+      if (!options?.manual && lastFail && Date.now() - lastFail < 30_000) {
+        return false;
+      }
+
+      const expectedSourceKey = committedKeyRef.current;
+      inFlightHistoryRef.current.add(chunkKey);
+      setHistoryStatus('loading');
+      setHistoryError(null);
+      setHistoryProgress(options?.progress ?? { current: 1, total: 1, label });
+
+      try {
+        const slice = await adapter.fetchSchedule(selection, { from, to });
+        if (unmountedRef.current || committedKeyRef.current !== expectedSourceKey) {
+          return false;
+        }
+        if (!isScheduleCompatibleWithProfile(slice, selection)) {
+          throw new Error('Сервер повернув історію іншої групи.');
+        }
+        const normalizedSlice: NormalizedSchedule = {
+          ...slice,
+          sourceType: 'dated',
+          coveredFrom: from,
+          coveredTo: to,
+        };
+        const latestLocal = readCachedSchedule(selection);
+        const merged = mergeScheduleHistory(latestLocal, normalizedSlice, { allowEmptySlice: true });
+        writeCachedSchedule(normalizedSlice, { allowEmptySlice: true });
+        setCachedSchedule(merged);
+        failedHistoryCooldownRef.current.delete(chunkKey);
+        return true;
+      } catch (err) {
+        failedHistoryCooldownRef.current.set(chunkKey, Date.now());
+        if (!unmountedRef.current && committedKeyRef.current === expectedSourceKey) {
+          setHistoryStatus('error');
+          setHistoryError(
+            err instanceof Error ? err.message : 'Не вдалося завантажити історію розкладу'
+          );
+        }
+        return false;
+      } finally {
+        inFlightHistoryRef.current.delete(chunkKey);
+      }
+    },
+    []
+  );
+
+  const loadHistoryForDate = useCallback(
+    async (isoDate: string, options?: { manual?: boolean }): Promise<boolean> => {
+      if (mode !== 'live' || !profile) return false;
+      const latestLocal = readCachedSchedule(profile);
+      if (isDateInScheduleCoverage(latestLocal, isoDate)) return true;
+
+      const todayIso = formatIsoDate(new Date());
+      const chunk = resolveHistoryChunkForDate(
+        isoDate,
+        latestLocal?.coveredFrom,
+        todayIso,
+        CURRENT_ACADEMIC_SEMESTER
+      );
+      if (!chunk) return false;
+
+      const ok = await loadHistoryChunk(profile, chunk.from, chunk.to, chunk.label, {
+        manual: options?.manual,
+      });
+      if (ok && !unmountedRef.current) {
+        setHistoryStatus('loaded');
+        setHistoryProgress(null);
+      }
+      return ok;
+    },
+    [mode, profile, loadHistoryChunk]
+  );
+
+  const loadFullSemesterHistory = useCallback(async (): Promise<boolean> => {
+    if (mode !== 'live' || !profile) return false;
+    const latestLocal = readCachedSchedule(profile);
+    const todayIso = formatIsoDate(new Date());
+    const upperBound =
+      latestLocal?.coveredFrom && latestLocal.coveredFrom <= todayIso
+        ? latestLocal.coveredFrom
+        : todayIso;
+
+    const allChunks = getMonthlyHistoryChunks(CURRENT_ACADEMIC_SEMESTER.startDate, upperBound);
+    // Filter out chunks whose entire [from, to] is already covered locally
+    const missingChunks = allChunks.filter((chunk) => {
+      const current = readCachedSchedule(profile);
+      return !(
+        isDateInScheduleCoverage(current, chunk.from) &&
+        isDateInScheduleCoverage(current, chunk.to)
+      );
+    });
+
+    if (missingChunks.length === 0) {
+      setHistoryStatus('loaded');
+      setHistoryProgress(null);
+      setHistoryError(null);
+      return true;
+    }
+
+    for (let i = 0; i < missingChunks.length; i += 1) {
+      const chunk = missingChunks[i]!;
+      const ok = await loadHistoryChunk(profile, chunk.from, chunk.to, chunk.label, {
+        manual: true,
+        progress: { current: i + 1, total: missingChunks.length, label: chunk.label },
+      });
+      if (!ok) {
+        return false;
+      }
+    }
+
+    if (!unmountedRef.current) {
+      setHistoryStatus('loaded');
+      setHistoryProgress(null);
+      setHistoryError(null);
+    }
+    return true;
+  }, [mode, profile, loadHistoryChunk]);
+
+  const availableHistoryRange = useMemo(() => {
+    if (!hasMatchingCache || !cachedSchedule) return null;
+    const ranges = getScheduleCoveredRanges(cachedSchedule);
+    if (ranges.length === 0) return null;
+    return {
+      from: ranges[0]!.from,
+      to: ranges[ranges.length - 1]!.to,
+    };
+  }, [hasMatchingCache, cachedSchedule]);
+
+  const isFullSemesterLoaded = useMemo(() => {
+    if (!hasMatchingCache || !cachedSchedule) return false;
+    const ranges = getScheduleCoveredRanges(cachedSchedule);
+    return (
+      ranges.length === 1 &&
+      ranges[0]!.from <= CURRENT_ACADEMIC_SEMESTER.startDate
+    );
+  }, [hasMatchingCache, cachedSchedule]);
+
   const clearCachedSchedule = useCallback(() => {
     requestGenRef.current += 1;
     activeActivationRef.current = null;
     backgroundRefreshRef.current = null;
+    inFlightHistoryRef.current.clear();
+    failedHistoryCooldownRef.current.clear();
     setCachedSchedule(null);
     clearCachedSchedules();
     setSyncStatus('builtin');
     setSyncError(null);
+    setHistoryStatus('idle');
+    setHistoryProgress(null);
+    setHistoryError(null);
   }, []);
 
   return {
@@ -512,6 +702,13 @@ export function useScheduleSource(
     getDateAvailability,
     activateGroupSchedule,
     syncGroupSchedule,
+    historyStatus,
+    historyProgress,
+    historyError,
+    availableHistoryRange,
+    isFullSemesterLoaded,
+    loadHistoryForDate,
+    loadFullSemesterHistory,
     hasDepartments: isBuiltin || hasDepartmentSupportForGroup(profile?.universityId, profile?.groupId),
     clearCachedSchedule,
   };

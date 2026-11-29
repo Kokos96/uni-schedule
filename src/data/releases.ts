@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.3.2';
+export const INSTALLED_APP_VERSION = '4.3.2.1';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -40,21 +40,21 @@ export interface ReleaseEntry {
   githubReleaseUrl?: string;
 }
 
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/;
 
 export function isValidSemver(version: string): boolean {
   return SEMVER_RE.test(version.trim());
 }
 
-export function parseSemver(version: string): [number, number, number] | null {
+export function parseSemver(version: string): [number, number, number, number] | null {
   const match = version.trim().match(SEMVER_RE);
   if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] ? Number(match[4]) : 0];
 }
 
 /**
  * Compares two SemVer strings numerically (never lexicographically):
- * - Returns > 0 if `a > b` (e.g. `4.10.0` > `4.9.0`, `4.3.1` > `4.3.0`)
+ * - Returns > 0 if `a > b` (e.g. `4.10.0` > `4.9.0`, `4.3.2.1` > `4.3.2`)
  * - Returns < 0 if `a < b`
  * - Returns 0 if equal
  */
@@ -64,14 +64,41 @@ export function compareSemver(a: string, b: string): number {
   if (!pa || !pb) return a.localeCompare(b);
   if (pa[0] !== pb[0]) return pa[0] - pb[0];
   if (pa[1] !== pb[1]) return pa[1] - pb[1];
-  return pa[2] - pb[2];
+  if (pa[2] !== pb[2]) return pa[2] - pb[2];
+  return pa[3] - pb[3];
 }
 
 /**
  * Canonical catalog built exclusively from verified project releases and docs/releases/*.md.
- * Note: v4.3.2 remains `draft` with `publishedAt: null` until actual production publication.
+ * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_3_2_1',
+    version: '4.3.2.1',
+    title: 'Full Semester History',
+    ukTitle: 'Історія розкладу за весь семестр',
+    summary:
+      'Додано універсальне on-demand завантаження історії розкладу за весь осінній семестр із 1 вересня 2026 для будь-якої підтримуваної групи, ручне завантаження в налаштуваннях та оптимізовану видачу активного вікна API.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'On-demand історія семестру: перехід на будь-яку минулу дату з 01.09.2026 автоматично довантажує відповідний місяць із офіційного джерела деканату ЛНУ та кешує його в D1 і локально.',
+      'Опція «Завантажити історію семестру» у Налаштуваннях із прогресом, відображенням доступного періоду та можливістю повтору після збою.',
+      'Підтримка офлайн-перегляду завантаженої історії в режимах «День» і «Тиждень» без перезапису актуального вікна розкладу.',
+    ],
+    improvements: [
+      'Розділено стандартний /api/schedule (компактне активне вікно) та /api/schedule/history (історичні місячні чанки з дедуплікацією паралельних запитів).',
+      'Додано модуль меж навчального семестру (academicCalendar.ts), готовий до майбутнього Academic Calendar Engine.',
+      'Оновлено Service Worker до v18 для коректного оновлення фронтенду.',
+    ],
+    fixes: [
+      'Чесне відстеження окремих завантажених діапазонів (coveredRanges) без фіктивного покриття прогалин і чітке розрізнення дня без пар від незавантаженої історії.',
+    ],
+    notificationTitle: 'Uni Schedule v4.3.2.1',
+    notificationBody:
+      'Тепер доступний перегляд історії розкладу за весь семестр із 1 вересня 2026 онлайн та офлайн для будь-якої групи.',
+  },
   {
     id: 'rel_4_3_2',
     version: '4.3.2',
@@ -79,8 +106,9 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Стабільність, офлайн-режим та історія розкладу',
     summary:
       'Відновлено повноцінну офлайн-роботу всіх вкладок PWA, збереження історії минулих тижнів розкладу, повну історію відвідуваності за замовчуванням та виправлено iOS PWA і серверні оптимізації.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-11-29',
+    publicationStatus: 'published',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.3.2',
     features: [
       'Повноцінний офлайн-режим (SW v17): усі JS/CSS чанки включно з лінивими вкладками прекешуються атомарно при встановленні; додано індикатор готовності до офлайн-роботи.',
       'Збереження історії минулих тижнів розкладу під час синхронізації нових періодів у D1 та локальному кеші.',

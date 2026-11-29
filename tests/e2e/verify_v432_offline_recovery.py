@@ -57,7 +57,7 @@ def main():
             sw_state = page.evaluate("""async () => {
                 const reg = await navigator.serviceWorker.ready;
                 const keys = await caches.keys();
-                const assets = await (await caches.open('rozklad-assets-v17')).keys();
+                const assets = await (await caches.open('rozklad-assets-v18')).keys();
                 return { active: Boolean(reg.active), keys, assetCount: assets.length };
             }""")
             assert sw_state["active"], f"SW v17 not active: {sw_state}"

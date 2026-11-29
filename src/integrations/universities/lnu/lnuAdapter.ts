@@ -282,8 +282,9 @@ export class LnuAdapter implements UniversityAdapter {
 
   public async fetchSchedule(
     selection: StudentSelection,
-    options?: { force?: boolean }
+    options?: { force?: boolean; from?: string; to?: string }
   ): Promise<NormalizedSchedule> {
+    const isHistoryRange = Boolean(options?.from && options?.to);
     const proxy = this.proxyBaseUrl;
     if (proxy) {
       const qs = new URLSearchParams({
@@ -293,9 +294,15 @@ export class LnuAdapter implements UniversityAdapter {
       if (selection.facultyId) qs.set('facultyId', selection.facultyId);
       if (selection.programId) qs.set('programId', selection.programId);
       if (selection.course) qs.set('course', String(selection.course));
-      if (options?.force) qs.set('force', '1');
+      if (isHistoryRange) {
+        qs.set('from', options!.from!);
+        qs.set('to', options!.to!);
+      } else if (options?.force) {
+        qs.set('force', '1');
+      }
 
-      const res = await fetch(`${proxy}/api/schedule?${qs.toString()}`);
+      const endpoint = isHistoryRange ? '/api/schedule/history' : '/api/schedule';
+      const res = await fetch(`${proxy}${endpoint}?${qs.toString()}`);
       if (!res.ok) {
         const errPayload = await parseApiJson<{
           error?: { message?: string };
@@ -318,8 +325,14 @@ export class LnuAdapter implements UniversityAdapter {
     }
 
     const today = new Date();
-    const sdate = formatDdMmYyyy(addDays(today, -3));
-    const edate = formatDdMmYyyy(addDays(today, 14));
+    const coveredFrom = isHistoryRange ? options!.from! : formatIsoDate(addDays(today, -3));
+    const coveredTo = isHistoryRange ? options!.to! : formatIsoDate(addDays(today, 14));
+    const toDdMmYyyy = (iso: string): string => {
+      const [yyyy, mm, dd] = iso.split('-');
+      return `${dd}.${mm}.${yyyy}`;
+    };
+    const sdate = isHistoryRange ? toDdMmYyyy(coveredFrom) : formatDdMmYyyy(addDays(today, -3));
+    const edate = isHistoryRange ? toDdMmYyyy(coveredTo) : formatDdMmYyyy(addDays(today, 14));
 
     const body = encodeCp1251Form({
       n: '700',
@@ -345,8 +358,8 @@ export class LnuAdapter implements UniversityAdapter {
     const html = decodeCp1251(await res.arrayBuffer());
     return parseLnuScheduleHtml(html, selection, {
       sourceUrl: `${this.endpointUrl}?n=700`,
-      coveredFrom: formatIsoDate(addDays(today, -3)),
-      coveredTo: formatIsoDate(addDays(today, 14)),
+      coveredFrom,
+      coveredTo,
     });
   }
 }

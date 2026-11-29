@@ -39,6 +39,7 @@ import {
   getWeekParity,
   parseIsoDate,
 } from './utils/date';
+import { isDateWithinCurrentSemester } from './utils/academicCalendar';
 import { buildWeekGrid } from './utils/schedule';
 import {
   INSTALLED_APP_VERSION,
@@ -554,6 +555,26 @@ const AppContent: React.FC = () => {
     clearDeadlines();
   }, [clearRecords, clearNotes, clearDeadlines]);
 
+  const selectedDayAvailability = scheduleSource.getDateAvailability(selectedDate);
+
+  // On-demand semester history backfill when navigating to an uncovered past date
+  useEffect(() => {
+    if (
+      settings.scheduleSourceMode === 'live' &&
+      selectedDayAvailability === 'outside_coverage' &&
+      selectedIso <= todayIso &&
+      isDateWithinCurrentSemester(selectedIso)
+    ) {
+      void scheduleSource.loadHistoryForDate(selectedIso);
+    }
+  }, [
+    settings.scheduleSourceMode,
+    selectedDayAvailability,
+    selectedIso,
+    todayIso,
+    scheduleSource.loadHistoryForDate,
+  ]);
+
   const deadlinesBadgeCount = overdueCount || activeCount;
 
   const renderedWeekStrip = (
@@ -677,8 +698,12 @@ const AppContent: React.FC = () => {
               onResetToToday={handleResetToToday}
               lessons={selectedDayLessons}
               unfilteredParallelLessons={selectedDayUnfilteredParallelLessons}
-              dateAvailability={scheduleSource.getDateAvailability(selectedDate)}
+              dateAvailability={selectedDayAvailability}
               todayAvailability={scheduleSource.getDateAvailability(todayDate)}
+              historyStatus={scheduleSource.historyStatus}
+              historyProgress={scheduleSource.historyProgress}
+              historyError={scheduleSource.historyError}
+              onRetryHistory={() => void scheduleSource.loadHistoryForDate(selectedIso, { manual: true })}
               needsElectiveSelection={needsElectiveSelection}
               unconfiguredParallelGroups={scheduleSource.unconfiguredParallelGroups}
               staleParallelGroups={scheduleSource.staleParallelGroups}
@@ -754,6 +779,12 @@ const AppContent: React.FC = () => {
                 syncStatus={scheduleSource.syncStatus}
                 lastSyncedAt={scheduleSource.lastSyncedAt}
                 syncError={scheduleSource.syncError}
+                historyStatus={scheduleSource.historyStatus}
+                historyProgress={scheduleSource.historyProgress}
+                historyError={scheduleSource.historyError}
+                availableHistoryRange={scheduleSource.availableHistoryRange}
+                isFullSemesterLoaded={scheduleSource.isFullSemesterLoaded}
+                onLoadFullSemesterHistory={scheduleSource.loadFullSemesterHistory}
                 profileSyncStatus={profileSyncStatus}
                 profileSyncError={profileSyncError}
                 onConfirmProfileOverwrite={confirmProfileOverwrite}

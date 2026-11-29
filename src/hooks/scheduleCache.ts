@@ -1,4 +1,9 @@
-import type { NormalizedSchedule, StudentSelection } from '../integrations/universities/types';
+import type {
+  NormalizedSchedule,
+  ScheduleDateRange,
+  StudentSelection,
+} from '../integrations/universities/types';
+import { addDaysIso } from '../utils/academicCalendar';
 import { normalizeGroupHomoglyphs } from '../integrations/universities/lnu/lnuParser';
 import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 
@@ -126,29 +131,67 @@ function rangesTouchOrOverlap(
   bTo: string
 ): boolean {
   if (!aFrom || !aTo) return false;
-  const addOneDay = (iso: string): string => {
-    const d = new Date(`${iso}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + 1);
-    return d.toISOString().slice(0, 10);
-  };
-  return addOneDay(aTo) >= bFrom && addOneDay(bTo) >= aFrom;
+  return addDaysIso(aTo, 1) >= bFrom && addDaysIso(bTo, 1) >= aFrom;
+}
+
+export function normalizeCoveredRanges(
+  ranges: ReadonlyArray<ScheduleDateRange>
+): ScheduleDateRange[] {
+  const valid = ranges
+    .filter((r) => Boolean(r.from) && Boolean(r.to) && r.from <= r.to)
+    .sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  if (valid.length === 0) return [];
+  const merged: ScheduleDateRange[] = [{ ...valid[0]! }];
+  for (let i = 1; i < valid.length; i += 1) {
+    const prev = merged[merged.length - 1]!;
+    const cur = valid[i]!;
+    if (addDaysIso(prev.to, 1) >= cur.from) {
+      if (cur.to > prev.to) prev.to = cur.to;
+    } else {
+      merged.push({ ...cur });
+    }
+  }
+  return merged;
+}
+
+export function getScheduleCoveredRanges(schedule: NormalizedSchedule | null): ScheduleDateRange[] {
+  if (!schedule) return [];
+  if (Array.isArray(schedule.coveredRanges) && schedule.coveredRanges.length > 0) {
+    return normalizeCoveredRanges(schedule.coveredRanges);
+  }
+  if (schedule.coveredFrom && schedule.coveredTo) {
+    return [{ from: schedule.coveredFrom, to: schedule.coveredTo }];
+  }
+  return [];
+}
+
+export function isDateInScheduleCoverage(
+  schedule: NormalizedSchedule | null,
+  isoDate: string
+): boolean {
+  const ranges = getScheduleCoveredRanges(schedule);
+  return ranges.some((r) => isoDate >= r.from && isoDate <= r.to);
 }
 
 /**
  * Preserves confirmed historical AND future dated lessons outside the refreshed
  * `[incoming.coveredFrom, incoming.coveredTo]` window when a newer rolling-window
- * schedule arrives for the same compatible group.
+ * schedule or an on-demand historical slice arrives for the same compatible group.
  * Inside `[incoming.coveredFrom, incoming.coveredTo]`, `incoming` is authoritative so
  * confirmed substitutions, cancellations, and reschedules are reflected accurately.
- * Coverage bounds are extended only when the old and new windows touch or overlap;
- * if there is an unfetched gap, coverage stays honest (`incoming.coveredFrom..coveredTo`).
+ * Disjoint chunks are tracked honestly in `coveredRanges` without faking coverage across gaps.
  */
 export function mergeScheduleHistory(
   existing: NormalizedSchedule | null,
-  incoming: NormalizedSchedule
+  incoming: NormalizedSchedule,
+  options?: { allowEmptySlice?: boolean }
 ): NormalizedSchedule {
   if (!existing || !isScheduleCompatibleWithProfile(existing, incoming)) {
-    return incoming;
+    const initialRanges =
+      incoming.coveredFrom && incoming.coveredTo
+        ? [{ from: incoming.coveredFrom, to: incoming.coveredTo }]
+        : undefined;
+    return initialRanges ? { ...incoming, coveredRanges: initialRanges } : incoming;
   }
   const incomingIsDated =
     incoming.sourceType === 'dated' || incoming.lessons.some((l) => Boolean(l.date));
@@ -156,8 +199,8 @@ export function mergeScheduleHistory(
     return incoming;
   }
 
-  // Never allow an empty/partial incoming payload to wipe valid existing history
-  if (incoming.lessons.length === 0 && existing.lessons.length > 0) {
+  // Never allow an empty/partial standard sync payload to wipe valid existing history
+  if (!options?.allowEmptySlice && incoming.lessons.length === 0 && existing.lessons.length > 0) {
     return existing;
   }
 
@@ -166,9 +209,6 @@ export function mergeScheduleHistory(
   const preservedOutsideWindow = existing.lessons.filter(
     (l) => typeof l.date === 'string' && (l.date < windowFrom || l.date > windowTo)
   );
-  if (preservedOutsideWindow.length === 0) {
-    return incoming;
-  }
 
   const seenKeys = new Set<string>();
   const mergedLessons = [];
@@ -192,6 +232,13 @@ export function mergeScheduleHistory(
     return a.number - b.number;
   });
 
+  const mergedRanges = normalizeCoveredRanges([
+    ...getScheduleCoveredRanges(existing),
+    { from: windowFrom, to: windowTo },
+  ]);
+
+  // Primary contiguous window containing the latest active end date
+  const latestRange = mergedRanges[mergedRanges.length - 1] ?? { from: windowFrom, to: windowTo };
   const contiguous = rangesTouchOrOverlap(
     existing.coveredFrom,
     existing.coveredTo,
@@ -199,28 +246,43 @@ export function mergeScheduleHistory(
     windowTo
   );
   const coveredFrom =
-    contiguous && existing.coveredFrom && existing.coveredFrom < windowFrom
-      ? existing.coveredFrom
-      : windowFrom;
+    mergedRanges.length === 1
+      ? mergedRanges[0]!.from
+      : contiguous && existing.coveredFrom && existing.coveredFrom < windowFrom
+        ? existing.coveredFrom
+        : latestRange.from;
   const coveredTo =
-    contiguous && existing.coveredTo && existing.coveredTo > windowTo
-      ? existing.coveredTo
-      : windowTo;
+    mergedRanges.length === 1
+      ? mergedRanges[0]!.to
+      : latestRange.to;
+
+  const historyAvailableFrom = [
+    existing.historyAvailableFrom,
+    incoming.historyAvailableFrom,
+    mergedRanges[0]?.from,
+  ]
+    .filter((v): v is string => Boolean(v))
+    .sort()[0];
 
   return {
     ...incoming,
     coveredFrom,
     coveredTo,
+    coveredRanges: mergedRanges,
+    ...(historyAvailableFrom ? { historyAvailableFrom } : {}),
     lessons: mergedLessons,
   };
 }
 
-export function writeCachedSchedule(schedule: NormalizedSchedule): boolean {
+export function writeCachedSchedule(
+  schedule: NormalizedSchedule,
+  options?: { allowEmptySlice?: boolean }
+): boolean {
   if (!isValidCachedSchedule(schedule)) return false;
   const entries = readEntries();
   const key = scheduleIdentity(schedule);
   const existing = entries[key] ?? null;
-  entries[key] = mergeScheduleHistory(existing, schedule);
+  entries[key] = mergeScheduleHistory(existing, schedule, options);
   const bounded = Object.fromEntries(Object.entries(entries)
     .sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt))
     .slice(0, MAX_ENTRIES));

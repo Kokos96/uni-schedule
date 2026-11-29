@@ -1,7 +1,12 @@
 import React, { useRef } from 'react';
-import { BookOpen, Buildings, Translate, Users } from '@phosphor-icons/react';
+import { BookOpen, Buildings, ClockCounterClockwise, Translate, Users } from '@phosphor-icons/react';
 import { DEPARTMENT_OPTIONS, ELECTIVE_OPTIONS } from '../../constants/profile';
-import type { ScheduleActivationResult, ScheduleSyncStatus } from '../../hooks/useScheduleSource';
+import type {
+  HistoryLoadProgress,
+  HistoryLoadStatus,
+  ScheduleActivationResult,
+  ScheduleSyncStatus,
+} from '../../hooks/useScheduleSource';
 import type { UseSettingsResult } from '../../hooks/useSettings';
 import type { StudentSelection } from '../../integrations/universities/types';
 import type { ResolvedUserSettings, UserSettings } from '../../types';
@@ -64,6 +69,12 @@ export interface ProfileSettingsSectionProps {
   syncStatus?: ScheduleSyncStatus;
   lastSyncedAt?: string | null;
   syncError?: string | null;
+  historyStatus?: HistoryLoadStatus;
+  historyProgress?: HistoryLoadProgress | null;
+  historyError?: string | null;
+  availableHistoryRange?: { from: string; to: string } | null;
+  isFullSemesterLoaded?: boolean;
+  onLoadFullSemesterHistory?: () => Promise<boolean>;
   profileSyncStatus?: UseSettingsResult['profileSyncStatus'];
   profileSyncError?: string | null;
   onConfirmProfileOverwrite?: () => void;
@@ -87,6 +98,12 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
   syncStatus,
   lastSyncedAt,
   syncError,
+  historyStatus = 'idle',
+  historyProgress = null,
+  historyError = null,
+  availableHistoryRange = null,
+  isFullSemesterLoaded = false,
+  onLoadFullSemesterHistory,
   profileSyncStatus = 'idle',
   profileSyncError,
   onConfirmProfileOverwrite,
@@ -147,6 +164,64 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
         onSyncGroupSchedule={onSyncGroupSchedule}
         onResetBuiltinSchedule={onResetBuiltinSchedule}
       />
+
+      {hasLiveProfile && onLoadFullSemesterHistory && (
+        <GlassCard variant="glass" padding="lg" data-testid="semester-history-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-ink-secondary">
+              <ClockCounterClockwise weight="duotone" className="h-4 w-4 text-amber-fg" aria-hidden="true" />
+              <span>Історія семестру</span>
+            </div>
+            {availableHistoryRange && (
+              <MetaChip variant={isFullSemesterLoaded ? 'sage' : 'amber'} mono>
+                {availableHistoryRange.from.split('-').reverse().join('.')} —{' '}
+                {availableHistoryRange.to.split('-').reverse().join('.')}
+              </MetaChip>
+            )}
+          </div>
+
+          <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+            Офіційний датований розклад за базою деканату ЛНУ (осінній семестр із 01.09.2026). Після завантаження
+            історія доступна в режимах «День», «Тиждень» та офлайн.
+          </p>
+
+          {historyStatus === 'error' && historyError && (
+            <div
+              role="alert"
+              className="mt-2.5 rounded-xl border border-danger/35 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
+            >
+              {historyError}
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              disabled={historyStatus === 'loading'}
+              onClick={() => void onLoadFullSemesterHistory()}
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-amber/40 bg-amber-soft/70 px-3.5 py-2 text-xs font-semibold text-amber-fg transition-colors hover:bg-amber-soft disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]"
+            >
+              <ClockCounterClockwise weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {historyStatus === 'loading'
+                  ? `Завантаження: ${historyProgress?.label ?? 'історія'}${historyProgress && historyProgress.total > 1 ? ` (${historyProgress.current}/${historyProgress.total})` : ''}…`
+                  : historyStatus === 'error'
+                    ? 'Повторити завантаження історії'
+                    : isFullSemesterLoaded
+                      ? 'Оновити історію семестру'
+                      : 'Завантажити історію семестру'}
+              </span>
+            </button>
+
+            {isFullSemesterLoaded && historyStatus !== 'loading' && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sage">
+                <StatusDot tone="sage" size="sm" />
+                <span>Весь семестр доступний офлайн</span>
+              </span>
+            )}
+          </div>
+        </GlassCard>
+      )}
 
       {showDepartmentSelector && (
         <GlassCard variant="glass" padding="lg">
