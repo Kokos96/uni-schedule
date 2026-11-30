@@ -23,7 +23,8 @@ describe('v4.3.4 academic session behavior', () => {
     const incomplete = () => false;
     assert.equal(getAdaptiveSessionLabel('2026-09-15', '2026-11-30', events, incomplete), null);
     assert.equal(getAdaptiveSessionLabel('2026-12-06', '2026-11-30', events, incomplete), null);
-    assert.match(getAdaptiveSessionLabel('2026-12-07', '2026-11-30', events, incomplete) ?? '', /через 7 днів/);
+    assert.match(getAdaptiveSessionLabel('2026-12-07', '2026-12-07', events, incomplete) ?? '', /через 7 днів/);
+    assert.match(getAdaptiveSessionLabel('2026-12-07', '2026-11-30', events, incomplete) ?? '', /до початку 7 днів від обраної дати/);
     assert.match(getAdaptiveSessionLabel('2026-12-14', '2026-11-30', events, incomplete) ?? '', /Залікова сесія/);
     assert.equal(getAdaptiveSessionLabel('2026-12-24', '2026-11-30', events, incomplete), null);
     assert.equal(getAdaptiveSessionLabel('2027-02-09', '2026-11-30', events, incomplete), null);

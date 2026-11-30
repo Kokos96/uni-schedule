@@ -823,6 +823,9 @@ const AppContent: React.FC = () => {
               onToggleHistoricalAttendance={toggleAttendance}
               sessionSummary={academicCalendar.sessionSummary}
               facultySource={academicCalendar.facultySource}
+              academicIsLoading={academicCalendar.isLoading}
+              academicIsOfflineCached={academicCalendar.isOfflineCached}
+              onRetryAcademic={() => void academicCalendar.refresh()}
               isAcademicEventCompleted={academicCalendar.isEventCompleted}
               onToggleAcademicEventCompleted={academicCalendar.toggleEventCompleted}
               onSelectIsoDate={handleSelectIsoDate}
@@ -864,6 +867,9 @@ const AppContent: React.FC = () => {
                 schedule={scheduleSource.schedule}
                 teachersMap={scheduleSource.teachersMap}
                 classroomsMap={scheduleSource.classroomsMap}
+                academicCalendar={academicCalendar}
+                academicProfile={settings.universityProfile}
+                todayIso={todayIso}
               />
             </Suspense>
           )}

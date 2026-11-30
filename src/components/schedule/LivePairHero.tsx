@@ -36,6 +36,7 @@ export interface LivePairHeroProps {
   classroomsMap: Map<string, Classroom>;
   todayIso: string;
   todayAvailability?: ScheduleDateAvailability;
+  hideWhenUnavailable?: boolean;
   sourceMode?: ScheduleSourceMode;
   onNavigateToSettings?: () => void;
   getStatus: (lessonId: string, date: string) => AttendanceStatus | null;
@@ -116,6 +117,7 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
   classroomsMap,
   todayIso,
   todayAvailability = 'loaded',
+  hideWhenUnavailable = false,
   sourceMode,
   onNavigateToSettings,
   getStatus,
@@ -160,6 +162,7 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
   const noteCount = focusLesson ? getNoteCount(noteCountMap, focusLesson.id) : 0;
 
   if (todayAvailability === 'outside_coverage' || todayAvailability === 'not_loaded') {
+    if (hideWhenUnavailable) return null;
     return (
       <GlassCard variant="matte" padding="lg" className="space-y-3" role="status">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-ink-secondary">

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CalendarBlank, CaretRight, CheckCircle, Clock, GraduationCap, MapPin, User } from '@phosphor-icons/react';
+import { CalendarBlank, CaretRight, CheckCircle, Clock, GraduationCap, MapPin, User } from '@phosphor-icons/react';
 import { ModalDrawer } from '../ui/ModalDrawer';
 import { MetaChip } from '../ui/Badge';
 import {
   daysBetweenIso,
+  getAcademicCoverageNotice,
   getAcademicEventsForDate,
   type AcademicEvent,
   type AcademicSessionSummary,
@@ -28,8 +29,10 @@ export function getAdaptiveSessionLabel(
   if (dayEvents.some((event) => event.eventType === 'holiday' || event.eventType === 'retake')) return null;
   const first = items[0]!;
   const daysBefore = daysBetweenIso(selectedIso, first.date);
-  if (selectedIso >= todayIso && daysBefore > 0 && daysBefore <= SESSION_ANTICIPATION_DAYS) {
-    return `${first.eventType === 'credit' ? 'Заліки' : 'Іспити'} через ${daysBefore} ${daysBefore === 1 ? 'день' : daysBefore < 5 ? 'дні' : 'днів'}`;
+  if (daysBefore > 0 && daysBefore <= SESSION_ANTICIPATION_DAYS) {
+    const period = first.eventType === 'credit' ? 'Заліки' : 'Іспити';
+    const days = `${daysBefore} ${daysBefore === 1 ? 'день' : daysBefore < 5 ? 'дні' : 'днів'}`;
+    return selectedIso === todayIso ? `${period} через ${days}` : `${period} · до початку ${days} від обраної дати`;
   }
   const credits = items.filter((item) => item.eventType === 'credit');
   const exams = items.filter((item) => item.eventType === 'exam');
@@ -53,8 +56,11 @@ export interface AdaptiveSessionRowProps {
 export const AdaptiveSessionRow: React.FC<AdaptiveSessionRowProps> = ({ selectedIso, todayIso, events, isCompleted, onOpen }) => {
   const label = getAdaptiveSessionLabel(selectedIso, todayIso, events, isCompleted);
   if (!label) return null;
-  const next = events.filter(isSessionItem).filter((item) => item.date >= todayIso && item.date >= selectedIso && !isCompleted(item.id))
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const unfinished = events.filter(isSessionItem).filter((item) => !isCompleted(item.id))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+  const next = unfinished.find((item) => item.date >= selectedIso);
+  const pastUnfinished = unfinished.filter((item) => item.date < todayIso);
+  const overdue = selectedIso === todayIso && !next && pastUnfinished.length > 0 ? pastUnfinished[pastUnfinished.length - 1] : undefined;
   const progressType = label.startsWith('Іспити') ? 'exam' : label.startsWith('Залікова сесія') ? 'credit' : null;
   const progressItems = progressType ? events.filter((item) => isSessionItem(item) && item.eventType === progressType) : [];
   const progress = progressItems.length
@@ -65,7 +71,8 @@ export const AdaptiveSessionRow: React.FC<AdaptiveSessionRowProps> = ({ selected
       className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-left transition-colors duration-200 hover:border-amber/60 hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber/15 text-amber"><GraduationCap size={18} weight="duotone" /></span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{label}</span>
-        {next && <span className="block truncate text-xs text-ink-secondary">Далі: {formatShortDateUa(next.date)} · {next.subject}</span>}
+        {next && <span className="block truncate text-xs text-ink-secondary">{selectedIso === todayIso ? "Наступна незавершена" : "Від обраної дати"}: {formatShortDateUa(next.date)} · {next.subject}</span>}
+        {overdue && <span className="block truncate text-xs text-ink-secondary">Без відмітки з {formatShortDateUa(overdue.date)} · {overdue.subject}</span>}
         {progressItems.length > 0 && <span className="mt-1.5 block h-0.5 overflow-hidden rounded-full bg-line" aria-hidden="true"><span className="block h-full rounded-full bg-amber transition-[width] duration-300" style={{ width: `${progress}%` }} /></span>}
       </span>
       <CaretRight size={16} className="shrink-0 text-ink-secondary" />
@@ -90,14 +97,14 @@ export const AcademicSessionSheet: React.FC<AcademicSessionSheetProps> = ({ open
   const filtered = filter === 'all' ? items : items.filter((event) => event.eventType === filter);
   const total = items.length;
   const completed = items.filter((event) => isCompleted(event.id)).length;
-  const coverageIncomplete = facultySource && facultySource.coverageStatus !== 'VERIFIED';
+  const coverageNotice = getAcademicCoverageNotice(facultySource, events, groupName);
   return (
     <ModalDrawer open={open} onClose={onClose} title="Зимова сесія" description={`2026/2027${groupName ? ` · ${groupName}` : ''}`} surface="solid" maxWidthClassName="md:max-w-[540px]">
       <div className="space-y-4" data-testid="academic-session-sheet">
         <div className="rounded-2xl border border-line bg-surface-elevated p-3.5">
           <div className="mb-2 flex items-baseline justify-between gap-2"><span className="text-sm font-semibold text-ink">{completed} із {total} складено</span><span className="text-xs text-ink-secondary">Підтверджені події</span></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-amber transition-[width] duration-300" style={{ width: `${total ? completed / total * 100 : 0}%` }} /></div>
-          {coverageIncomplete && <p className="mt-2 text-xs text-ink-secondary">Дані сесії часткові. Прогрес охоплює лише відомі події.</p>}
+          {coverageNotice && <p className="mt-2 text-xs text-ink-secondary">{coverageNotice.short}</p>}
         </div>
         <div className="flex rounded-xl bg-surface-elevated p-1" aria-label="Фільтр подій сесії">
           {([['all', 'Усі'], ['credit', 'Заліки'], ['exam', 'Іспити']] as const).map(([value, label]) =>
@@ -123,7 +130,6 @@ export interface AcademicDayEventsProps {
   allEvents?: ReadonlyArray<AcademicEvent>;
   selectedIso?: string;
   ordinaryScheduleAvailable?: boolean;
-  onOpenPlan?: () => void;
   isCompleted: (eventId: string) => boolean;
   onSelectEvent: (event: AcademicEvent) => void;
 }
@@ -142,7 +148,7 @@ function AcademicArch({ sunrise = false }: { sunrise?: boolean }) {
   </svg>;
 }
 
-export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, allEvents = events, selectedIso, ordinaryScheduleAvailable = false, onOpenPlan, isCompleted, onSelectEvent }) => {
+export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, allEvents = events, selectedIso, ordinaryScheduleAvailable = false, isCompleted, onSelectEvent }) => {
   if (!events.length) return null;
   const periodEvents = events.filter((event) => ['holiday', 'retake', 'practice', 'semester_start', 'semester_end'].includes(event.eventType));
   const lessonEvents = events.filter((event) => ['credit', 'exam', 'consultation'].includes(event.eventType));
@@ -171,18 +177,18 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
       {nextSemester && <p className="mt-2 text-xs text-ink-secondary">До нового семестру від обраної дати: <span className="font-semibold text-ink">{selectedInVacation ? daysBetweenIso(selectedIso, nextSemester.date) : '—'} днів</span></p>}
       <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Позиція обраної дати в канікулах" aria-valuemin={0} aria-valuemax={100} aria-valuenow={vacationProgress}><div className="h-full rounded-full bg-amber" style={{ width: `${vacationProgress}%` }} /></div>
       {nextSemester && <p className="mt-3 text-xs text-ink-secondary">Наступний підтверджений етап · {formatShortDateUa(nextSemester.date)} <span className="font-medium text-ink">Новий семестр</span></p>}
-      {onOpenPlan && <button type="button" onClick={onOpenPlan} className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber/35 px-3 text-xs font-semibold text-amber-fg hover:bg-amber-soft">План сесії <ArrowRight size={13} aria-hidden="true" /></button>}
       {retakes.map((event) => <div key={event.id} className="mt-3 rounded-xl border border-line bg-surface-elevated px-3 py-2.5">
         <p className="text-xs font-semibold text-ink">Період перескладань <span className="font-normal text-ink-secondary">· {rangeLabel(event)}</span></p>
         {event.description && <p className="mt-1 text-xs text-ink-secondary">{event.description}</p>}
       </div>)}
     </section>}
-    {holidayBreak && <section className="relative overflow-hidden rounded-2xl border border-amber/30 bg-surface px-5 py-4" aria-label="Святкова перерва" data-testid="holiday-state">
-      <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full border border-amber/30" aria-hidden="true" />
+    {holidayBreak && <section className="overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" aria-label="Святкова перерва" data-testid="holiday-state">
       <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
-      <h3 className="mt-2 font-serif text-xl font-semibold text-ink">Святкова перерва</h3>
-      <p className="mt-1 text-xs text-ink-secondary">{rangeLabel(holidayBreak)}</p>
-      {nextAfter(periodEnd(holidayBreak)) && <p className="mt-4 border-t border-line pt-3 text-xs text-ink-secondary">Далі · {formatShortDateUa(nextAfter(periodEnd(holidayBreak))!.date)} · <span className="text-ink">{nextAfter(periodEnd(holidayBreak))!.subject}</span></p>}
+      <div className="mx-auto -mb-2 flex justify-center"><AcademicArch /></div>
+      <div className="flex items-center gap-2 text-amber-fg"><CalendarBlank size={17} weight="duotone" aria-hidden="true" /><span className="text-xs font-medium">{rangeLabel(holidayBreak)}</span></div>
+      <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink">Святкова перерва</h3>
+      {selectedIso && selectedIso >= holidayBreak.date && selectedIso <= periodEnd(holidayBreak) && <p className="mt-2 text-xs text-ink-secondary">Обрана дата входить до підтвердженої святкової перерви.</p>}
+      {nextAfter(periodEnd(holidayBreak)) && <p className="mt-4 border-t border-line pt-3 text-xs text-ink-secondary">Наступний підтверджений етап · {formatShortDateUa(nextAfter(periodEnd(holidayBreak))!.date)} · <span className="font-medium text-ink">{nextAfter(periodEnd(holidayBreak))!.subject}</span></p>}
     </section>}
     {!vacation && retakes.map((event) => <section key={event.id} className="rounded-2xl border border-amber/25 bg-surface px-5 py-4" data-testid="retake-state">
       <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний період</p>

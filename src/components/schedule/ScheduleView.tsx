@@ -4,6 +4,7 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   Calendar,
+  CalendarBlank,
   CalendarDots,
   CaretLeft,
   CaretRight,
@@ -17,11 +18,13 @@ import type {
   ScheduleDateAvailability,
 } from '../../hooks/useScheduleSource';
 import {
+  getAcademicEventsForDate,
   isDateWithinCurrentSemester,
   type AcademicEvent,
   type AcademicSessionSummary,
   type FacultyAcademicSource,
 } from '../../utils/academicCalendar';
+import { getAcademicEmptyDayCoverage } from '../../utils/academicDayCoverage';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
 import {
@@ -110,6 +113,9 @@ export interface ScheduleViewProps {
   onToggleHistoricalAttendance?: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
   sessionSummary?: AcademicSessionSummary;
   facultySource?: FacultyAcademicSource | null;
+  academicIsLoading?: boolean;
+  academicIsOfflineCached?: boolean;
+  onRetryAcademic?: () => void;
   isAcademicEventCompleted?: (eventId: string) => boolean;
   onToggleAcademicEventCompleted?: (eventId: string) => void;
   onSelectIsoDate?: (dateIso: string) => void;
@@ -170,6 +176,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onToggleHistoricalAttendance,
   sessionSummary,
   facultySource = null,
+  academicIsLoading = false,
+  academicIsOfflineCached = false,
+  onRetryAcademic,
   isAcademicEventCompleted,
   onToggleAcademicEventCompleted,
   onSelectIsoDate,
@@ -311,6 +320,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       ? currentPair.currentLesson?.id
       : undefined;
 
+  const todayAcademicEvents = useMemo(
+    () => getAcademicEventsForDate(allAcademicEvents, todayIso),
+    [allAcademicEvents, todayIso]
+  );
+  const todayAcademicCoverage = useMemo(
+    () => getAcademicEmptyDayCoverage(allAcademicEvents, facultySource, todayIso),
+    [allAcademicEvents, facultySource, todayIso]
+  );
+  const todayHasAcademicOverride =
+    (todayLessons?.length ?? 0) === 0 &&
+    (todayAcademicEvents.length > 0 || todayAcademicCoverage !== 'outside_session');
+
   const renderAcademicDayEvents = () => {
     if (!academicEvents || academicEvents.length === 0) return null;
     return (
@@ -319,7 +340,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         allEvents={allAcademicEvents}
         selectedIso={selectedIso}
         ordinaryScheduleAvailable={visibleDayLessons.length > 0}
-        onOpenPlan={() => setSessionSheetOpen(true)}
         isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
         onSelectEvent={setSelectedAcademicEvent}
       />
@@ -348,6 +368,91 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       const isLoadingHistory = canBackfillHistory && historyStatus === 'loading';
       const isHistoryError = canBackfillHistory && historyStatus === 'error';
       const hasHiddenParallel = !unavailable && hiddenParallelCount > 0;
+      const academicCoverage = getAcademicEmptyDayCoverage(allAcademicEvents, facultySource, selectedIso);
+      const isAcademicGap = academicCoverage !== 'outside_session';
+      if (isAcademicGap) {
+        const nextConfirmedSessionEvent = allAcademicEvents
+          .filter((event) =>
+            event.confirmationStatus === 'confirmed' &&
+            (event.eventType === 'credit' || event.eventType === 'exam') &&
+            event.date > selectedIso &&
+            !isAcademicEventCompleted?.(event.id)
+          )
+          .sort((a, b) => a.date.localeCompare(b.date) ||
+            (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99'))[0] ?? null;
+        const nextConfirmedFallbackEvent = nextConfirmedSessionEvent ?? allAcademicEvents
+          .filter((event) =>
+            event.confirmationStatus === 'confirmed' &&
+            (event.eventType === 'credit' || event.eventType === 'exam' || event.eventType === 'holiday' || event.eventType === 'semester_start') &&
+            event.date > selectedIso
+          )
+          .sort((a, b) => a.date.localeCompare(b.date) ||
+            (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99'))[0] ?? null;
+
+        const gapTitle = academicIsLoading
+          ? 'Оновлюємо академічний календар…'
+          : academicIsOfflineCached
+            ? 'Не вдалося оновити академічний календар'
+            : academicCoverage === 'verified_empty'
+              ? 'На цей день іспитів не заплановано'
+              : 'Підтверджених подій сесії на цей день немає';
+
+        const gapDescription = academicIsLoading
+          ? 'Перевіряємо офіційні події для обраної дати.'
+          : academicIsOfflineCached
+            ? `Показано збережені дані за ${formatShortDateUa(selectedIso)}. Перевірте з’єднання й повторіть оновлення; нові події могли з’явитися після останньої синхронізації.`
+            : academicCoverage === 'verified_empty'
+              ? `За перевіреним академічним календарем на ${formatShortDateUa(selectedIso)} подій немає.`
+              : `У наявних офіційних даних немає події на ${formatShortDateUa(selectedIso)}. Повноту календаря саме для цієї дати ще не встановлено.`;
+
+        return (
+          <GlassCard
+            variant="matte"
+            padding="md"
+            data-testid="academic-empty-day-card"
+            className="space-y-3"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber/25 bg-amber-soft text-amber-fg">
+                <CalendarBlank className="h-4.5 w-4.5" weight="duotone" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-serif text-[17px] font-medium leading-snug tracking-[-0.01em] text-ink">
+                  {gapTitle}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                  {gapDescription}
+                </p>
+              </div>
+            </div>
+
+            {nextConfirmedFallbackEvent && (
+              <div className="rounded-xl border border-line bg-surface/70 px-3 py-2 text-xs text-ink-secondary">
+                <span className="text-ink-muted">Наступна підтверджена подія · </span>
+                <span className="font-mono tabular-nums font-medium text-ink">
+                  {formatShortDateUa(nextConfirmedFallbackEvent.date)}
+                  {nextConfirmedFallbackEvent.startTime ? ` о ${nextConfirmedFallbackEvent.startTime}` : ''}
+                </span>
+                <span className="text-ink-muted"> · </span>
+                <span className="font-medium text-ink">{nextConfirmedFallbackEvent.subject}</span>
+              </div>
+            )}
+
+            {academicIsOfflineCached && onRetryAcademic && (
+              <div>
+                <button
+                  type="button"
+                  onClick={onRetryAcademic}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-amber/35 bg-amber-soft px-3.5 py-1.5 text-xs font-semibold text-amber-fg transition-colors hover:border-amber/60 hover:bg-amber/20 active:scale-[0.98]"
+                >
+                  Повторити оновлення
+                </button>
+              </div>
+            )}
+          </GlassCard>
+        );
+      }
+
       return (
         <GlassCard variant="matte" padding="none">
           <EmptyState
@@ -560,14 +665,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               },
             ]}
           />
-          {(allAcademicEvents.length > 0 || facultySource) && (
-            <button type="button" onClick={() => setSessionSheetOpen(true)}
-              aria-label="Відкрити план зимової сесії"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary hover:text-ink">
-              <CalendarDots className="h-4 w-4" aria-hidden="true" />
-              <span>План сесії</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -682,20 +779,22 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
           {/* Right column: Sticky Inspector */}
           <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-5">
-            <LivePairHero
-              currentPair={currentPair}
-              todayLessons={todayLessons}
-              teachersMap={teachersMap}
-              classroomsMap={classroomsMap}
-              todayIso={todayIso}
-              todayAvailability={todayAvailability}
-              sourceMode={settings.scheduleSourceMode}
-              onNavigateToSettings={onNavigateToSettings}
-              getStatus={getAttendanceStatus}
-              onToggleAttendance={onToggleAttendance}
-              onOpenNotes={onOpenNotes}
-              noteCountMap={todayNoteCountMap}
-            />
+            {!todayHasAcademicOverride && (
+              <LivePairHero
+                currentPair={currentPair}
+                todayLessons={todayLessons}
+                teachersMap={teachersMap}
+                classroomsMap={classroomsMap}
+                todayIso={todayIso}
+                todayAvailability={todayAvailability}
+                sourceMode={settings.scheduleSourceMode}
+                onNavigateToSettings={onNavigateToSettings}
+                getStatus={getAttendanceStatus}
+                onToggleAttendance={onToggleAttendance}
+                onOpenNotes={onOpenNotes}
+                noteCountMap={todayNoteCountMap}
+              />
+            )}
 
             <ScheduleSidebarWidgets
               upcomingDeadlines={upcomingDeadlines}
@@ -735,7 +834,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 exit="exit"
                 className="space-y-4"
               >
-                {isToday && (
+                {isToday && !todayHasAcademicOverride && (
                   <LivePairHero
                     currentPair={currentPair}
                     todayLessons={todayLessons}
@@ -743,6 +842,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     classroomsMap={classroomsMap}
                     todayIso={todayIso}
                     todayAvailability={todayAvailability}
+                    hideWhenUnavailable
                     sourceMode={settings.scheduleSourceMode}
                     onNavigateToSettings={onNavigateToSettings}
                     getStatus={getAttendanceStatus}

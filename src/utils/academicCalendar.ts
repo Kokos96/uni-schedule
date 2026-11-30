@@ -68,6 +68,56 @@ export interface FacultyAcademicSource {
   note?: string | null;
 }
 
+export interface AcademicCoverageNotice {
+  /** Brief context for a session progress card. */
+  short: string;
+  /** Source-level context for the Directory academic calendar. */
+  detail: string;
+}
+
+/** Faculty source coverage and a group's confirmed event list answer different questions. */
+export function getAcademicCoverageNotice(
+  source: FacultyAcademicSource | null | undefined,
+  events: ReadonlyArray<AcademicEvent>,
+  groupName?: string
+): AcademicCoverageNotice | null {
+  if (!source || source.coverageStatus === 'VERIFIED') return null;
+
+  const confirmedGroupItems = events.filter(
+    (event) => event.scopeType === 'group' && event.confirmationStatus === 'confirmed' &&
+      (event.eventType === 'credit' || event.eventType === 'exam')
+  );
+  const credits = confirmedGroupItems.filter((event) => event.eventType === 'credit').length;
+  const exams = confirmedGroupItems.length - credits;
+  const group = groupName ? `Для ${groupName}` : 'Для обраної групи';
+  const groupCount = confirmedGroupItems.length
+    ? `${group} підтверджено ${credits} заліків і ${exams} іспитів.`
+    : `Підтверджених заліків та іспитів для ${groupName ?? 'обраної групи'} поки немає.`;
+
+  if (source.coverageStatus === 'PARTIAL') {
+    return {
+      short: 'Прогрес охоплює підтверджені події групи; джерела факультету ще перевіряються.',
+      detail: `${groupCount} Частина записів у джерелах факультету ще потребує перевірки. Це не доводить, що у вашому плані бракує подій; повноту особистого переліку поки не встановлено.`,
+    };
+  }
+  if (source.coverageStatus === 'NOT_PUBLISHED') {
+    return {
+      short: 'Деякі офіційні розклади ще не опубліковано; прогрес охоплює відомі події.',
+      detail: `${groupCount} Частину офіційних розкладів ще не опубліковано; перелік подій може поповнитися.`,
+    };
+  }
+  if (source.coverageStatus === 'UNAVAILABLE') {
+    return {
+      short: 'Джерело факультету тимчасово недоступне; перевірте оновлення пізніше.',
+      detail: `${groupCount} Офіційне джерело факультету тимчасово недоступне. Збережені підтверджені події залишаються в календарі.`,
+    };
+  }
+  return {
+    short: 'Частина офіційних даних потребує перевірки; прогрес охоплює підтверджені події.',
+    detail: `${groupCount} Частина офіційних даних потребує перевірки; повноту особистого переліку поки не встановлено.`,
+  };
+}
+
 export interface AcademicEventCompletion {
   eventId: string;
   completed: boolean;
