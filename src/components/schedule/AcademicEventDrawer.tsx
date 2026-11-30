@@ -46,9 +46,8 @@ export const AcademicEventDrawer: React.FC<AcademicEventDrawerProps> = ({
   const meta = TYPE_META[event.eventType] ?? { label: event.eventType, tone: 'neutral' as const };
   const canMarkCompleted =
     event.eventType === 'exam' ||
-    event.eventType === 'credit' ||
-    event.eventType === 'retake' ||
-    event.eventType === 'practice';
+    event.eventType === 'credit';
+  const isAcademicPeriod = event.eventType === 'holiday' || event.eventType === 'retake';
 
   const dateLabel =
     event.endDate && event.endDate !== event.date
@@ -88,7 +87,7 @@ export const AcademicEventDrawer: React.FC<AcademicEventDrawerProps> = ({
             <span className="font-medium">{dateLabel}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 text-ink">
+          {!isAcademicPeriod && <div className="flex items-center gap-2.5 text-ink">
             <Clock size={17} className="text-terracotta shrink-0" />
             <span>
               {event.startTime
@@ -97,7 +96,7 @@ export const AcademicEventDrawer: React.FC<AcademicEventDrawerProps> = ({
                   : `Початок о ${event.startTime}`
                 : 'Час уточнюється'}
             </span>
-          </div>
+          </div>}
 
           {event.teacher && (
             <div className="flex items-center gap-2.5 text-ink">

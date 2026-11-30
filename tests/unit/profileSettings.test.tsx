@@ -15,6 +15,7 @@ function renderProfile(options: {
   electives?: Array<{ key: string; subject: string }>;
   selectedElectives?: string[];
   isUsingCustomGroup?: boolean;
+  course?: number;
 }) {
   return renderToStaticMarkup(
     React.createElement(
@@ -31,6 +32,7 @@ function renderProfile(options: {
                   universityId: options.universityId ?? 'lnu',
                   groupId: options.groupId,
                   groupName: options.groupId,
+                  ...(options.course ? { course: options.course } : {}),
                 },
               }
             : {}),
@@ -97,6 +99,23 @@ describe('academic profile controls', () => {
       electives: [{ key: 'el_test', subject: 'Перевірена вибіркова' }],
     });
     assert.match(html, /Перевірена вибіркова/);
+    assert.doesNotMatch(html, /Людина і космос/);
+  });
+
+  it('offers a verified third-year LNU catalog elective without implying a scheduled lesson', () => {
+    const html = renderProfile({
+      groupId: 'ФЕП-33с',
+      course: 3,
+      isUsingCustomGroup: true,
+      electives: [],
+    });
+    assert.match(html, /Людина і космос/);
+    assert.match(html, /Каталог ДВВС · заняття в розкладі не підтверджені/);
+    assert.doesNotMatch(html, /Понеділок · вибіркова/);
+  });
+
+  it('does not offer the third-year catalog elective to a first-year LNU profile', () => {
+    const html = renderProfile({ groupId: 'ФЕП-13с', course: 1, isUsingCustomGroup: true });
     assert.doesNotMatch(html, /Людина і космос/);
   });
 

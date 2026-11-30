@@ -136,8 +136,8 @@ describe('v4.3.3 Academic Calendar & Winter Session (Frontend)', () => {
     assert.equal(summary.completedSessionItems, 2);
     assert.equal(summary.upcomingExamsCount, 2);
     assert.equal(summary.upcomingCreditsCount, 0);
-    assert.equal(summary.nextEvent?.id, 'acad_exam_1');
-    assert.equal(summary.daysUntilNextEvent, 3);
+    assert.equal(summary.nextEvent?.id, 'acad_exam_2');
+    assert.equal(summary.daysUntilNextEvent, 7);
   });
 
   it('handles faculties with only university-wide events cleanly without inventing fake exams', () => {
@@ -152,10 +152,10 @@ describe('v4.3.3 Academic Calendar & Winter Session (Frontend)', () => {
     assert.equal(summary.nextEvent, null);
   });
 
-  it('preserves SW v19 and does not add a 5th BottomNav tab', () => {
+  it('preserves SW v20 and does not add a 5th BottomNav tab', () => {
     const swPath = path.resolve(process.cwd(), 'public/sw.js');
     const swSrc = fs.readFileSync(swPath, 'utf-8');
-    assert.match(swSrc, /const CACHE_VERSION = 'v19';/);
+    assert.match(swSrc, /const CACHE_VERSION = 'v20';/);
 
     const navPath = path.resolve(process.cwd(), 'src/components/layout/BottomNav.tsx');
     const navSrc = fs.readFileSync(navPath, 'utf-8');

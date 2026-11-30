@@ -16,6 +16,7 @@ export interface ModalDrawerProps {
   closeOnBackdrop?: boolean;
   showCloseButton?: boolean;
   ariaLabel?: string;
+  surface?: 'glass' | 'solid';
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -56,6 +57,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
   closeOnBackdrop = true,
   showCloseButton = true,
   ariaLabel,
+  surface = 'glass',
 }) => {
   const titleId = useId();
   const descriptionId = useId();
@@ -178,7 +180,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             transition={{ duration: prefersReducedMotion ? 0.12 : 0.18 }}
             onClick={closeOnBackdrop ? onClose : undefined}
             style={{ backgroundColor: 'var(--backdrop-scrim)' }}
-            className="fixed inset-0 backdrop-blur-[3px]"
+            className={surface === 'solid' ? 'fixed inset-0' : 'fixed inset-0 backdrop-blur-[3px]'}
           />
 
           {/* Dialog / Bottom Sheet Surface */}
@@ -201,7 +203,9 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                   : { type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }
             }
             className={cn(
-              'glass-strong relative z-10 flex w-full flex-col overflow-hidden outline-none',
+              surface === 'solid'
+                ? 'relative z-10 flex w-full flex-col overflow-hidden border border-line bg-surface shadow-elevated outline-none'
+                : 'glass-strong relative z-10 flex w-full flex-col overflow-hidden outline-none',
               'max-h-[90dvh] rounded-t-3xl rounded-b-none pb-safe',
               'md:max-h-[85dvh] md:rounded-2xl md:pb-0',
               maxWidthClassName,
@@ -210,7 +214,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
           >
             {/* Mobile Drag Handle */}
             <div className="flex justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
-              <span className="h-1 w-9 rounded-full bg-line-strong/80" />
+              <span className="h-1 w-10 rounded-full bg-ink-secondary/70" />
             </div>
 
             {/* Header */}

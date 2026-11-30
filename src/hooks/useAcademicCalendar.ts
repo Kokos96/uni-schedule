@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
 import {
   computeAcademicSessionSummary,
@@ -46,6 +46,15 @@ function buildProfileKey(universityId: string, facultyId?: string, groupName?: s
   return `${universityId}|${facultyId ?? ''}|${groupName ?? ''}`;
 }
 
+function readCachedBundle(profileKey: string): CachedAcademicBundle | null {
+  const scoped = readStorage<CachedAcademicBundle | null>(
+    `${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, null
+  );
+  if (scoped?.profileKey === profileKey) return scoped;
+  const legacy = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
+  return legacy?.profileKey === profileKey ? legacy : null;
+}
+
 export function useAcademicCalendar({
   universityId = 'lnu',
   facultyId,
@@ -56,13 +65,11 @@ export function useAcademicCalendar({
   const profileKey = buildProfileKey(universityId, facultyId, groupName);
 
   const [events, setEvents] = useState<AcademicEvent[]>(() => {
-    const cached = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
-    return cached && cached.profileKey === profileKey ? cached.events : [];
+    return readCachedBundle(profileKey)?.events ?? [];
   });
 
   const [facultySource, setFacultySource] = useState<FacultyAcademicSource | null>(() => {
-    const cached = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
-    return cached && cached.profileKey === profileKey ? cached.facultySource : null;
+    return readCachedBundle(profileKey)?.facultySource ?? null;
   });
 
   const [completions, setCompletions] = useState<Record<string, AcademicEventCompletion>>(() =>
@@ -71,17 +78,25 @@ export function useAcademicCalendar({
 
   const [isLoading, setIsLoading] = useState(false);
   const [isOfflineCached, setIsOfflineCached] = useState(false);
+  const [loadedProfileKey, setLoadedProfileKey] = useState(profileKey);
+  const requestVersion = useRef(0);
+  const requestAbort = useRef<AbortController | null>(null);
 
   // Sync profile-scoped cache immediately on profile change
   useEffect(() => {
-    const cached = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
-    if (cached && cached.profileKey === profileKey) {
+    requestVersion.current += 1;
+    requestAbort.current?.abort();
+    const cached = readCachedBundle(profileKey);
+    if (cached) {
       setEvents(cached.events);
       setFacultySource(cached.facultySource);
     } else {
       setEvents([]);
       setFacultySource(null);
     }
+    setLoadedProfileKey(profileKey);
+    setIsLoading(false);
+    setIsOfflineCached(false);
   }, [profileKey]);
 
   const flushPendingCompletions = useCallback(async () => {
@@ -103,7 +118,9 @@ export function useAcademicCalendar({
         body: JSON.stringify({ completions: pending }),
       });
       if (res.ok) {
-        writeStorage(ACADEMIC_PENDING_SYNC_KEY, []);
+        const current = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
+        const sent = new Map(pending.map((item) => [item.eventId, item.updatedAt]));
+        writeStorage(ACADEMIC_PENDING_SYNC_KEY, current.filter((item) => sent.get(item.eventId) !== item.updatedAt));
       }
     } catch {
       // Keep pending queue for next online retry
@@ -111,14 +128,26 @@ export function useAcademicCalendar({
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!enabled) return;
+    requestAbort.current?.abort();
+    const version = ++requestVersion.current;
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
     const apiBase = getApiBaseUrl();
-    if (!apiBase) return;
+    if (!apiBase) {
+      setIsLoading(false);
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setIsOfflineCached(true);
+      setIsLoading(false);
       return;
     }
 
+    const controller = new AbortController();
+    requestAbort.current = controller;
+    const ownsRequest = () => version === requestVersion.current && !controller.signal.aborted;
     setIsLoading(true);
     try {
       const params = new URLSearchParams({ universityId });
@@ -127,7 +156,9 @@ export function useAcademicCalendar({
 
       const res = await fetch(`${apiBase}/api/academic/calendar?${params.toString()}`, {
         method: 'GET',
+        signal: controller.signal,
       });
+      if (!ownsRequest()) return;
       if (!res.ok) {
         setIsOfflineCached(true);
         return;
@@ -137,14 +168,16 @@ export function useAcademicCalendar({
         events?: AcademicEvent[];
         facultySource?: FacultyAcademicSource | null;
       };
+      if (!ownsRequest()) return;
       const nextEvents = Array.isArray(data.events) ? data.events : [];
       const nextSource = data.facultySource ?? null;
 
       setEvents(nextEvents);
       setFacultySource(nextSource);
+      setLoadedProfileKey(profileKey);
       setIsOfflineCached(false);
 
-      writeStorage<CachedAcademicBundle>(ACADEMIC_CACHE_KEY, {
+      writeStorage<CachedAcademicBundle>(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, {
         profileKey,
         events: nextEvents,
         facultySource: nextSource,
@@ -157,15 +190,22 @@ export function useAcademicCalendar({
         await flushPendingCompletions();
         const compRes = await fetch(`${apiBase}/api/academic/completions`, {
           headers: { Authorization: `Bearer ${auth.syncToken}` },
+          signal: controller.signal,
         });
+        if (!ownsRequest()) return;
         if (compRes.ok) {
           const compData = (await compRes.json()) as {
             completions?: AcademicEventCompletion[];
           };
+          if (!ownsRequest()) return;
           if (Array.isArray(compData.completions)) {
             setCompletions((prev) => {
               const merged: Record<string, AcademicEventCompletion> = { ...prev };
+              const pendingIds = new Set(
+                readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []).map((item) => item.eventId)
+              );
               for (const remote of compData.completions!) {
+                if (pendingIds.has(remote.eventId)) continue;
                 const local = merged[remote.eventId];
                 if (!local || remote.updatedAt >= local.updatedAt) {
                   merged[remote.eventId] = remote;
@@ -178,14 +218,18 @@ export function useAcademicCalendar({
         }
       }
     } catch {
-      setIsOfflineCached(true);
+      if (ownsRequest()) setIsOfflineCached(true);
     } finally {
-      setIsLoading(false);
+      if (ownsRequest()) setIsLoading(false);
     }
   }, [enabled, universityId, facultyId, groupName, profileKey, flushPendingCompletions]);
 
   useEffect(() => {
     void refresh();
+    return () => {
+      requestVersion.current += 1;
+      requestAbort.current?.abort();
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -217,14 +261,20 @@ export function useAcademicCalendar({
         writeStorage(ACADEMIC_PENDING_SYNC_KEY, filtered);
         return updated;
       });
-      void flushPendingCompletions();
     },
-    [flushPendingCompletions]
+    []
   );
 
+  useEffect(() => {
+    void flushPendingCompletions();
+  }, [completions, flushPendingCompletions]);
+
+  const visibleEvents = loadedProfileKey === profileKey ? events : [];
+  const visibleFacultySource = loadedProfileKey === profileKey ? facultySource : null;
+
   const getEventsForDate = useCallback(
-    (dateIso: string) => getAcademicEventsForDate(events, dateIso),
-    [events]
+    (dateIso: string) => getAcademicEventsForDate(visibleEvents, dateIso),
+    [visibleEvents]
   );
 
   const isEventCompleted = useCallback(
@@ -233,13 +283,13 @@ export function useAcademicCalendar({
   );
 
   const sessionSummary = useMemo(
-    () => computeAcademicSessionSummary(events, todayIso, completions),
-    [events, completions, todayIso]
+    () => computeAcademicSessionSummary(visibleEvents, todayIso, completions),
+    [visibleEvents, completions, todayIso]
   );
 
   return {
-    events,
-    facultySource,
+    events: visibleEvents,
+    facultySource: visibleFacultySource,
     completions,
     sessionSummary,
     isLoading,

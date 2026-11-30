@@ -16,7 +16,7 @@ import { DeadlineItem, DeadlinePriority, LessonNote } from '../types/notes';
 import { formatIsoDate, isValidIsoDate, isValidTimeString } from './date';
 import { normalizeSelectedParallelGroups } from './parallelGroups';
 
-export const BACKUP_APP_VERSION = '4.3.3';
+export const BACKUP_APP_VERSION = '4.3.4';
 export const BACKUP_SCHEMA_VERSION = 2;
 
 const VALID_ATTENDANCE_STATUSES = new Set<AttendanceStatus>(['present', 'absent', 'excused']);

@@ -34,6 +34,7 @@ import { useTodayDate } from './hooks/useTodayDate';
 import type { AttendanceStatus, Lesson, ThemeMode } from './types';
 import type { UniScheduleBackupData } from './types/backup';
 import {
+  getHistoricalAttendanceEntriesForDate,
   resolveAttendanceStatusForLesson,
   resolveTargetLessonIdForMutation,
 } from './utils/attendanceResolution';
@@ -44,7 +45,7 @@ import {
   getWeekParity,
   parseIsoDate,
 } from './utils/date';
-import { isDateWithinCurrentSemester } from './utils/academicCalendar';
+import { isDateInConfirmedSessionInterval, isDateWithinCurrentSemester } from './utils/academicCalendar';
 import { buildWeekGrid, lessonsMap as builtinLessonsMap } from './utils/schedule';
 import {
   INSTALLED_APP_VERSION,
@@ -352,10 +353,36 @@ const AppContent: React.FC = () => {
     });
   }, [activeStorageError, toast]);
 
-  const weekDates = useMemo(
-    () => getWeekDates(selectedDate, settings.showWeekends),
-    [selectedDate, settings.showWeekends]
-  );
+  const academicCalendar = useAcademicCalendar({
+    universityId: settings.universityProfile?.universityId ?? 'lnu',
+    facultyId: settings.universityProfile?.facultyId,
+    groupName: settings.universityProfile?.groupName,
+    todayIso,
+    enabled: settings.scheduleSourceMode !== 'unconfigured',
+  });
+
+  const shouldShowOrdinaryDate = useCallback((isoDate: string) => {
+    if (settings.scheduleSourceMode !== 'builtin') return true;
+    return isDateWithinCurrentSemester(isoDate) &&
+      !isDateInConfirmedSessionInterval(academicCalendar.events, isoDate) &&
+      !academicCalendar.getEventsForDate(isoDate).some((event) =>
+        event.confirmationStatus === 'confirmed' &&
+        (event.eventType === 'holiday' || event.eventType === 'retake')
+      );
+  }, [settings.scheduleSourceMode, academicCalendar.events, academicCalendar.getEventsForDate]);
+
+  const weekDates = useMemo(() => {
+    const fullWeek = getWeekDates(selectedDate, true);
+    if (settings.showWeekends) return fullWeek;
+    return fullWeek.filter((date, index) => {
+      if (index < 5) return true;
+      const iso = formatIsoDate(date);
+      return iso === selectedIso || academicCalendar.getEventsForDate(iso).some(
+        (event) => event.confirmationStatus === 'confirmed' &&
+          (event.eventType === 'exam' || event.eventType === 'credit')
+      );
+    });
+  }, [selectedDate, selectedIso, settings.showWeekends, academicCalendar.getEventsForDate]);
 
   const weekParity = useMemo(
     () => getWeekParity(selectedDate, settings.semesterStartDate),
@@ -364,9 +391,10 @@ const AppContent: React.FC = () => {
 
   // Real-time today's classes for LivePairHero & Sidebar live status regardless of selectedDate
   const todayLessons = useMemo(() => {
+    if (!shouldShowOrdinaryDate(todayIso)) return [];
     const todayParity = getWeekParity(todayDate, settings.semesterStartDate);
     return scheduleSource.getLessonsForDate(todayDate, todayParity);
-  }, [todayDate, settings.semesterStartDate, scheduleSource]);
+  }, [todayDate, todayIso, settings.semesterStartDate, scheduleSource, shouldShowOrdinaryDate]);
 
   // Slow (30s) live status for Sidebar & PairCard list; LivePairHero runs its own 1s countdown
   const currentPair = useCurrentPair(todayLessons, true, {
@@ -374,13 +402,13 @@ const AppContent: React.FC = () => {
   });
 
   const selectedDayLessons = useMemo(
-    () => scheduleSource.getLessonsForDate(selectedDate, weekParity),
-    [selectedDate, weekParity, scheduleSource]
+    () => shouldShowOrdinaryDate(selectedIso) ? scheduleSource.getLessonsForDate(selectedDate, weekParity) : [],
+    [selectedDate, selectedIso, weekParity, scheduleSource, shouldShowOrdinaryDate]
   );
 
   const selectedDayUnfilteredParallelLessons = useMemo(
-    () => scheduleSource.getUnfilteredParallelLessonsForDate(selectedDate, weekParity),
-    [selectedDate, weekParity, scheduleSource]
+    () => shouldShowOrdinaryDate(selectedIso) ? scheduleSource.getUnfilteredParallelLessonsForDate(selectedDate, weekParity) : [],
+    [selectedDate, selectedIso, weekParity, scheduleSource, shouldShowOrdinaryDate]
   );
 
   const weekGrid = useMemo(
@@ -393,7 +421,8 @@ const AppContent: React.FC = () => {
         },
         weekDates,
         weekParity,
-        scheduleSource.datedLessonsByIso ?? undefined
+        scheduleSource.datedLessonsByIso ?? undefined,
+        shouldShowOrdinaryDate
       ),
     [
       scheduleSource.schedule,
@@ -402,6 +431,7 @@ const AppContent: React.FC = () => {
       settings,
       weekDates,
       weekParity,
+      shouldShowOrdinaryDate,
     ]
   );
 
@@ -508,10 +538,11 @@ const AppContent: React.FC = () => {
 
   const hasLessonsOnDate = useCallback(
     (date: Date): boolean => {
+      if (!shouldShowOrdinaryDate(formatIsoDate(date))) return false;
       const parity = getWeekParity(date, settings.semesterStartDate);
       return scheduleSource.getLessonsForDate(date, parity).length > 0;
     },
-    [settings.semesterStartDate, scheduleSource]
+    [settings.semesterStartDate, scheduleSource, shouldShowOrdinaryDate]
   );
 
   const handleOpenNotes = useCallback((lesson: Lesson, dateIso: string) => {
@@ -561,14 +592,6 @@ const AppContent: React.FC = () => {
 
   const selectedDayAvailability = scheduleSource.getDateAvailability(selectedDate);
 
-  const academicCalendar = useAcademicCalendar({
-    universityId: settings.universityProfile?.universityId ?? 'lnu',
-    facultyId: settings.universityProfile?.facultyId,
-    groupName: settings.universityProfile?.groupName,
-    todayIso,
-    enabled: settings.scheduleSourceMode !== 'unconfigured',
-  });
-
   // On-demand semester history backfill when navigating to an uncovered past date
   useEffect(() => {
     if (
@@ -589,6 +612,11 @@ const AppContent: React.FC = () => {
 
   const deadlinesBadgeCount = overdueCount || activeCount;
 
+  const isAcademicPeriodWithoutLessons = selectedDayLessons.length === 0 &&
+    academicCalendar.getEventsForDate(selectedIso).some((event) =>
+      event.confirmationStatus === 'confirmed'
+    );
+
   const renderedWeekStrip = (
     <WeekStrip
       selectedDate={selectedDate}
@@ -597,6 +625,7 @@ const AppContent: React.FC = () => {
       onResetToday={handleResetToToday}
       weekDates={weekDates}
       weekParity={weekParity}
+      showWeekParity={!isAcademicPeriodWithoutLessons}
       hasLessonsOnDate={hasLessonsOnDate}
     />
   );
@@ -608,9 +637,9 @@ const AppContent: React.FC = () => {
   );
 
   const isFep33sProfile =
-    settings.scheduleSourceMode !== 'live' ||
-    !settings.universityProfile?.groupName ||
-    settings.universityProfile.groupName.replace(/\s+/g, '').toUpperCase() === 'ФЕП-33С';
+    settings.scheduleSourceMode === 'builtin' ||
+    (settings.scheduleSourceMode === 'live' &&
+      settings.universityProfile?.groupName?.replace(/\s+/g, '').toUpperCase() === 'ФЕП-33С');
 
   const attendanceFallbackMap = useMemo(
     () => (isFep33sProfile ? builtinLessonsMap : new Map<string, Lesson>()),
@@ -645,6 +674,19 @@ const AppContent: React.FC = () => {
     [records, scheduleSource.scheduleMap, attendanceFallbackMap, toggleAttendance]
   );
 
+  const getHistoricalAttendanceForDate = useCallback(
+    (dateIso: string, displayedLessons: readonly Lesson[]) =>
+      getHistoricalAttendanceEntriesForDate(
+        records,
+        dateIso,
+        displayedLessons,
+        scheduleSource.scheduleMap,
+        attendanceFallbackMap,
+        { builtinGroupVerified: isFep33sProfile, selectedSubgroup: settings.subgroup }
+      ),
+    [records, scheduleSource.scheduleMap, attendanceFallbackMap, isFep33sProfile, settings.subgroup]
+  );
+
   const renderedWeekGrid = (
     <WeekGridSection
       weekDates={weekDates}
@@ -672,6 +714,8 @@ const AppContent: React.FC = () => {
       onResetToToday={handleResetToToday}
       onSelectDate={handleSelectIsoDate}
       getAcademicEventsForDate={academicCalendar.getEventsForDate}
+      getHistoricalAttendanceEntriesForDate={getHistoricalAttendanceForDate}
+      onToggleHistoricalAttendance={toggleAttendance}
       getAttendanceStatus={getResolvedAttendanceStatus}
       onToggleAttendance={handleToggleResolvedAttendance}
       getNoteCountForLesson={getNoteCountForLesson}
@@ -751,7 +795,7 @@ const AppContent: React.FC = () => {
               unfilteredParallelLessons={selectedDayUnfilteredParallelLessons}
               dateAvailability={selectedDayAvailability}
               todayAvailability={scheduleSource.getDateAvailability(todayDate)}
-              historyStatus={scheduleSource.historyStatus}
+              historyStatus={scheduleSource.historyRequestedIso === selectedIso ? scheduleSource.historyStatus : 'idle'}
               historyProgress={scheduleSource.historyProgress}
               historyError={scheduleSource.historyError}
               onRetryHistory={() => void scheduleSource.loadHistoryForDate(selectedIso, { manual: true })}
@@ -774,6 +818,9 @@ const AppContent: React.FC = () => {
               onNavigateToSettings={() => handleTabChange('settings')}
               isDrawerOpen={notesDrawerTarget !== null}
               academicEvents={academicCalendar.getEventsForDate(selectedIso)}
+              allAcademicEvents={academicCalendar.events}
+              historicalAttendanceEntries={getHistoricalAttendanceForDate(selectedIso, selectedDayLessons)}
+              onToggleHistoricalAttendance={toggleAttendance}
               sessionSummary={academicCalendar.sessionSummary}
               facultySource={academicCalendar.facultySource}
               isAcademicEventCompleted={academicCalendar.isEventCompleted}

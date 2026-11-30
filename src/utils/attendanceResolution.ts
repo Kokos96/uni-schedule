@@ -23,6 +23,19 @@ export function normalizeSubjectForAttendance(raw: string): string {
 
 export type AttendanceMatchKind = 'exact_id' | 'academic_identity';
 
+export interface HistoricalAttendanceEntry {
+  record: AttendanceRecord;
+  /** A descriptor from a verified historical source, not proof the class took place. */
+  archivedLesson?: Lesson;
+  source?: 'fep33s_builtin';
+}
+
+export interface HistoricalAttendanceOptions {
+  /** The bundled timetable is sourced specifically from ФЕП-33с. */
+  builtinGroupVerified?: boolean;
+  selectedSubgroup?: 1 | 2;
+}
+
 export interface ResolvedAttendanceMatch {
   record: AttendanceRecord;
   matchKind: AttendanceMatchKind;
@@ -53,12 +66,8 @@ export function isSameAcademicSlot(a: Lesson, b: Lesson): boolean {
     return false;
   }
 
-  // Subgroup must not conflict when both specify a concrete subgroup (1 vs 2)
-  if (
-    typeof a.subgroup === 'number' &&
-    typeof b.subgroup === 'number' &&
-    a.subgroup !== b.subgroup
-  ) {
+  // A specified subgroup cannot be silently matched to an unspecified one.
+  if (a.subgroup !== b.subgroup) {
     return false;
   }
 
@@ -164,4 +173,46 @@ export function resolveAttendanceStatusForLesson(
     fallbackLessonsById
   );
   return resolved ? resolved.record.status : null;
+}
+
+/**
+ * Saved marks not represented by the displayed official lessons on this date.
+ * The record itself is the evidence for the date and status. A bundled lesson
+ * descriptor may supply its old title/slot only for the verified source group.
+ * Unknown-origin records remain visible without assigning them to this group.
+ */
+export function getHistoricalAttendanceEntriesForDate(
+  records: readonly AttendanceRecord[],
+  dateIso: string,
+  displayedLessons: readonly Lesson[],
+  lessonsById: Map<string, Lesson> = lessonsMap,
+  fallbackLessonsById: Map<string, Lesson> = lessonsMap,
+  options: HistoricalAttendanceOptions = {}
+): HistoricalAttendanceEntry[] {
+  const represented = new Set<string>();
+  for (const lesson of displayedLessons) {
+    const match = resolveAttendanceRecordForLesson(
+      records, lesson, lesson.id, dateIso, lessonsById, fallbackLessonsById
+    );
+    if (match) represented.add(`${match.record.lessonId}::${match.record.date}`);
+  }
+
+  return records
+    .filter((record) => record.date === dateIso && !represented.has(`${record.lessonId}::${record.date}`))
+    .map((record) => {
+      const candidate = options.builtinGroupVerified
+        ? fallbackLessonsById.get(record.lessonId)
+        : undefined;
+      const archivedLesson = candidate &&
+        (candidate.subgroup === undefined || candidate.subgroup === options.selectedSubgroup)
+        ? candidate : undefined;
+      return archivedLesson
+        ? { record, archivedLesson, source: 'fep33s_builtin' as const }
+        : { record };
+    })
+    .sort((a, b) => {
+      const aOrder = a.archivedLesson?.order ?? Number.MAX_SAFE_INTEGER;
+      const bOrder = b.archivedLesson?.order ?? Number.MAX_SAFE_INTEGER;
+      return aOrder - bOrder || a.record.lessonId.localeCompare(b.record.lessonId);
+    });
 }

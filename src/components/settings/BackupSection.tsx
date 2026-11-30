@@ -231,13 +231,15 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         </MetaChip>
       </div>
 
-      {/* Factual localStorage explanation */}
+      {/* Local cache, server sync and portable export have different scopes. */}
       <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-surface-elevated/55 p-3">
         <HardDrive weight="duotone" className="mt-0.5 h-4 w-4 shrink-0 text-amber-fg" aria-hidden="true" />
         <p className="text-xs leading-relaxed text-ink-secondary">
-          Усі ваші дані зберігаються локально в <span className="font-mono text-ink">localStorage</span> лише
-          на цьому пристрої. Експорт у JSON дозволяє зробити резервну копію або перенести дані між
-          телефоном і ноутбуком.
+          Дані на пристрої доступні офлайн. Профіль, відмітки відвідуваності та особисті відмітки
+          академічних подій синхронізуються із сервером після підключення; зміни, зроблені офлайн,
+          очікують на синхронізацію. Нотатки й дедлайни зберігаються на цьому пристрої. Експорт JSON
+          створює локальну копію профілю, відвідуваності, нотаток і дедлайнів для перенесення або
+          відновлення. Відновлення залежить від вмісту файлу та доступності сервера.
         </p>
       </div>
 

@@ -96,6 +96,7 @@ export interface AcademicSessionSummary {
   daysUntilNextEvent: number | null;
   daysUntilSessionStart: number | null;
   activeSimultaneousPeriods: string[];
+  overdueUnfinishedEvent: AcademicEvent | null;
 }
 
 export interface HistoryChunk {
@@ -286,6 +287,22 @@ export function getAcademicEventsForDate(
     });
 }
 
+/** A profile's confirmed credit/exam span; used only to avoid presenting a
+ * recurring builtin template as official dated lessons during its session.
+ * The caller still decides whether its lesson source is an undated template.
+ */
+export function isDateInConfirmedSessionInterval(
+  events: ReadonlyArray<AcademicEvent>,
+  isoDate: string
+): boolean {
+  const dates = events
+    .filter((event) => event.confirmationStatus === 'confirmed' &&
+      (event.eventType === 'credit' || event.eventType === 'exam'))
+    .map((event) => event.date)
+    .sort();
+  return dates.length > 0 && isoDate >= dates[0]! && isoDate <= dates[dates.length - 1]!;
+}
+
 /**
  * Computes the student's current academic period, countdowns, simultaneous periods
  * (e.g. retakes during winter vacation), and completion progress from confirmed events.
@@ -298,17 +315,20 @@ export function computeAcademicSessionSummary(
 ): AcademicSessionSummary {
   const activeEvents = events.filter((e) => e.confirmationStatus !== 'cancelled');
   const sessionItems = activeEvents.filter(
-    (e) => e.eventType === 'exam' || e.eventType === 'credit'
+    (e) => e.confirmationStatus === 'confirmed' && (e.eventType === 'exam' || e.eventType === 'credit')
   );
-  const upcomingExams = activeEvents.filter((e) => e.eventType === 'exam' && e.date >= todayIso);
-  const upcomingCredits = activeEvents.filter((e) => e.eventType === 'credit' && e.date >= todayIso);
+  const upcomingExams = sessionItems.filter((e) => e.eventType === 'exam' && e.date >= todayIso);
+  const upcomingCredits = sessionItems.filter((e) => e.eventType === 'credit' && e.date >= todayIso);
 
   const completedSessionItems = sessionItems.filter((e) => Boolean(completionsById[e.id]?.completed)).length;
 
-  const upcomingActionable = activeEvents
-    .filter((e) => (e.eventType === 'exam' || e.eventType === 'credit' || e.eventType === 'consultation') && e.date >= todayIso)
+  const upcomingActionable = sessionItems
+    .filter((e) => e.date >= todayIso && !completionsById[e.id]?.completed)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99'));
   const nextEvent = upcomingActionable[0] ?? null;
+  const overdueUnfinishedEvent = sessionItems
+    .filter((e) => e.date < todayIso && !completionsById[e.id]?.completed)
+    .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
   const daysUntilNextEvent = nextEvent ? daysBetweenIso(todayIso, nextEvent.date) : null;
 
   const earliestSessionDate = sessionItems.map((e) => e.date).sort()[0] ?? null;
@@ -376,5 +396,6 @@ export function computeAcademicSessionSummary(
     daysUntilNextEvent,
     daysUntilSessionStart,
     activeSimultaneousPeriods: simultaneous,
+    overdueUnfinishedEvent,
   };
 }

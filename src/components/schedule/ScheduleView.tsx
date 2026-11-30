@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowCounterClockwise,
   ArrowRight,
@@ -7,13 +7,8 @@ import {
   CalendarDots,
   CaretLeft,
   CaretRight,
-  CheckCircle,
-  Clock,
   Columns,
-  GraduationCap,
-  MapPin,
   SlidersHorizontal,
-  User,
 } from '@phosphor-icons/react';
 import type { CurrentPairState } from '../../hooks/useCurrentPair';
 import type {
@@ -49,14 +44,12 @@ import {
   MONTH_NAMES_UA_GENITIVE,
   formatShortDateUa,
   getScheduleDayNumber,
-  getWeekParity,
 } from '../../utils/date';
 import {
   StaggerCard,
   StaggerList,
   SwipeableDayContainer,
 } from '../motion/MotionPrimitives';
-import { MetaChip, StatusDot } from '../ui/Badge';
 import {
   EditorialUnderline,
   FreeDayIllustration,
@@ -66,10 +59,12 @@ import { EmptyState } from '../ui/EmptyState';
 import { GlassCard } from '../ui/GlassCard';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { AcademicEventDrawer } from './AcademicEventDrawer';
+import { AcademicDayEvents, AcademicSessionSheet, AdaptiveSessionRow } from './AcademicExperience';
+import { HistoricalAttendanceSection } from './HistoricalAttendanceSection';
+import type { HistoricalAttendanceEntry } from '../../utils/attendanceResolution';
 import { LivePairHero } from './LivePairHero';
 import { PairCard } from './PairCard';
 import { ScheduleSidebarWidgets } from './ScheduleSidebarWidgets';
-import { SessionOverviewCard } from './SessionOverviewCard';
 
 export interface ScheduleViewProps {
   selectedDate: Date;
@@ -110,6 +105,9 @@ export interface ScheduleViewProps {
   onNavigateToSettings?: () => void;
   isDrawerOpen?: boolean;
   academicEvents?: AcademicEvent[];
+  allAcademicEvents?: AcademicEvent[];
+  historicalAttendanceEntries?: HistoricalAttendanceEntry[];
+  onToggleHistoricalAttendance?: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
   sessionSummary?: AcademicSessionSummary;
   facultySource?: FacultyAcademicSource | null;
   isAcademicEventCompleted?: (eventId: string) => boolean;
@@ -167,6 +165,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onNavigateToSettings,
   isDrawerOpen = false,
   academicEvents = [],
+  allAcademicEvents = [],
+  historicalAttendanceEntries = [],
+  onToggleHistoricalAttendance,
   sessionSummary,
   facultySource = null,
   isAcademicEventCompleted,
@@ -176,8 +177,19 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   renderWeekGrid,
 }) => {
   const [selectedAcademicEvent, setSelectedAcademicEvent] = useState<AcademicEvent | null>(null);
+  const [pendingAcademicEvent, setPendingAcademicEvent] = useState<AcademicEvent | null>(null);
+  const [sessionSheetOpen, setSessionSheetOpen] = useState(false);
+  const [returnToSessionPlan, setReturnToSessionPlan] = useState(false);
   const isDesktop = useIsDesktop();
   const reducedMotion = useAppReducedMotion();
+  useEffect(() => {
+    if (!pendingAcademicEvent || sessionSheetOpen) return;
+    const timeout = window.setTimeout(() => {
+      setSelectedAcademicEvent(pendingAcademicEvent);
+      setPendingAcademicEvent(null);
+    }, reducedMotion ? 0 : 250);
+    return () => window.clearTimeout(timeout);
+  }, [pendingAcademicEvent, sessionSheetOpen, reducedMotion]);
   const [mobileMode, setMobileMode] = useState<DesktopScheduleMode>('day');
   const [showAllParallelForDateIso, setShowAllParallelForDateIso] = useState<string | null>(null);
 
@@ -247,8 +259,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const dayNumber = getScheduleDayNumber(selectedDate);
   const dayName = DAY_NAMES_UA_FULL[dayNumber] ?? '';
   const isWeekend = dayNumber === 6 || dayNumber === 7;
-  const parity = getWeekParity(selectedDate, settings.semesterStartDate);
-  const parityLabel = parity === 'numerator' ? 'Чисельник' : 'Знаменник';
   const formattedDate = `${selectedDate.getDate()} ${MONTH_NAMES_UA_GENITIVE[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
 
   const selectedNoteCountMap = useMemo(
@@ -304,86 +314,30 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const renderAcademicDayEvents = () => {
     if (!academicEvents || academicEvents.length === 0) return null;
     return (
-      <div className="space-y-2.5 mb-3" data-testid="academic-day-events">
-        {academicEvents.map((ev) => {
-          const completed = isAcademicEventCompleted?.(ev.id) ?? false;
-          const isExam = ev.eventType === 'exam';
-          const isCredit = ev.eventType === 'credit';
-          const badgeLabel =
-            isExam
-              ? 'Іспит'
-              : isCredit
-                ? 'Залік'
-                : ev.eventType === 'consultation'
-                  ? 'Консультація'
-                  : ev.eventType === 'retake'
-                    ? 'Перескладання'
-                    : ev.eventType === 'holiday'
-                      ? 'Канікули / перерва'
-                      : ev.eventType === 'semester_start'
-                        ? 'Початок семестру'
-                        : ev.eventType;
-          const chipVariant = isExam
-            ? 'terracotta'
-            : isCredit
-              ? 'amber'
-              : ev.eventType === 'holiday'
-                ? 'neutral'
-                : 'sage';
-          return (
-            <button
-              key={ev.id}
-              type="button"
-              onClick={() => setSelectedAcademicEvent(ev)}
-              data-testid={`academic-event-card-${ev.eventType}`}
-              className="w-full text-left rounded-2xl border border-terracotta/30 bg-surface p-3.5 shadow-subtle hover:border-terracotta/60 transition-colors"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <MetaChip variant={chipVariant}>
-                    <GraduationCap size={12} weight="bold" className="mr-0.5" />
-                    {badgeLabel}
-                  </MetaChip>
-                  {completed && (
-                    <MetaChip variant="sage">
-                      <CheckCircle size={12} weight="fill" className="mr-0.5" />
-                      Складено
-                    </MetaChip>
-                  )}
-                </div>
-                <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-ink-secondary shrink-0">
-                  <Clock size={13} />
-                  {ev.startTime ?? 'Час уточнюється'}
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-ink">{ev.subject}</p>
-              {(ev.teacher || ev.classroom) && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-                  {ev.teacher && (
-                    <span className="inline-flex items-center gap-1">
-                      <User size={13} />
-                      {ev.teacher}
-                    </span>
-                  )}
-                  {ev.classroom && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={13} />
-                      {ev.classroom}
-                    </span>
-                  )}
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <AcademicDayEvents
+        events={academicEvents}
+        allEvents={allAcademicEvents}
+        selectedIso={selectedIso}
+        ordinaryScheduleAvailable={visibleDayLessons.length > 0}
+        onOpenPlan={() => setSessionSheetOpen(true)}
+        isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
+        onSelectEvent={setSelectedAcademicEvent}
+      />
     );
   };
 
+  const renderHistoricalAttendance = () =>
+    historicalAttendanceEntries.length > 0 && onToggleHistoricalAttendance ? (
+      <HistoricalAttendanceSection
+        entries={historicalAttendanceEntries}
+        onToggleAttendance={onToggleHistoricalAttendance}
+      />
+    ) : null;
+
   const renderDayLessons = () => {
     if (visibleDayLessons.length === 0) {
-      if (academicEvents && academicEvents.length > 0) {
-        return <div>{renderAcademicDayEvents()}</div>;
+      if ((academicEvents && academicEvents.length > 0) || historicalAttendanceEntries.length > 0) {
+        return <div className="space-y-3">{renderAcademicDayEvents()}{renderHistoricalAttendance()}</div>;
       }
       const unavailable = dateAvailability === 'outside_coverage' || dateAvailability === 'not_loaded';
       const canBackfillHistory =
@@ -486,6 +440,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     return (
       <div className="space-y-3">
         {renderAcademicDayEvents()}
+        {renderHistoricalAttendance()}
         {isShowingAllParallelToday && hiddenParallelCount > 0 && (
           <div
             data-testid="showing-all-parallel-banner"
@@ -544,32 +499,15 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <MetaChip variant="amber">{parityLabel}</MetaChip>
             <span className="font-mono text-xs tabular-nums text-ink-secondary">
               {formattedDate}
             </span>
-            {isToday && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/35 bg-sage-soft px-2 py-0.5 text-[11px] font-medium text-sage-fg">
-                <StatusDot tone="sage" size="sm" />
-                <span>Сьогодні</span>
-              </span>
-            )}
           </div>
 
           <div className="mt-1.5 flex items-center gap-3">
             <h2 className="font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
               {activeMode === 'week' ? 'Розклад на тиждень' : dayName}
             </h2>
-            {!isToday && (
-              <button
-                type="button"
-                onClick={onResetToToday}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-amber/35 bg-amber-soft px-2.5 text-xs font-medium text-amber-fg transition-colors hover:border-amber/60 active:scale-[0.97]"
-              >
-                <ArrowCounterClockwise className="h-3 w-3" weight="regular" aria-hidden="true" />
-                <span>Сьогодні</span>
-              </button>
-            )}
           </div>
           <EditorialUnderline width={88} className="mt-1.5" />
         </div>
@@ -622,8 +560,24 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               },
             ]}
           />
+          {(allAcademicEvents.length > 0 || facultySource) && (
+            <button type="button" onClick={() => setSessionSheetOpen(true)}
+              aria-label="Відкрити план зимової сесії"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary hover:text-ink">
+              <CalendarDots className="h-4 w-4" aria-hidden="true" />
+              <span>План сесії</span>
+            </button>
+          )}
         </div>
       </div>
+
+      <AdaptiveSessionRow
+        selectedIso={selectedIso}
+        todayIso={todayIso}
+        events={allAcademicEvents}
+        isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
+        onOpen={() => setSessionSheetOpen(true)}
+      />
 
       {(unconfiguredParallelGroups.length > 0 || staleParallelGroups.length > 0 || partialParallelGroups.length > 0) && (
         <div
@@ -700,11 +654,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           <div className="space-y-4 lg:col-span-7">
             {renderWeekStrip}
 
-            <AnimatePresence
-              mode="wait"
-              initial={false}
-              custom={directionRef.current}
-            >
               <motion.div
                 key={selectedIso}
                 custom={directionRef.current}
@@ -729,7 +678,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               >
                 {renderDayLessons()}
               </motion.div>
-            </AnimatePresence>
           </div>
 
           {/* Right column: Sticky Inspector */}
@@ -749,18 +697,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               noteCountMap={todayNoteCountMap}
             />
 
-            {sessionSummary && (
-              <SessionOverviewCard
-                summary={sessionSummary}
-                facultySource={facultySource}
-                onJumpToDate={onSelectIsoDate}
-                onSelectEvent={(ev) => {
-                  onSelectIsoDate?.(ev.date);
-                  setSelectedAcademicEvent(ev);
-                }}
-              />
-            )}
-
             <ScheduleSidebarWidgets
               upcomingDeadlines={upcomingDeadlines}
               todayIso={todayIso}
@@ -776,11 +712,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           {renderWeekStrip}
 
           <SwipeableDayContainer onPrevDay={onPrevDay} onNextDay={onNextDay}>
-            <AnimatePresence
-              mode="wait"
-              initial={false}
-              custom={directionRef.current}
-            >
               <motion.div
                 key={selectedIso}
                 custom={directionRef.current}
@@ -821,29 +752,39 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   />
                 )}
 
-                {sessionSummary && (
-                  <SessionOverviewCard
-                    summary={sessionSummary}
-                    facultySource={facultySource}
-                    onJumpToDate={onSelectIsoDate}
-                    onSelectEvent={(ev) => {
-                      onSelectIsoDate?.(ev.date);
-                      setSelectedAcademicEvent(ev);
-                    }}
-                  />
-                )}
-
                 {renderDayLessons()}
               </motion.div>
-            </AnimatePresence>
           </SwipeableDayContainer>
         </div>
       )}
 
+      {sessionSummary && (
+        <AcademicSessionSheet
+          open={sessionSheetOpen}
+          onClose={() => setSessionSheetOpen(false)}
+          events={allAcademicEvents}
+          summary={sessionSummary}
+          facultySource={facultySource}
+          groupName={settings.universityProfile?.groupName}
+          isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
+          onSelectEvent={(event) => {
+            setSessionSheetOpen(false);
+            setReturnToSessionPlan(true);
+            setPendingAcademicEvent(event);
+            onSelectIsoDate?.(event.date);
+          }}
+        />
+      )}
       <AcademicEventDrawer
         event={selectedAcademicEvent}
         isCompleted={selectedAcademicEvent ? Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id)) : false}
-        onClose={() => setSelectedAcademicEvent(null)}
+        onClose={() => {
+          setSelectedAcademicEvent(null);
+          if (returnToSessionPlan) {
+            setSessionSheetOpen(true);
+            setReturnToSessionPlan(false);
+          }
+        }}
         onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
       />
     </div>

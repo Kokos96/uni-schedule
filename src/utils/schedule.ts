@@ -205,7 +205,8 @@ export function buildWeekGrid(
   settings: LessonFilterProfile,
   weekDates: readonly Date[],
   weekParity?: WeekParity,
-  datedLessonsByIso?: Readonly<Record<string, readonly Lesson[]>>
+  datedLessonsByIso?: Readonly<Record<string, readonly Lesson[]>>,
+  shouldShowDate?: (isoDate: string) => boolean
 ): WeekGridData {
   const activeOrdersSet = new Set<number>();
   const hasDatedLessons = Boolean(
@@ -217,7 +218,9 @@ export function buildWeekGrid(
     const dayNumber = getScheduleDayNumber(date);
     const dayData = schedule.find((entry) => entry.dayNumber === dayNumber);
     const dayName = dayData?.dayName ?? UK_DAY_NAMES[dayNumber] ?? '';
-    const sourceLessons = hasDatedLessons
+    const sourceLessons = shouldShowDate && !shouldShowDate(isoDate)
+      ? []
+      : hasDatedLessons
       ? datedLessonsByIso![isoDate] ?? []
       : dayData?.lessons ?? [];
     const filtered = filterLessons(

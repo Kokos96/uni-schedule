@@ -1,17 +1,17 @@
 """
 Uni Schedule v4.3.2 — Offline-First Recovery E2E Verification.
 Verifies:
-1. Build-aware SW v17 precaches ALL Vite JS/CSS chunks (incl. lazy tabs).
+1. Build-aware SW v20 precaches ALL Vite JS/CSS chunks (incl. lazy tabs).
 2. Unobtrusive "Готово до роботи офлайн" indicator appears ONLY after real SW + data verification.
 3. Cold start in offline (airplane) mode renders Hybrid #25 splash and opens ALL never-previously-visited lazy tabs with 0 JS errors.
 4. Offline mutations (attendance, deadline, note) persist across offline reload.
 """
-import json, pathlib, subprocess, time, urllib.request
+import json, os, pathlib, subprocess, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 PORT = 4195
-BASE_URL = f"http://127.0.0.1:{PORT}"
+BASE_URL = os.environ.get('EXTERNAL_PREVIEW_URL', f"http://127.0.0.1:{PORT}")
 
 def wait_for_server(url: str, timeout: float = 15.0):
     deadline = time.time() + timeout
@@ -25,11 +25,9 @@ def wait_for_server(url: str, timeout: float = 15.0):
     raise RuntimeError(f"Server did not start at {url} within {timeout}s")
 
 def main():
-    server = subprocess.Popen(
+    server = None if os.environ.get('EXTERNAL_PREVIEW_URL') else subprocess.Popen(
         ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", str(PORT), "--strictPort"],
-        cwd=str(REPO_ROOT),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        cwd=str(REPO_ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
         wait_for_server(BASE_URL, 15.0)
@@ -53,16 +51,16 @@ def main():
             page.goto(BASE_URL, wait_until="networkidle")
             page.locator("[data-launch-phase]").wait_for(state="detached", timeout=8000)
 
-            # Wait for SW v17 to register, install, and activate with full precache
+            # Wait for SW v20 to register, install, and activate with full precache
             sw_state = page.evaluate("""async () => {
                 const reg = await navigator.serviceWorker.ready;
                 const keys = await caches.keys();
-                const assets = await (await caches.open('rozklad-assets-v19')).keys();
+                const assets = await (await caches.open('rozklad-assets-v20')).keys();
                 return { active: Boolean(reg.active), keys, assetCount: assets.length };
             }""")
-            assert sw_state["active"], f"SW v17 not active: {sw_state}"
-            assert sw_state["assetCount"] >= 8, f"Expected all Vite chunks precached in SW v17, got {sw_state}"
-            print(f"PASS 1: SW v17 precached {sw_state['assetCount']} Vite assets")
+            assert sw_state["active"], f"SW v20 not active: {sw_state}"
+            assert sw_state["assetCount"] >= 8, f"Expected all Vite chunks precached in SW v20, got {sw_state}"
+            print(f"PASS 1: SW v20 precached {sw_state['assetCount']} Vite assets")
 
             # 2. Switch to OFFLINE (airplane mode) and perform a full cold reload!
             ctx.set_offline(True)
@@ -153,11 +151,12 @@ def main():
             browser.close()
             print("ALL_V432_OFFLINE_E2E_PASSED=1")
     finally:
-        server.terminate()
-        try:
-            server.wait(timeout=5)
-        except Exception:
-            server.kill()
+        if server is not None:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except Exception:
+                server.kill()
 
 if __name__ == "__main__":
     main()

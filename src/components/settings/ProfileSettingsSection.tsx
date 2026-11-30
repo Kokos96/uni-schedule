@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { BookOpen, Buildings, ClockCounterClockwise, Translate, Users } from '@phosphor-icons/react';
 import { DEPARTMENT_OPTIONS, ELECTIVE_OPTIONS } from '../../constants/profile';
+import { getLnuCatalogElectives } from '../../data/lnuElectiveCatalog';
 import type {
   HistoryLoadProgress,
   HistoryLoadStatus,
@@ -122,10 +123,15 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
   const selectedElectives = resolved.selectedElectives ?? [];
   const selectedParallelGroups = resolved.selectedParallelGroups ?? {};
   const hasLiveProfile = resolved.scheduleSourceMode === 'live' && Boolean(resolved.universityProfile);
+  const catalogElectives = hasLiveProfile && resolved.universityProfile?.universityId === 'lnu'
+    ? getLnuCatalogElectives(resolved.universityProfile.course)
+    : [];
+  const liveElectiveKeys = new Set(availableElectives.map((e) => e.key));
+  const catalogOnlyElectives = catalogElectives.filter((e) => !liveElectiveKeys.has(e.key));
   const showDepartmentSelector = resolved.scheduleSourceMode === 'builtin' || (hasLiveProfile && hasDepartments);
   const showMissingDepartmentsNote =
     hasLiveProfile && isUsingCustomGroup && !showDepartmentSelector && availableParallelGroups.length === 0;
-  const availableElectiveKeys = new Set(availableElectives.map((e) => e.key));
+  const availableElectiveKeys = new Set([...liveElectiveKeys, ...catalogOnlyElectives.map((e) => e.key)]);
   const savedMissingElectives = selectedElectives.filter(
     (key) => !availableElectiveKeys.has(key)
   );
@@ -474,7 +480,7 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
         </div>
 
         {hasLiveProfile ? (
-          availableElectives.length > 0 || savedMissingElectives.length > 0 ? (
+          availableElectives.length > 0 || catalogOnlyElectives.length > 0 || savedMissingElectives.length > 0 ? (
             <>
               <p className="mt-1 text-xs text-ink-secondary">
                 Обери лише ті ДВВС, на які ти записався(лась). Необрані вибіркові пари приховуються.
@@ -509,6 +515,30 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
                           aria-hidden="true"
                           className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong"
                         />
+                      )}
+                    </button>
+                  );
+                })}
+                {catalogOnlyElectives.map((elective) => {
+                  const isChecked = selectedElectives.includes(elective.key);
+                  return (
+                    <button
+                      key={elective.key}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isChecked}
+                      onClick={() => toggleLiveElective(elective.key)}
+                      className={[
+                        'flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-150',
+                        isChecked ? 'bg-amber-soft/75' : 'hover:bg-surface-elevated/80',
+                      ].join(' ')}
+                    >
+                      <span className="min-w-0 text-xs">
+                        <span className={`block font-semibold ${isChecked ? 'text-amber-fg' : 'text-ink'}`}>{elective.subject}</span>
+                        <span className="mt-0.5 block text-[11px] text-ink-secondary">Каталог ДВВС · заняття в розкладі не підтверджені</span>
+                      </span>
+                      {isChecked ? <StatusDot tone="amber" size="md" /> : (
+                        <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong" />
                       )}
                     </button>
                   );

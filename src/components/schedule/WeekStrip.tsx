@@ -25,6 +25,7 @@ export interface WeekStripProps {
   onResetToday: () => void;
   weekDates: Date[];
   weekParity: 'numerator' | 'denominator';
+  showWeekParity?: boolean;
   hasLessonsOnDate?: (date: Date) => boolean;
 }
 
@@ -37,6 +38,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   onResetToday,
   weekDates,
   weekParity,
+  showWeekParity = true,
   hasLessonsOnDate,
 }) => {
   const reducedMotion = useAppReducedMotion();
@@ -111,14 +113,16 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
       </div>
 
       {/* Header Row 2: Week Parity Pill + Week Navigation Arrows */}
-      <div className="flex items-center justify-between gap-2">
-        <MetaChip
-          variant={isNumerator ? 'amber' : 'sage'}
-          mono
-          className="px-2.5 py-1"
-        >
-          {isNumerator ? 'Чисельник ▲' : 'Знаменник ▼'}
-        </MetaChip>
+      <div className={`flex items-center gap-2 ${showWeekParity ? 'justify-between' : 'justify-end'}`}>
+        {showWeekParity && (
+          <MetaChip
+            variant={isNumerator ? 'amber' : 'sage'}
+            mono
+            className="px-2.5 py-1"
+          >
+            {isNumerator ? 'Чисельник ▲' : 'Знаменник ▼'}
+          </MetaChip>
+        )}
 
         <div className="flex items-center gap-1">
           <button

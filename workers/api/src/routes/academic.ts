@@ -463,7 +463,7 @@ export async function checkAcademicSourcesFreshness(
     checked += 1;
     try {
       const headers: Record<string, string> = {
-        'User-Agent': 'UniSchedule-AcademicMonitor/4.3.3',
+        'User-Agent': 'UniSchedule-AcademicMonitor/4.3.4',
       };
       if (row.etag) headers['If-None-Match'] = row.etag;
       if (row.last_modified) headers['If-Modified-Since'] = row.last_modified;

@@ -9,6 +9,7 @@ import { formatIsoDate, formatShortDateUa } from '../../utils/date';
 import type { WeekGridData } from '../../utils/schedule';
 import type { ScheduleDateAvailability } from '../../hooks/useScheduleSource';
 import type { AcademicEvent } from '../../utils/academicCalendar';
+import type { HistoricalAttendanceEntry } from '../../utils/attendanceResolution';
 import { GlassCard } from '../ui/GlassCard';
 
 const WeekGrid = lazy(() =>
@@ -39,6 +40,8 @@ export interface WeekGridSectionProps {
   onToggleAttendance: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
   getNoteCountForLesson: (lessonId: string, dateIso: string) => number;
   onOpenNotes: (lesson: Lesson, dateIso: string) => void;
+  getHistoricalAttendanceEntriesForDate?: (dateIso: string, lessons: readonly Lesson[]) => HistoricalAttendanceEntry[];
+  onToggleHistoricalAttendance?: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
 }
 
 export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
@@ -63,6 +66,8 @@ export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
   onToggleAttendance,
   getNoteCountForLesson,
   onOpenNotes,
+  getHistoricalAttendanceEntriesForDate,
+  onToggleHistoricalAttendance,
 }) => {
   const weekStartDate = weekDates[0];
   const weekEndDate = weekDates[weekDates.length - 1];
@@ -101,9 +106,11 @@ export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-line bg-surface-elevated/70 px-2.5 py-1 font-mono text-[11px] font-medium text-ink-secondary">
-            {weekParity === 'numerator' ? 'Чисельник ▲' : 'Знаменник ▼'}
-          </span>
+          {weekGrid.activeSlotOrders.length > 0 && (
+            <span className="rounded-lg border border-line bg-surface-elevated/70 px-2.5 py-1 font-mono text-[11px] font-medium text-ink-secondary">
+              {weekParity === 'numerator' ? 'Чисельник ▲' : 'Знаменник ▼'}
+            </span>
+          )}
           {!isToday && (
             <button
               type="button"
@@ -154,6 +161,8 @@ export const WeekGridSection: React.FC<WeekGridSectionProps> = ({
           onOpenNotes={onOpenNotes}
           onSelectDate={onSelectDate}
           getAcademicEventsForDate={getAcademicEventsForDate}
+          getHistoricalAttendanceEntriesForDate={getHistoricalAttendanceEntriesForDate}
+          onToggleHistoricalAttendance={onToggleHistoricalAttendance}
         />
       </Suspense>
     </div>

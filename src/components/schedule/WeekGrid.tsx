@@ -27,12 +27,14 @@ import {
 import type { WeekGridData } from '../../utils/schedule';
 import type { ScheduleDateAvailability } from '../../hooks/useScheduleSource';
 import type { AcademicEvent } from '../../utils/academicCalendar';
+import type { HistoricalAttendanceEntry } from '../../utils/attendanceResolution';
 import { cn } from '../../utils/cn';
 import { LessonTypeBadge, MetaChip, StatusDot, type StatusDotTone } from '../ui/Badge';
 import { FreeDayIllustration } from '../ui/EditorialOrnaments';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassCard } from '../ui/GlassCard';
 import { ModalDrawer } from '../ui/ModalDrawer';
+import { HistoricalAttendanceSection } from './HistoricalAttendanceSection';
 
 export interface WeekGridProps {
   weekGrid: WeekGridData;
@@ -51,6 +53,8 @@ export interface WeekGridProps {
   getAcademicEventsForDate?: (dateIso: string) => AcademicEvent[];
   needsElectiveSelection?: boolean;
   onNavigateToSettings?: () => void;
+  getHistoricalAttendanceEntriesForDate?: (dateIso: string, lessons: readonly Lesson[]) => HistoricalAttendanceEntry[];
+  onToggleHistoricalAttendance?: (lessonId: string, dateIso: string, status: AttendanceStatus) => void;
 }
 
 const STRIPE_CLASS_BY_TYPE: Record<LessonType, string> = {
@@ -150,6 +154,8 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
   getAcademicEventsForDate,
   needsElectiveSelection = false,
   onNavigateToSettings,
+  getHistoricalAttendanceEntriesForDate,
+  onToggleHistoricalAttendance,
 }) => {
   const [activeCell, setActiveCell] = useState<{
     lesson: Lesson;
@@ -159,10 +165,62 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
 
   const { days, slots, activeSlotOrders } = weekGrid;
 
+  const historicalSections = onToggleHistoricalAttendance && getHistoricalAttendanceEntriesForDate
+    ? days.map((day) => ({
+        dateIso: day.isoDate,
+        entries: getHistoricalAttendanceEntriesForDate(day.isoDate, day.lessons),
+      })).filter((day) => day.entries.length > 0)
+    : [];
+
+  const academicSections = getAcademicEventsForDate
+    ? days.map((day) => ({
+        dateIso: day.isoDate,
+        events: getAcademicEventsForDate(day.isoDate).filter((event) =>
+          event.confirmationStatus === 'confirmed' &&
+          (event.eventType === 'exam' || event.eventType === 'credit')
+        ),
+      })).filter((day) => day.events.length > 0)
+    : [];
+
+  const renderAcademicSections = () => academicSections.length > 0 && (
+    <section className="space-y-2" aria-label="Підтверджені академічні події" data-testid="week-academic-events">
+      {academicSections.map((day) => (
+        <div key={day.dateIso} className="rounded-xl border border-line bg-surface p-3">
+          <button type="button" onClick={() => onSelectDate(day.dateIso)} className="mb-1 text-xs font-semibold text-amber-fg hover:underline">
+            {formatFullDateUa(day.dateIso)}
+          </button>
+          {day.events.map((event) => (
+            <button key={event.id} type="button" onClick={() => onSelectDate(day.dateIso)}
+              className="flex w-full items-start justify-between gap-2 rounded-lg px-1 py-1.5 text-left hover:bg-surface-elevated">
+              <span className="min-w-0 text-sm font-medium text-ink break-words">{event.subject}</span>
+              <span className="shrink-0 text-xs font-semibold text-amber-fg">
+                {event.eventType === 'exam' ? 'Іспит' : 'Залік'}{event.startTime ? ` · ${event.startTime}` : ''}
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+
+  const renderHistoricalSections = () => historicalSections.length > 0 && onToggleHistoricalAttendance && (
+    <div className="space-y-3" data-testid="week-historical-attendance">
+      {historicalSections.map((day) => (
+        <section key={day.dateIso} className="space-y-2">
+          <button type="button" onClick={() => onSelectDate(day.dateIso)} className="text-xs font-semibold text-amber-fg hover:underline">
+            {formatFullDateUa(day.dateIso)}
+          </button>
+          <HistoricalAttendanceSection entries={day.entries} onToggleAttendance={onToggleHistoricalAttendance} compact />
+        </section>
+      ))}
+    </div>
+  );
+
   if (days.length === 0 || activeSlotOrders.length === 0) {
     return (
-      <GlassCard variant="matte" padding="lg">
-        <EmptyState
+      <div className="space-y-3">
+        {academicSections.length === 0 && <GlassCard variant="matte" padding="lg">
+          <EmptyState
           title={weekAvailability === 'outside_coverage' || weekAvailability === 'not_loaded'
             ? sourceMode === 'unconfigured' ? 'Оберіть розклад' : 'Розклад недоступний'
             : needsElectiveSelection ? 'Потрібно обрати ДВВС' : 'На цей тиждень пар немає'}
@@ -189,8 +247,11 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
                 }
               : undefined
           }
-        />
-      </GlassCard>
+          />
+        </GlassCard>}
+        {renderAcademicSections()}
+        {renderHistoricalSections()}
+      </div>
     );
   }
 
@@ -489,6 +550,9 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
           </div>
         </div>
       </div>
+
+      {renderAcademicSections()}
+      {renderHistoricalSections()}
 
       {/* Lesson Detail ModalDrawer */}
       <ModalDrawer

@@ -105,9 +105,9 @@ test('deduplicateAttendanceRecords is idempotent on repeated backup imports and 
   assert.equal(bad.valid, false);
 });
 
-test('SW v17 aborts atomic install on failed critical asset and preserves previous caches', async () => {
+test('SW v20 aborts atomic install on failed critical asset and preserves previous caches', async () => {
   const swSource = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-  assert.ok(swSource.includes("const CACHE_VERSION = 'v19';"));
+  assert.ok(swSource.includes("const CACHE_VERSION = 'v20';"));
 
   const listeners = new Map<string, (ev: unknown) => void>();
   const cacheStore = new Map<string, Map<string, unknown>>();
@@ -311,7 +311,7 @@ test('filterRecordsBySettings preserves historical builtin + live IDs and NEVER 
   assert.equal(matched.some((r) => r.lessonId === 'unknown_fep33_similar_name_id'), false);
 });
 
-test('SW v17 scopes ignoreVary/pathname fallback to /assets/* only and does not force skipWaiting on active clients', async () => {
+test('SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not force skipWaiting on active clients', async () => {
   const swSource = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
   assert.ok(swSource.includes("url.pathname.startsWith('/assets/')"));
   assert.ok(swSource.includes("!url.pathname.startsWith('/api/')"));

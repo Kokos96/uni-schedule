@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.3.3';
+export const INSTALLED_APP_VERSION = '4.3.4';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -73,6 +73,31 @@ export function compareSemver(a: string, b: string): number {
  * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_3_4',
+    version: '4.3.4',
+    title: 'Academic Experience & Historical Attendance',
+    ukTitle: 'Зручніша сесія та історія відвідуваності',
+    summary: 'Компактний огляд зимової сесії, план у нижній панелі та доступ до збережених історичних відміток.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'План зимової сесії відкривається у нижній панелі; у розкладі з’являється лише доречний компактний огляд.',
+      'Збережені відмітки зі старого розкладу доступні під час перегляду минулих дат.',
+    ],
+    improvements: [
+      'Оновлено відображення заліків, іспитів, канікул і періодів перескладань.',
+      'Вибіркову дисципліну «Людина і космос» можна обрати за підтвердженим каталогом без вигаданих занять.',
+      'Уточнено, які дані зберігаються на пристрої, синхронізуються та входять до резервної копії.',
+      'Оновлено Service Worker до v20 для офлайн-доступу після оновлення застосунку.',
+    ],
+    fixes: [
+      'Виправлено перемикання між минулими датами та доступ до подій сесії поза звичайним семестровим розкладом.',
+      'Після особистої відмітки про складання наступна незавершена подія оновлюється одразу.',
+    ],
+    notificationTitle: 'Uni Schedule v4.3.4 — Сесія та історія',
+    notificationBody: 'Зручніший план сесії, точніша історія відвідуваності та покращений офлайн-доступ.',
+  },
   {
     id: 'rel_4_3_3',
     version: '4.3.3',

@@ -18,6 +18,7 @@ import { formatIsoDate, getScheduleDayNumber } from '../utils/date';
 import {
   CURRENT_ACADEMIC_SEMESTER,
   getMonthlyHistoryChunks,
+  isDateWithinCurrentSemester,
   resolveHistoryChunkForDate,
 } from '../utils/academicCalendar';
 import {
@@ -114,6 +115,7 @@ export interface ScheduleSourceState {
     options?: { force?: boolean; background?: boolean }
   ) => Promise<boolean>;
   historyStatus: HistoryLoadStatus;
+  historyRequestedIso: string | null;
   historyProgress: HistoryLoadProgress | null;
   historyError: string | null;
   availableHistoryRange: { from: string; to: string } | null;
@@ -153,6 +155,8 @@ export function useScheduleSource(
   const inFlightHistoryRef = useRef<Set<string>>(new Set());
   const failedHistoryCooldownRef = useRef<Map<string, number>>(new Map());
   const [historyStatus, setHistoryStatus] = useState<HistoryLoadStatus>('idle');
+  const [historyRequestedIso, setHistoryRequestedIso] = useState<string | null>(null);
+  const activeHistoryIsoRef = useRef<string | null>(null);
   const [historyProgress, setHistoryProgress] = useState<HistoryLoadProgress | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
@@ -266,7 +270,7 @@ export function useScheduleSource(
         return filterLessons(getDayLessons(dayNum, bundle.schedule), effectiveFilterSettings, parity);
       }
 
-      if (!isBuiltin) return [];
+      if (!isBuiltin || !isDateWithinCurrentSemester(formatIsoDate(date))) return [];
       const dayNum = getScheduleDayNumber(date);
       return filterLessons(getDayLessons(dayNum, scheduleData), effectiveFilterSettings, parity);
     },
@@ -291,7 +295,7 @@ export function useScheduleSource(
         const dayNum = getScheduleDayNumber(date);
         return filterLessons(getDayLessons(dayNum, bundle.schedule), withoutParallel, parity);
       }
-      if (!isBuiltin) return [];
+      if (!isBuiltin || !isDateWithinCurrentSemester(formatIsoDate(date))) return [];
       const dayNum = getScheduleDayNumber(date);
       return filterLessons(getDayLessons(dayNum, scheduleData), withoutParallel, parity);
     },
@@ -299,7 +303,7 @@ export function useScheduleSource(
   );
 
   const getDateAvailability = useCallback((date: Date): ScheduleDateAvailability => {
-    if (isBuiltin) return 'loaded';
+    if (isBuiltin) return isDateWithinCurrentSemester(formatIsoDate(date)) ? 'loaded' : 'outside_coverage';
     if (!bundle || !cachedSchedule) return 'not_loaded';
     const iso = formatIsoDate(date);
     if (cachedSchedule.sourceType === 'dated' || Object.keys(bundle.datedLessonsByIso).length > 0) {
@@ -460,6 +464,11 @@ export function useScheduleSource(
 
   useEffect(() => {
     committedKeyRef.current = committedSourceKey;
+    activeHistoryIsoRef.current = null;
+    setHistoryRequestedIso(null);
+    setHistoryStatus('idle');
+    setHistoryProgress(null);
+    setHistoryError(null);
     if (mode === 'builtin') {
       requestGenRef.current += 1;
       activeActivationRef.current = null;
@@ -521,7 +530,9 @@ export function useScheduleSource(
       }
 
       const chunkKey = `${scheduleIdentity(selection)}::${from}::${to}`;
-      if (inFlightHistoryRef.current.has(chunkKey)) return true;
+      // Another request is already loading this slice. Do not report it as loaded
+      // until its actual response has been merged into the cache.
+      if (inFlightHistoryRef.current.has(chunkKey)) return false;
 
       const lastFail = failedHistoryCooldownRef.current.get(chunkKey);
       if (!options?.manual && lastFail && Date.now() - lastFail < 30_000) {
@@ -530,9 +541,14 @@ export function useScheduleSource(
 
       const expectedSourceKey = committedKeyRef.current;
       inFlightHistoryRef.current.add(chunkKey);
-      setHistoryStatus('loading');
-      setHistoryError(null);
-      setHistoryProgress(options?.progress ?? { current: 1, total: 1, label });
+      const isActiveHistoryRequest = () =>
+        activeHistoryIsoRef.current === null ||
+        activeHistoryIsoRef.current >= from && activeHistoryIsoRef.current <= to;
+      if (isActiveHistoryRequest()) {
+        setHistoryStatus('loading');
+        setHistoryError(null);
+        setHistoryProgress(options?.progress ?? { current: 1, total: 1, label });
+      }
 
       try {
         const slice = await adapter.fetchSchedule(selection, { from, to });
@@ -556,7 +572,7 @@ export function useScheduleSource(
         return true;
       } catch (err) {
         failedHistoryCooldownRef.current.set(chunkKey, Date.now());
-        if (!unmountedRef.current && committedKeyRef.current === expectedSourceKey) {
+        if (!unmountedRef.current && committedKeyRef.current === expectedSourceKey && isActiveHistoryRequest()) {
           setHistoryStatus('error');
           setHistoryError(
             err instanceof Error ? err.message : 'Не вдалося завантажити історію розкладу'
@@ -573,6 +589,8 @@ export function useScheduleSource(
   const loadHistoryForDate = useCallback(
     async (isoDate: string, options?: { manual?: boolean }): Promise<boolean> => {
       if (mode !== 'live' || !profile) return false;
+      activeHistoryIsoRef.current = isoDate;
+      setHistoryRequestedIso(isoDate);
       const latestLocal = readCachedSchedule(profile);
       if (isDateInScheduleCoverage(latestLocal, isoDate)) return true;
 
@@ -588,7 +606,7 @@ export function useScheduleSource(
       const ok = await loadHistoryChunk(profile, chunk.from, chunk.to, chunk.label, {
         manual: options?.manual,
       });
-      if (ok && !unmountedRef.current) {
+      if (ok && !unmountedRef.current && activeHistoryIsoRef.current === isoDate && committedKeyRef.current === `live:${scheduleIdentity(profile)}`) {
         setHistoryStatus('loaded');
         setHistoryProgress(null);
       }
@@ -599,6 +617,8 @@ export function useScheduleSource(
 
   const loadFullSemesterHistory = useCallback(async (): Promise<boolean> => {
     if (mode !== 'live' || !profile) return false;
+    activeHistoryIsoRef.current = null;
+    setHistoryRequestedIso(null);
     const latestLocal = readCachedSchedule(profile);
     const todayIso = formatIsoDate(new Date());
     const upperBound =
@@ -672,6 +692,7 @@ export function useScheduleSource(
     setSyncStatus('builtin');
     setSyncError(null);
     setHistoryStatus('idle');
+    setHistoryRequestedIso(null);
     setHistoryProgress(null);
     setHistoryError(null);
   }, []);
@@ -703,6 +724,7 @@ export function useScheduleSource(
     activateGroupSchedule,
     syncGroupSchedule,
     historyStatus,
+    historyRequestedIso,
     historyProgress,
     historyError,
     availableHistoryRange,

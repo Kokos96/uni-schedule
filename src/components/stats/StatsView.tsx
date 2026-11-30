@@ -41,7 +41,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
   scheduleMap,
   onUpdateSettings,
 }) => {
-  const activeScheduleMap = scheduleMap && scheduleMap.size > 0 ? scheduleMap : lessonsMap;
   const [filterMode, setFilterMode] = useState<FilterMode>('month');
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   // Default to full attendance history (false) so historical/legacy records are never hidden silently;
@@ -63,6 +62,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
     () => normalizeSettings(settings ?? DEFAULT_SETTINGS),
     [settings]
   );
+  const isVerifiedBuiltinGroup = resolvedSettings.scheduleSourceMode === 'builtin' ||
+    resolvedSettings.universityProfile?.groupName?.replace(/\s+/g, '').toUpperCase() === 'ФЕП-33С';
+  const builtinFallbackMap = useMemo(
+    () => isVerifiedBuiltinGroup ? lessonsMap : new Map<string, Lesson>(),
+    [isVerifiedBuiltinGroup]
+  );
+  const activeScheduleMap = scheduleMap ?? builtinFallbackMap;
 
   const goalPercent =
     settings && typeof settings.attendanceGoal === 'number'
@@ -101,7 +107,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
               selectedElectives: resolvedSettings.selectedElectives,
               selectedTrack: resolvedSettings.selectedTrack,
             },
-            activeScheduleMap
+            activeScheduleMap,
+            builtinFallbackMap
           )
         : records,
     [
@@ -113,6 +120,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       resolvedSettings.selectedElectives,
       resolvedSettings.selectedTrack,
       activeScheduleMap,
+      builtinFallbackMap,
     ]
   );
 
@@ -130,13 +138,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
     [scopedRecords, selectedDate]
   );
   const subjectStats = useMemo(
-    () => computeSubjectStats(periodRecords, activeScheduleMap, goalPercent),
-    [periodRecords, activeScheduleMap, goalPercent]
+    () => computeSubjectStats(periodRecords, activeScheduleMap, goalPercent, builtinFallbackMap),
+    [periodRecords, activeScheduleMap, goalPercent, builtinFallbackMap]
   );
 
   const hiddenByFilterCount = records.length - scopedRecords.length;
   const unmatchedByScheduleCount = records.filter(
-    (record) => !activeScheduleMap.has(record.lessonId)
+    (record) => !activeScheduleMap.has(record.lessonId) && !builtinFallbackMap.has(record.lessonId)
   ).length;
   const excludedByProfileCount = Math.max(0, hiddenByFilterCount - unmatchedByScheduleCount);
   const departmentLabelMap: Record<string, string> = {

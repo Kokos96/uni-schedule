@@ -58,7 +58,7 @@ export function filterRecordsBySettings(
   lessonsById: Map<string, Lesson> = lessonsMap,
   fallbackLessonsById: Map<string, Lesson> = lessonsMap
 ): AttendanceRecord[] {
-  const effectiveMap = lessonsById.size > 0 ? lessonsById : lessonsMap;
+  const effectiveMap = lessonsById;
   return records.filter((record) => {
     const lesson = effectiveMap.get(record.lessonId) ?? fallbackLessonsById.get(record.lessonId);
     if (!lesson) return false;
