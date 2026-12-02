@@ -106,6 +106,7 @@ export const AttendanceCalculator: React.FC<AttendanceCalculatorProps> = ({
           <input
             id={sliderId}
             type="range"
+            data-seasonal-candy-slider=""
             min={50}
             max={100}
             step={1}

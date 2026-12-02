@@ -78,7 +78,7 @@ export default {
           return errorResponse('DB_UNAVAILABLE', 'База даних недоступна', 503, corsHeaders);
         }
         return jsonResponse(
-          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.3.4.1' },
+          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.4.0' },
           200,
           corsHeaders
         );

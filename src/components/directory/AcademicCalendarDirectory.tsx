@@ -5,6 +5,9 @@ import {
 } from '@phosphor-icons/react';
 import type { StudentSelection } from '../../integrations/universities/types';
 import type { UseAcademicCalendarResult } from '../../hooks/useAcademicCalendar';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
+import { ChristmasGarland } from '../seasonal/ChristmasGarland';
+import { SnowCap } from '../seasonal/SnowCap';
 import {
   getAcademicCoverageNotice,
   getAcademicSemesterForDate,
@@ -140,9 +143,20 @@ export const AcademicCalendarDirectory: React.FC<Props> = ({ calendar, profile, 
     return [...unique.entries()];
   }, [events, calendar.facultySource]);
   const coverage = getAcademicCoverageNotice(calendar.facultySource, events, profile?.groupName);
+  const { isChristmas, garlandsAnimated } = useSeasonalTheme();
 
   return <div className="space-y-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]" data-testid="academic-calendar-directory">
-    <section className="relative overflow-hidden rounded-2xl border border-amber/30 bg-surface px-4 py-4 sm:px-5">
+    <section className={`relative overflow-hidden rounded-2xl border border-amber/30 bg-surface px-4 pb-4 sm:px-5 ${isChristmas ? 'pt-7' : 'pt-4'}`}>
+      {isChristmas && (
+        <>
+          <SnowCap variant="mounds" />
+          <ChristmasGarland
+            variant="card"
+            animated={garlandsAnimated}
+            className="absolute inset-x-0 top-0 h-[28px] rounded-t-2xl"
+          />
+        </>
+      )}
       <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full border border-amber/20" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 rounded-full border border-amber/15" aria-hidden="true" />
       <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-amber-fg">Академічний маршрут</p>

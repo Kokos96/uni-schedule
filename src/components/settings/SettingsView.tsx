@@ -34,6 +34,7 @@ import { AppearanceSettingsSection } from './AppearanceSettingsSection';
 import { BackupImportMeta, BackupSection } from './BackupSection';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileSettingsSection } from './ProfileSettingsSection';
+import { SeasonalSettingsSection } from './SeasonalSettingsSection';
 
 export interface SettingsViewProps {
   settings: UserSettings;
@@ -211,6 +212,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             availableParallelGroups={availableParallelGroups}
             hasSubgroups={hasSubgroups}
             hasDepartments={hasDepartments}
+          />
+          <SeasonalSettingsSection
+            resolved={resolved}
+            onUpdate={onUpdate}
           />
           <AppearanceSettingsSection
             resolved={resolved}

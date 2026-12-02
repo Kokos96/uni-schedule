@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { webcrypto } from 'node:crypto';
 import { normalizeGroupHomoglyphs } from '../../../src/integrations/universities/lnu/lnuParser';
 import worker from '../src/index';
 import type { Env } from '../src/types';
+
+if (!globalThis.crypto) {
+  (globalThis as unknown as { crypto: Crypto }).crypto = webcrypto as unknown as Crypto;
+}
 
 const ORIGIN = 'https://uni-schedule-opal.vercel.app';
 
@@ -319,7 +324,7 @@ test('v4.3.2.1 /api/schedule/history validates bounds, deduplicates parallel fet
       worker.fetch(new Request(novUrl, { headers: { Origin: ORIGIN } }), env),
       worker.fetch(new Request(novUrl, { headers: { Origin: ORIGIN } }), env),
     ]);
-    assert.equal(r1.status, 200);
+    assert.equal(r1.status, 200, await r1.clone().text());
     assert.equal(r2.status, 200);
     assert.equal(upstreamCalls, 1, 'Parallel requests for same group+month MUST share 1 upstream call');
 

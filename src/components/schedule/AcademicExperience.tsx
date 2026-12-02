@@ -1,3 +1,6 @@
+import { CandyProgressEndpoint } from '../seasonal/CandyProgressEndpoint';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
+import { CozyWinterScene } from '../seasonal/CozyWinterScene';
 import React, { useMemo, useState } from 'react';
 import { CalendarBlank, CaretRight, CheckCircle, Clock, GraduationCap, MapPin, User } from '@phosphor-icons/react';
 import { ModalDrawer } from '../ui/ModalDrawer';
@@ -149,6 +152,7 @@ function AcademicArch({ sunrise = false }: { sunrise?: boolean }) {
 }
 
 export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, allEvents = events, selectedIso, ordinaryScheduleAvailable = false, isCompleted, onSelectEvent }) => {
+  const { isChristmas } = useSeasonalTheme();
   if (!events.length) return null;
   const periodEvents = events.filter((event) => ['holiday', 'retake', 'practice', 'semester_start', 'semester_end'].includes(event.eventType));
   const lessonEvents = events.filter((event) => ['credit', 'exam', 'consultation'].includes(event.eventType));
@@ -171,11 +175,11 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
   return <div className="mb-3 space-y-2.5" data-testid="academic-day-events">
     {vacation && <section className="relative overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" aria-label="Зимові канікули" data-testid="vacation-state">
       <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
-      <div className="mx-auto -mb-1 mt-1 flex justify-center"><AcademicArch /></div>
+      <div className="mx-auto -mb-1 mt-1 flex justify-center">{isChristmas ? <CozyWinterScene /> : <AcademicArch />}</div>
       <div className="flex items-center gap-2 text-amber-fg"><CalendarBlank size={17} weight="duotone" aria-hidden="true" /><span className="text-xs font-medium">{rangeLabel(vacation)}</span></div>
       <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink">Зимові канікули</h3>
       {nextSemester && <p className="mt-2 text-xs text-ink-secondary">До нового семестру від обраної дати: <span className="font-semibold text-ink">{selectedInVacation ? daysBetweenIso(selectedIso, nextSemester.date) : '—'} днів</span></p>}
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Позиція обраної дати в канікулах" aria-valuemin={0} aria-valuemax={100} aria-valuenow={vacationProgress}><div className="h-full rounded-full bg-amber" style={{ width: `${vacationProgress}%` }} /></div>
+      <div className="relative mt-4 h-1 rounded-full bg-line" role="progressbar" aria-label="Позиція обраної дати в канікулах" aria-valuemin={0} aria-valuemax={100} aria-valuenow={vacationProgress}><div className="h-full rounded-full bg-amber" style={{ width: `${vacationProgress}%` }} /><CandyProgressEndpoint value={vacationProgress} /></div>
       {nextSemester && <p className="mt-3 text-xs text-ink-secondary">Наступний підтверджений етап · {formatShortDateUa(nextSemester.date)} <span className="font-medium text-ink">Новий семестр</span></p>}
       {retakes.map((event) => <div key={event.id} className="mt-3 rounded-xl border border-line bg-surface-elevated px-3 py-2.5">
         <p className="text-xs font-semibold text-ink">Період перескладань <span className="font-normal text-ink-secondary">· {rangeLabel(event)}</span></p>
@@ -184,7 +188,7 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
     </section>}
     {holidayBreak && <section className="overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" aria-label="Святкова перерва" data-testid="holiday-state">
       <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
-      <div className="mx-auto -mb-2 flex justify-center"><AcademicArch /></div>
+      <div className="mx-auto -mb-2 flex justify-center">{isChristmas ? <CozyWinterScene /> : <AcademicArch />}</div>
       <div className="flex items-center gap-2 text-amber-fg"><CalendarBlank size={17} weight="duotone" aria-hidden="true" /><span className="text-xs font-medium">{rangeLabel(holidayBreak)}</span></div>
       <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink">Святкова перерва</h3>
       {selectedIso && selectedIso >= holidayBreak.date && selectedIso <= periodEnd(holidayBreak) && <p className="mt-2 text-xs text-ink-secondary">Обрана дата входить до підтвердженої святкової перерви.</p>}

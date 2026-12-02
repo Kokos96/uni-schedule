@@ -32,7 +32,40 @@
               : (pref === 'light' ? 'light' : 'dark');
           var root = document.documentElement;
           root.setAttribute('data-theme', resolved);
-          root.style.backgroundColor = resolved === 'dark' ? '#242522' : '#F4F1EA';
+          var seasonalMode = parsed && parsed.seasonal && parsed.seasonal.mode ? parsed.seasonal.mode : 'auto';
+          var now = new Date();
+          var md = (now.getMonth() + 1) * 100 + now.getDate();
+          var isChristmas =
+            seasonalMode === 'christmas' ||
+            (seasonalMode === 'auto' && (md >= 1201 || md <= 114));
+          if (isChristmas) {
+            var palette = parsed && parsed.seasonal && parsed.seasonal.palette ? parsed.seasonal.palette : 'dynamic';
+            var bootBg = resolved === 'dark' ? '#141D33' : '#F1F3F9';
+            if (palette === 'burgundy') {
+              bootBg = resolved === 'dark' ? '#321B2A' : '#F5EBED';
+            } else if (palette === 'dynamic') {
+              var mins =
+                typeof window.__UNI_AMBIENCE_TEST_MINUTES === 'number'
+                  ? ((window.__UNI_AMBIENCE_TEST_MINUTES % 1440) + 1440) % 1440
+                  : now.getHours() * 60 + now.getMinutes();
+              if (mins >= 1110 && mins < 1410) {
+                bootBg = resolved === 'dark' ? '#321B2A' : '#F5EBED';
+              } else if (mins >= 960 && mins < 1110) {
+                bootBg = resolved === 'dark' ? '#29233F' : '#F1EDF5';
+              } else if (mins >= 480 && mins < 960) {
+                bootBg = resolved === 'dark' ? '#192840' : '#EDF3F8';
+              }
+            }
+            root.setAttribute('data-season', 'christmas');
+            root.setAttribute('data-season-palette', palette);
+            root.style.backgroundColor = bootBg;
+            root.style.setProperty('--bg-canvas', bootBg);
+          } else {
+            root.removeAttribute('data-season');
+            root.removeAttribute('data-season-palette');
+            root.style.removeProperty('--bg-canvas');
+            root.style.backgroundColor = resolved === 'dark' ? '#242522' : '#F2F0EB';
+          }
           if (resolved === 'dark') {
             root.classList.add('dark');
           } else {

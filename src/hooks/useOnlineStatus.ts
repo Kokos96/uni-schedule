@@ -46,7 +46,16 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
 
     window.addEventListener('sw-update-available', handleSwUpdate);
 
+    // Only reload on controllerchange when upgrading an already-controlled page.
+    // On first-time SW install (controller was null at boot), clients.claim() must NOT
+    // reload the page mid-startup (prevents duplicate cold-launch splash).
+    const hadControllerAtMount =
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      Boolean(navigator.serviceWorker.controller);
+
     const handleControllerChange = () => {
+      if (!hadControllerAtMount) return;
       if (reloadingRef.current) return;
       reloadingRef.current = true;
       window.location.reload();

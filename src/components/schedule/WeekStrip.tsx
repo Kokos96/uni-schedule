@@ -15,6 +15,8 @@ import {
   getScheduleDayNumber,
   isSameDay,
 } from '../../utils/date';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
+import { GoldenHeaderStarCluster } from '../seasonal/ChristmasOrnaments';
 import { MetaChip } from '../ui/Badge';
 import { GlassCard } from '../ui/GlassCard';
 
@@ -42,6 +44,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   hasLessonsOnDate,
 }) => {
   const reducedMotion = useAppReducedMotion();
+  const { isChristmas } = useSeasonalTheme();
   const dayTransition = resolveTransition(MOTION_SPRINGS.tactile, reducedMotion);
   const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -77,8 +80,14 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
     <GlassCard
       variant="glass"
       padding="sm"
-      className="space-y-2.5 overflow-hidden"
+      snowCap="calendar-dual"
+      festiveGarland
+      className={cn('space-y-2.5', isChristmas ? 'mt-11 pt-4 overflow-visible' : 'overflow-hidden')}
     >
+      {/* Golden 4-point star cluster perched above the upper-right snow island (Section 9) */}
+      {isChristmas && (
+        <GoldenHeaderStarCluster className="absolute -top-[53px] right-5 z-20" />
+      )}
       {/* Header Row 1: Formatted Selected Date + Today Action */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">

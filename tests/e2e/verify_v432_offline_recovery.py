@@ -34,7 +34,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             ctx = browser.new_context(viewport={"width": 390, "height": 844})
-            settings = {"scheduleSourceMode": "builtin", "subgroup": 1, "department": "sp", "theme": "dark"}
+            settings = {"scheduleSourceMode": "builtin", "subgroup": 1, "department": "sp", "theme": "dark", "seasonal": {"mode": "classic"}}
             ctx.add_init_script(f"""
               if (!sessionStorage.getItem('__v432_seeded')) {{
                 localStorage.setItem('uni_schedule_settings_v2', {json.dumps(json.dumps(settings))});
@@ -55,7 +55,7 @@ def main():
             sw_state = page.evaluate("""async () => {
                 const reg = await navigator.serviceWorker.ready;
                 const keys = await caches.keys();
-                const assets = await (await caches.open('rozklad-assets-v21')).keys();
+                const assets = await (await caches.open('rozklad-assets-v22')).keys();
                 return { active: Boolean(reg.active), keys, assetCount: assets.length };
             }""")
             assert sw_state["active"], f"SW v20 not active: {sw_state}"

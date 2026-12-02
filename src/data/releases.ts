@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.3.4.1';
+export const INSTALLED_APP_VERSION = '4.4.0';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -74,14 +74,41 @@ export function compareSemver(a: string, b: string): number {
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
   {
+    id: 'rel_4_4_0',
+    version: '4.4.0',
+    title: 'Uni Schedule v4.4.0 — Christmas Signature Edition',
+    ukTitle: 'Різдвяно-новорічне оформлення Christmas Signature Edition',
+    summary:
+      'Святкова тема Christmas Signature Edition із динамічною зміною атмосфери протягом доби (Midnight Blue → Winter Blue → Purple → Burgundy), анімованими гірляндами, снігопадом та миттєвим поверненням до класичного дизайну.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'Динамічна різдвяна атмосфера (Dynamic Christmas Ambience): плавна OKLab-інтерполяція палітр за локальним часом доби (Магічна ніч, Зимовий день, Святковий вечір, Різдвяний вечір Бургунді) для Темної та Світлої тем.',
+      'Сезонний рушій оформлення: режими «Автоматично» (1 грудня — 14 січня з автоповерненням класики 15 січня), «Святкове оформлення», «Класичне оформлення» та кнопка швидкого повернення «Повернути класичний дизайн».',
+      'Анімовані неонові різдвяні гірлянди з фігурними лампочками, оптимізований Canvas-снігопад зі сніжинками (4 рівні інтенсивності) та органічні снігові замети на картках і BottomNav.',
+      'Мальована анімована сцена Санти біля каміна у віджеті канікул, desktop-адаптація та карамельні індикатори прогресу.',
+      'Вибір святкової палітри в Налаштуваннях («Динамічна», «Магічна ніч», «Різдвяний вечір») з живим попереднім переглядом.',
+    ],
+    improvements: [
+      'Святкова адаптація запуску Hybrid #25 у стилі Magic Christmas Night із сосновими гілками, гірляндою, золотим кільцем, зірками та засніженими ялинками зі збереженням плавного переходу до реальної дати.',
+      'Органічні снігові замети на головних картках, святкове оформлення нижньої панелі навігації (BottomNav) та оновлений різдвяний логотип.',
+      'Повна підтримка Reduced Motion, автоматична пауза анімацій у фоні та оновлений Service Worker v22 для офлайн-роботи.',
+    ],
+    fixes: [],
+    notificationTitle: 'Uni Schedule v4.4.0 — Christmas Signature Edition',
+    notificationBody:
+      'Різдвяні теми Midnight Blue та Frosted Light, неонові гірлянди, снігопад і святкова анімація запуску.',
+  },
+  {
     id: 'rel_4_3_4_1',
     version: '4.3.4.1',
     title: 'Academic UX Hotfix',
     ukTitle: 'Академічний календар у Довіднику та виправлення сесії',
     summary:
       'Прибрано зайві кнопки «План сесії», додано повний розділ «Академічний календар» у Довіднику, виправлено порожні дні екзаменаційної сесії, відліки та формулювання покриття.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-11-30',
+    publicationStatus: 'published',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.3.4.1',
     features: [
       'Новий розділ «Академічний календар» у вкладці «Довідник»: маршрут семестру, прогрес заліків та іспитів, академічна шкала, джерела й покриття на спільному стані відміток.',
     ],

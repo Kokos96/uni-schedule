@@ -13,8 +13,11 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { ResolvedUserSettings, ThemeMode } from '../../types';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { MOTION_SPRINGS, resolveTransition, useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
+import { ChristmasGarland } from '../seasonal/ChristmasGarland';
+import { ChristmasBrandLogo, ChristmasTreeAccent } from '../seasonal/ChristmasOrnaments';
 import { StatusDot } from '../ui/Badge';
 
 export type TabType = 'schedule' | 'deadlines' | 'stats' | 'directory' | 'settings';
@@ -75,6 +78,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   liveStatusLabel,
 }) => {
   const reducedMotion = useAppReducedMotion();
+  const { isChristmas, garlandsAnimated } = useSeasonalTheme();
   const navButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const themeMeta = THEME_LABELS[settings.theme];
   const ThemeIcon = themeMeta.Icon;
@@ -119,18 +123,30 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       className="hidden lg:flex lg:w-64 xl:w-[272px] lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 glass-panel border-y-0 border-l-0 border-r border-line-glass"
     >
       {/* Brand Header */}
-      <div className="px-4 pt-5 pb-4 border-b border-line/60">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            width={28}
-            height={28}
-            className="h-7 w-7 shrink-0 rounded-lg object-cover shadow-elevated"
+      <div className="relative px-4 pt-5 pb-4 border-b border-line/60">
+        {isChristmas && (
+          <ChristmasGarland
+            variant="card"
+            animated={garlandsAnimated}
+            className="absolute inset-x-0 top-0 h-[22px]"
           />
+        )}
+        <div className={cn('flex items-center gap-2.5', isChristmas && 'pt-2')}>
+          {isChristmas ? (
+            <ChristmasBrandLogo size={32} />
+          ) : (
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              width={28}
+              height={28}
+              className="h-7 w-7 shrink-0 rounded-lg object-cover shadow-elevated"
+            />
+          )}
           <div className="min-w-0 flex-1">
-            <span className="block font-serif text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
-              Розклад
+            <span className="flex items-center gap-1.5 font-serif text-[16px] font-bold leading-tight tracking-[-0.02em] text-ink">
+              <span>Розклад</span>
+              {isChristmas && <ChristmasTreeAccent size={17} animated={garlandsAnimated} />}
             </span>
           </div>
         </div>

@@ -155,7 +155,7 @@ describe('v4.3.3 Academic Calendar & Winter Session (Frontend)', () => {
   it('preserves SW v20 and does not add a 5th BottomNav tab', () => {
     const swPath = path.resolve(process.cwd(), 'public/sw.js');
     const swSrc = fs.readFileSync(swPath, 'utf-8');
-    assert.match(swSrc, /const CACHE_VERSION = 'v21';/);
+    assert.match(swSrc, /const CACHE_VERSION = 'v22';/);
 
     const navPath = path.resolve(process.cwd(), 'src/components/layout/BottomNav.tsx');
     const navSrc = fs.readFileSync(navPath, 'utf-8');

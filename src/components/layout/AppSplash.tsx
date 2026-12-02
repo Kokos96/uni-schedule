@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
+import { ChristmasMagicSplash } from '../seasonal/ChristmasMagicSplash';
 import {
   DAY_NAMES_UA_SHORT,
   addDays,
@@ -69,7 +71,31 @@ interface TargetTileRect {
  *   glides & morphs the 5 splash tiles directly onto the live `WeekStrip` tiles (1950 -> 2450ms)
  *   while the live `AppShell` rises bottom-up inside a convex dome clip-path (1920 -> 2560ms).
  */
-export const AppSplash: React.FC<AppSplashProps> = ({
+export const AppSplash: React.FC<AppSplashProps> = (props) => {
+  const { isChristmas } = useSeasonalTheme();
+  const isChristmasAtBoot = useRef(isChristmas).current;
+
+  if (props.phase === 'done' || hasCompletedColdSplash) {
+    return null;
+  }
+
+  if (isChristmasAtBoot) {
+    return (
+      <ChristmasMagicSplash
+        phase={props.phase}
+        onPhaseChange={props.onPhaseChange}
+        onComplete={() => {
+          hasCompletedColdSplash = true;
+        }}
+        activeDate={props.activeDate}
+      />
+    );
+  }
+
+  return <ClassicHybridSplash {...props} />;
+};
+
+const ClassicHybridSplash: React.FC<AppSplashProps> = ({
   phase,
   onPhaseChange,
   activeDate,

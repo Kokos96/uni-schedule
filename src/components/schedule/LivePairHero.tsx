@@ -1,4 +1,5 @@
 import React from 'react';
+import { CandyProgressEndpoint } from '../seasonal/CandyProgressEndpoint';
 import {
   Check,
   Clock,
@@ -196,7 +197,7 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
     const pairOrder = String(focusLesson.order).padStart(2, '0');
 
     return (
-      <GlassCard variant="amber-lit" brackets padding="lg" className="space-y-4">
+      <GlassCard variant="amber-lit" brackets snowCap="island-lg" snowPosition="right" padding="lg" className="space-y-4">
         {/* Top status & clock row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -238,6 +239,7 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
             </span>
           </div>
 
+          <div className="relative">
           <AnimatedProgressBar
             value={progressPercent}
             label={
@@ -246,6 +248,8 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
                 : `Прогрес перерви: ${Math.round(progressPercent)}%`
             }
           />
+          <CandyProgressEndpoint value={progressPercent} />
+          </div>
 
           <div className="flex items-center justify-between text-[11px] text-ink-secondary">
             <span>Минуло {elapsedMinutes} хв</span>
@@ -358,7 +362,7 @@ export const LivePairHero: React.FC<LivePairHeroProps> = ({
   // 2. Before First Lesson
   if (status === 'before_first' && nextLesson) {
     return (
-      <GlassCard variant="amber-lit" brackets padding="lg" className="space-y-3.5">
+      <GlassCard variant="amber-lit" brackets snowCap="island-lg" snowPosition="right" padding="lg" className="space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <StatusDot tone="amber" pulse size="md" />

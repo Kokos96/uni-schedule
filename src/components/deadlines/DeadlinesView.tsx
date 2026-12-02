@@ -154,7 +154,7 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
               </MetaChip>
             )}
           </div>
-          <h2 className="mt-1.5 font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
+          <h2 data-seasonal-deadlines-title="true" className="mt-1.5 font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
             Дедлайни та завдання
           </h2>
           <EditorialUnderline width={96} className="mt-1.5" />

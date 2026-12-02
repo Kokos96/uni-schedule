@@ -27,6 +27,7 @@ import {
 import { getAcademicEmptyDayCoverage } from '../../utils/academicDayCoverage';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
+
 import {
   REDUCED_MOTION_TRANSITION,
   daySwitchVariants,
@@ -610,7 +611,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           <div className="mt-1.5 flex items-center gap-3">
-            <h2 className="font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
+            <h2 data-seasonal-day-title={activeMode === 'day' ? 'true' : undefined} data-seasonal-week-title={activeMode === 'week' ? 'true' : undefined} className="font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
               {activeMode === 'week' ? 'Розклад на тиждень' : dayName}
             </h2>
           </div>
@@ -809,6 +810,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         /* Mobile Day Mode */
         <div className="space-y-4">
           {renderWeekStrip}
+
+
 
           <SwipeableDayContainer onPrevDay={onPrevDay} onNextDay={onNextDay}>
               <motion.div

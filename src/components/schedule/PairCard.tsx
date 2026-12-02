@@ -112,12 +112,22 @@ export const PairCard: React.FC<PairCardProps> = ({
       ? teacherName
       : 'Викладача не вказано';
 
+  const snowVariant =
+    lesson.order % 3 === 1
+      ? 'island-md'
+      : lesson.order % 3 === 2
+        ? 'lesson-pair'
+        : 'island-sm';
+  const snowPos = lesson.order % 3 === 0 ? 'left' : 'right';
+
   return (
     <GlassCard
       variant={isCurrent ? 'amber-lit' : 'matte'}
       brackets={isCurrent}
       interactive
       padding="md"
+      snowCap={snowVariant}
+      snowPosition={snowPos}
       className={cn(
         'transition-shadow duration-200',
         isCurrent && 'shadow-amber-glow'

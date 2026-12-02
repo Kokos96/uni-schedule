@@ -1,5 +1,8 @@
 import React from 'react';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { cn } from '../../utils/cn';
+import { ChristmasGarland } from '../seasonal/ChristmasGarland';
+import { SnowCap, type SnowCapVariant } from '../seasonal/SnowCap';
 import { CornerBrackets } from './EditorialOrnaments';
 
 export type GlassCardVariant = 'matte' | 'glass' | 'glass-strong' | 'amber-lit';
@@ -9,6 +12,12 @@ export interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
   brackets?: boolean;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   interactive?: boolean;
+  /** Optional seasonal snow accumulation along upper card edge (active only in Christmas mode) */
+  snowCap?: SnowCapVariant;
+  /** Horizontal alignment for single-island snow variants */
+  snowPosition?: 'left' | 'right' | 'dual';
+  /** Optional seasonal calendar jewel garland along upper edge (active only in Christmas mode) */
+  festiveGarland?: boolean;
 }
 
 const VARIANT_CLASSES: Record<GlassCardVariant, string> = {
@@ -32,12 +41,20 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
       brackets = false,
       padding = 'md',
       interactive = false,
+      snowCap = 'none',
+      snowPosition = 'right',
+      festiveGarland = false,
       className,
       children,
       ...rest
     },
     ref
   ) => {
+    const { isChristmas } = useSeasonalTheme();
+    const resolvedSnowCap = snowCap !== 'none' ? snowCap : variant === 'glass-strong' ? 'island-sm' : 'none';
+    const showSnowCap = isChristmas && resolvedSnowCap !== 'none';
+    const showGarland = isChristmas && festiveGarland;
+
     return (
       <div
         ref={ref}
@@ -45,12 +62,14 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
           'rounded-2xl',
           VARIANT_CLASSES[variant],
           PADDING_CLASSES[padding],
-          brackets && 'relative',
+          (brackets || showSnowCap || showGarland) && 'relative',
           interactive && 'transition-colors duration-150 hover:border-line-strong',
           className
         )}
         {...rest}
       >
+        {showGarland && <ChristmasGarland variant="calendar" />}
+        {showSnowCap && <SnowCap variant={resolvedSnowCap} position={snowPosition} />}
         {brackets && <CornerBrackets />}
         {children}
       </div>

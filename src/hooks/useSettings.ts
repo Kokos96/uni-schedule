@@ -11,6 +11,10 @@ import {
 } from '../types';
 import { DEFAULT_SEMESTER_START_DATE, isValidIsoDate } from '../utils/date';
 import { normalizeSelectedParallelGroups } from '../utils/parallelGroups';
+import {
+  DEFAULT_SEASONAL_PREFERENCES,
+  normalizeSeasonalPreferences,
+} from '../utils/seasonalTheme';
 import { readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 import type { StudentSelection } from '../integrations/universities/types';
 
@@ -26,6 +30,7 @@ export const DEFAULT_SETTINGS: ResolvedUserSettings = {
   semesterStartDate: DEFAULT_SEMESTER_START_DATE,
   desktopScheduleMode: 'week',
   scheduleSourceMode: 'unconfigured',
+  seasonal: { ...DEFAULT_SEASONAL_PREFERENCES },
 };
 
 const VALID_DEPARTMENTS = new Set<DepartmentType>(['sp', 'oit', 'rks', 'rkt']);
@@ -145,6 +150,7 @@ export function normalizeSettings(raw: unknown): ResolvedUserSettings {
       : undefined;
 
   const selectedParallelGroups = normalizeSelectedParallelGroups(candidate.selectedParallelGroups);
+  const seasonal = normalizeSeasonalPreferences(candidate.seasonal);
 
   return {
     subgroup,
@@ -156,6 +162,7 @@ export function normalizeSettings(raw: unknown): ResolvedUserSettings {
     semesterStartDate,
     desktopScheduleMode,
     scheduleSourceMode: resolvedSourceMode,
+    seasonal,
     ...(universityProfile ? { universityProfile: { ...universityProfile, subgroup } } : {}),
     ...(selectedElectives !== undefined ? { selectedElectives } : {}),
     ...(selectedTrack !== undefined ? { selectedTrack } : {}),

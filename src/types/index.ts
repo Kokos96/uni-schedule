@@ -1,4 +1,13 @@
 import type { StudentSelection } from '../integrations/universities/types';
+import type { SeasonalPreferences } from '../utils/seasonalTheme';
+
+export type {
+  ActiveSeason,
+  FestivePaletteMode,
+  SeasonalMode,
+  SeasonalPreferences,
+  SnowfallIntensity,
+} from '../utils/seasonalTheme';
 
 export type WeekType = 'numerator' | 'denominator' | 'both';
 export type WeekParity = Exclude<WeekType, 'both'>;
@@ -31,6 +40,8 @@ export interface UserSettings {
   selectedTrack?: number;
   /** Selected parallel subgroup/language options keyed by dimensionKey (`pg_...` -> `opt_...` | `var_...`) */
   selectedParallelGroups?: Record<string, string>;
+  /** Local-only seasonal visual appearance preferences (v4.4.0) */
+  seasonal?: SeasonalPreferences;
 }
 
 export type ResolvedUserSettings = Required<

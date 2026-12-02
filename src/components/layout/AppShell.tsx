@@ -1,7 +1,10 @@
 import React from 'react';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
 import { Desktop, Moon, Sun, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { ResolvedUserSettings, ThemeMode } from '../../types';
+import { ChristmasGarland } from '../seasonal/ChristmasGarland';
+import { SnowfallLayer } from '../seasonal/SnowfallLayer';
 import { SidebarNav, type TabType } from './SidebarNav';
 import type { LaunchPhase } from './AppSplash';
 
@@ -19,6 +22,7 @@ export interface AppShellProps {
   bottomNav?: React.ReactNode;
   launchRevealed?: boolean;
   launchPhase?: LaunchPhase;
+  isDarkTheme?: boolean;
   children: React.ReactNode;
 }
 
@@ -50,14 +54,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   bottomNav,
   launchRevealed = true,
   launchPhase = 'done',
+  isDarkTheme = true,
   children,
 }) => {
   const reducedMotion = useAppReducedMotion();
+  const { isChristmas, snowfall } = useSeasonalTheme();
   const resolvedTitle = pageTitle ?? DEFAULT_TAB_TITLES[currentTab];
   const themeMeta = THEME_META[settings.theme];
   const ThemeIcon = themeMeta.Icon;
+  // Classic Hybrid #25 uses the bottom-up dome clip-path; Christmas uses the center-origin circular aperture on AppSplash.
   const isWaveActive =
     !reducedMotion &&
+    !isChristmas &&
     (launchPhase === 'sunrise' ||
       launchPhase === 'date' ||
       launchPhase === 'calendar' ||
@@ -89,8 +97,8 @@ export const AppShell: React.FC<AppShellProps> = ({
       <div
         data-app-reveal-layer="true"
         style={isWaveActive ? { clipPath: 'ellipse(125% 0% at 50% 100%)', willChange: 'clip-path' } : undefined}
-        className={`lg:pl-64 xl:pl-[272px] min-h-screen flex flex-col bg-canvas ${
-          isWaveActive ? 'relative z-[105]' : ''
+        className={`relative lg:pl-64 xl:pl-[272px] min-h-screen flex flex-col bg-canvas ${
+          isWaveActive ? 'z-[105]' : ''
         }`}
       >
         {banner}
@@ -99,10 +107,18 @@ export const AppShell: React.FC<AppShellProps> = ({
           id="main-content"
           aria-hidden={!launchRevealed || undefined}
           tabIndex={-1}
-          className={`relative flex-1 w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pt-6 lg:pb-10 focus:outline-none ${
+          className={`relative flex-1 w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 ${isChristmas ? 'pt-[max(2.75rem,calc(env(safe-area-inset-top)+2.25rem))]' : 'pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))]'} lg:pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10 focus:outline-none ${
             launchRevealed ? '' : 'pointer-events-none'
           }`}
         >
+          {/* Reference-accurate asymmetric right-side hanging jewel garland with purple baubles (non-fixed, scrolls cleanly with heading) */}
+          {isChristmas && (
+            <ChristmasGarland
+              variant="header"
+              className="pointer-events-none absolute top-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] right-12 xs:right-14 lg:right-56 z-10 w-[44%] min-w-[144px] max-w-[196px] h-[64px]"
+            />
+          )}
+
           <h1 className="sr-only">{resolvedTitle}</h1>
 
           {/* Quick theme toggle on mobile/tablet where sidebar is hidden */}
@@ -122,6 +138,11 @@ export const AppShell: React.FC<AppShellProps> = ({
           {children}
         </main>
       </div>
+
+      {/* Single controlled Canvas snowfall layer across the entire application */}
+      {isChristmas && snowfall !== 'off' && (
+        <SnowfallLayer intensity={snowfall} isDark={isDarkTheme} />
+      )}
 
       {/* Mobile / Tablet Bottom Dock Slot */}
       {bottomNav}

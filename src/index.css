@@ -330,3 +330,352 @@ select,
 textarea {
   touch-action: manipulation;
 }
+
+/* ==========================================================================
+   UNI SCHEDULE v4.4.0 — MAGIC CHRISTMAS NIGHT PALETTES & ANIMATIONS
+   ========================================================================== */
+
+[data-season="christmas"][data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Magic Christmas Night — Midnight Blue RGB channels */
+  --rgb-canvas: 20 29 51;             /* #141D33 */
+  --rgb-surface: 32 44 71;            /* #202C47 */
+  --rgb-surface-elevated: 39 52 79;   /* #27344F */
+  --rgb-border: 58 72 100;            /* #3A4864 */
+  --rgb-text-primary: 244 245 252;    /* #F4F5FC */
+  --rgb-text-secondary: 179 190 211;  /* #B3BED3 */
+
+  --rgb-amber: 218 184 121;           /* #DAB879 warm gold */
+  --rgb-terracotta: 201 80 95;        /* #C9505F Christmas red */
+  --rgb-sage: 147 190 163;            /* soft winter pine sage */
+  --rgb-beige: 169 204 246;           /* #A9CCF6 ice-blue accent */
+
+  --bg-canvas: #141D33;
+  --bg-surface: #202C47;
+  --bg-surface-elevated: #27344F;
+  --bg-surface-secondary: #19233B;
+  --border-subtle: #3A4864;
+  --border-strong: #4F6185;
+
+  --text-primary: #F4F5FC;
+  --text-secondary: #B3BED3;
+  --text-muted: #8796B2;
+  --text-on-accent: #141D33;
+
+  --accent-amber: #DAB879;
+  --accent-amber-fg: #FFE3AA;
+  --accent-amber-soft: rgba(218, 184, 121, 0.17);
+  --accent-terracotta: #C9505F;
+  --accent-terracotta-fg: #F59AA5;
+  --accent-terracotta-soft: rgba(201, 80, 95, 0.20);
+  --accent-sage: #7FB896;
+  --accent-sage-fg: #B3DEC4;
+  --accent-sage-soft: rgba(127, 184, 150, 0.16);
+  --accent-beige: #A9CCF6;
+  --accent-beige-fg: #D4E6FC;
+  --accent-beige-soft: rgba(169, 204, 246, 0.15);
+
+  --chart-amber: #DAB879;
+  --chart-terracotta: #D46674;
+  --chart-sage: #7FB896;
+
+  --bg-glass: rgba(32, 44, 71, 0.78);
+  --bg-glass-strong: rgba(39, 52, 79, 0.90);
+  --border-glass: rgba(218, 184, 121, 0.22);
+  --glass-highlight: inset 0 1px 0 rgba(255, 227, 170, 0.14);
+  --shadow-glass: 0 14px 36px -10px rgba(7, 11, 24, 0.65);
+  --shadow-elevated: 0 8px 24px -6px rgba(7, 11, 24, 0.48);
+  --glow-amber: 0 10px 32px -10px rgba(218, 184, 121, 0.34);
+  --backdrop-scrim: rgba(10, 15, 30, 0.74);
+
+  /* Festive seasonal tokens (Midnight Blue) */
+  --xmas-burgundy: #C9505F;
+  --xmas-burgundy-bright: #EA6B7A;
+  --xmas-pine: #366448;
+  --xmas-pine-light: #4D8563;
+  --xmas-gold: #DAB879;
+  --xmas-gold-bright: #FFE3AA;
+  --xmas-ice: #A9CCF6;
+  --xmas-snow-fill: #F5F8FF;
+  --xmas-snow-shade: rgba(139, 165, 206, 0.42);
+  --xmas-snow-stroke: rgba(255, 255, 255, 0.72);
+  --xmas-wire: #586B8C;
+}
+
+[data-season="christmas"][data-theme="light"] {
+  color-scheme: light;
+
+  /* Magic Christmas Night — Frosted Christmas Light RGB channels */
+  --rgb-canvas: 241 243 249;          /* #F1F3F9 */
+  --rgb-surface: 252 252 255;         /* #FCFCFF */
+  --rgb-surface-elevated: 245 247 252;/* #F5F7FC */
+  --rgb-border: 211 219 232;          /* #D3DBE8 */
+  --rgb-text-primary: 39 51 75;       /* #27334B */
+  --rgb-text-secondary: 95 110 135;   /* #5F6E87 */
+
+  --rgb-amber: 164 119 53;            /* #A47735 warm gold */
+  --rgb-terracotta: 184 73 88;        /* #B84958 Christmas red */
+  --rgb-sage: 71 114 83;              /* #477253 pine green */
+  --rgb-beige: 213 228 250;           /* #D5E4FA ice-blue */
+
+  --bg-canvas: #F1F3F9;
+  --bg-surface: #FCFCFF;
+  --bg-surface-elevated: #F5F7FC;
+  --bg-surface-secondary: #E9EDF5;
+  --border-subtle: #D3DBE8;
+  --border-strong: #B6C3D8;
+
+  --text-primary: #27334B;
+  --text-secondary: #5A6982;
+  --text-muted: #6C7B94;
+  --text-on-accent: #FCFCFF;
+
+  /* WCAG AA contrast-safe foregrounds on #FCFCFF */
+  --accent-amber: #A47735;
+  --accent-amber-fg: #7D561E;
+  --accent-amber-soft: rgba(164, 119, 53, 0.14);
+  --accent-terracotta: #B84958;
+  --accent-terracotta-fg: #942E3D;
+  --accent-terracotta-soft: rgba(184, 73, 88, 0.13);
+  --accent-sage: #477253;
+  --accent-sage-fg: #2F543A;
+  --accent-sage-soft: rgba(71, 114, 83, 0.14);
+  --accent-beige: #D5E4FA;
+  --accent-beige-fg: #3B557D;
+  --accent-beige-soft: rgba(213, 228, 250, 0.48);
+
+  --chart-amber: #A47735;
+  --chart-terracotta: #B84958;
+  --chart-sage: #477253;
+
+  --bg-glass: rgba(252, 252, 255, 0.84);
+  --bg-glass-strong: rgba(252, 252, 255, 0.94);
+  --border-glass: rgba(164, 119, 53, 0.18);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass: 0 12px 32px -12px rgba(39, 51, 75, 0.14);
+  --shadow-elevated: 0 5px 18px -4px rgba(39, 51, 75, 0.10);
+  --glow-amber: 0 10px 28px -10px rgba(164, 119, 53, 0.24);
+  --backdrop-scrim: rgba(39, 51, 75, 0.34);
+
+  /* Festive seasonal tokens (Frosted Light — clear blue-gray snow contour) */
+  --xmas-burgundy: #B84958;
+  --xmas-burgundy-bright: #D65768;
+  --xmas-pine: #3D6649;
+  --xmas-pine-light: #568764;
+  --xmas-gold: #A47735;
+  --xmas-gold-bright: #D49C47;
+  --xmas-ice: #8BB6EE;
+  --xmas-snow-fill: #FFFFFF;
+  --xmas-snow-shade: rgba(164, 182, 212, 0.56);
+  --xmas-snow-stroke: rgba(154, 174, 206, 0.72);
+  --xmas-wire: #64748F;
+}
+
+/* Starry Midnight Blue & Frosted Winter atmospheric backdrop + smooth dynamic transitions */
+html[data-season="christmas"]:not([data-season-motion="static"]) body {
+  transition: background-color 600ms ease, color 400ms ease;
+}
+
+[data-season="christmas"][data-theme="dark"] body {
+  background-image:
+    radial-gradient(85% 42% at 50% 0%, rgba(218, 184, 121, 0.10) 0%, transparent 60%),
+    radial-gradient(65% 45% at 88% 15%, rgba(169, 204, 246, 0.09) 0%, transparent 68%),
+    radial-gradient(70% 50% at 12% 85%, rgba(45, 65, 110, 0.25) 0%, transparent 72%);
+  background-attachment: fixed;
+}
+
+[data-season="christmas"][data-theme="light"] body {
+  background-image:
+    radial-gradient(90% 42% at 50% 0%, rgba(213, 228, 250, 0.45) 0%, transparent 62%),
+    radial-gradient(60% 38% at 15% 22%, rgba(233, 213, 169, 0.22) 0%, transparent 65%);
+  background-attachment: fixed;
+}
+
+/* Slow opacity-only jewel illumination; the glass silhouette stays visible. */
+@keyframes xmas-bulb-phase-1 {
+  0%, 100% { opacity: .58; }
+  22%, 38% { opacity: 1; }
+  72% { opacity: .58; }
+}
+@keyframes xmas-bulb-phase-2 {
+  0%, 100% { opacity: 1; }
+  32%, 44% { opacity: .56; }
+  76% { opacity: 1; }
+}
+@keyframes xmas-bulb-phase-3 {
+  0%, 100% { opacity: .62; }
+  16% { opacity: .55; }
+  54%, 70% { opacity: 1; }
+}
+@keyframes xmas-bulb-phase-4 {
+  0%, 100% { opacity: .92; }
+  38% { opacity: .56; }
+  68% { opacity: 1; }
+}
+@keyframes xmas-halo-breathe {
+  0%, 100% { opacity: .3; }
+  22%, 38% { opacity: 1; }
+  72% { opacity: .24; }
+}
+@keyframes xmas-wire-travel { to { stroke-dashoffset: -249; } }
+@keyframes xmas-star-twinkle {
+  0%, 100% { opacity: .55; }
+  50% { opacity: .95; }
+}
+.xmas-bulb-1 { animation: xmas-bulb-phase-1 3.6s ease-in-out infinite; }
+.xmas-bulb-2 { animation: xmas-bulb-phase-2 4.1s ease-in-out infinite; }
+.xmas-bulb-3 { animation: xmas-bulb-phase-3 3.8s ease-in-out infinite; }
+.xmas-bulb-4 { animation: xmas-bulb-phase-4 4.5s ease-in-out infinite; }
+.xmas-halo { animation: xmas-halo-breathe 3.8s ease-in-out infinite; }
+.xmas-wire-glint { animation: xmas-wire-travel 8.5s linear infinite; }
+.xmas-star-twinkle { animation: xmas-star-twinkle 4.6s ease-in-out infinite; }
+
+
+/* Pause all garland & sparkle animations cleanly when static, hidden, or reduced motion */
+html[data-season-motion="static"] .xmas-bulb-1,
+html[data-season-motion="static"] .xmas-bulb-2,
+html[data-season-motion="static"] .xmas-bulb-3,
+html[data-season-motion="static"] .xmas-bulb-4,
+html[data-season-motion="static"] .xmas-halo,
+html[data-season-motion="static"] .xmas-wire-glint,
+html[data-season-motion="static"] .xmas-star-twinkle,
+html[data-doc-hidden="true"] .xmas-bulb-1,
+html[data-doc-hidden="true"] .xmas-bulb-2,
+html[data-doc-hidden="true"] .xmas-bulb-3,
+html[data-doc-hidden="true"] .xmas-bulb-4,
+html[data-doc-hidden="true"] .xmas-halo,
+html[data-doc-hidden="true"] .xmas-wire-glint,
+html[data-doc-hidden="true"] .xmas-star-twinkle {
+  animation: none !important;
+  opacity: 0.92;
+  transform: none;
+}
+
+html[data-season-motion="static"] .xmas-halo,
+html[data-doc-hidden="true"] .xmas-halo {
+  opacity: 0.42;
+}
+
+/* Stage A: reference serif hierarchy, scoped to the festive Day heading. */
+html[data-season="christmas"] [data-seasonal-day-title="true"] {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+
+/* Shared winter finish: surfaces retain their original geometry and controls. */
+html[data-season="christmas"] #main-content .rounded-2xl.border {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--xmas-snow-fill) 13%, transparent);
+}
+html[data-season="christmas"] [data-seasonal-switch] > span {
+  background-image: linear-gradient(135deg, #fff5d9 0%, #e9c482 48%, #ad6575 50%, #efcbd0 65%, #fff5d9 67%);
+  box-shadow: inset 0 1px 1px #fff9, 0 1px 3px #17203733;
+}
+html[data-season="christmas"] input[type="range"] { accent-color: var(--xmas-gold); }
+html[data-season="christmas"] [role="dialog"] > div[aria-hidden="true"] > span {
+  background: linear-gradient(90deg, var(--xmas-gold), var(--xmas-snow-fill), var(--xmas-gold));
+}
+html[data-season="christmas"] input[data-seasonal-candy-slider] {
+  appearance: none;
+  height: 28px;
+  background: transparent;
+}
+html[data-season="christmas"] input[data-seasonal-candy-slider]:focus-visible { outline: 1px solid var(--xmas-gold); outline-offset: 0; }
+html[data-season="christmas"] input[data-seasonal-candy-slider]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 6px; background: var(--xmas-gold); opacity: .96;
+}
+html[data-season="christmas"] input[data-seasonal-candy-slider]::-moz-range-track {
+  height: 6px; border-radius: 6px; background: var(--xmas-gold);
+}
+html[data-season="christmas"] input[data-seasonal-candy-slider]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -7.5px;
+  width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  border: 1.5px solid #925426;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 33% 22%, #fff 0 5%, transparent 20%), repeating-linear-gradient(132deg, #fdf2cd 0 4px, #cc8748 5px, #9e522b 8px, #f5d79b 9px);
+  box-shadow: inset 0 -2px 2px #77422166, 0 1px 3px #36201866;
+}
+html[data-season="christmas"] input[data-seasonal-candy-slider]::-moz-range-thumb {
+  width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  border: 1.5px solid #925426;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 33% 22%, #fff 0 5%, transparent 20%), repeating-linear-gradient(132deg, #fdf2cd 0 4px, #cc8748 5px, #9e522b 8px, #f5d79b 9px);
+  box-shadow: inset 0 -2px 2px #77422166, 0 1px 3px #36201866;
+}
+
+@keyframes cozy-rock {
+  0%, 100% { transform: translateX(-2px) rotate(-2.5deg); }
+  50% { transform: translateX(2px) rotate(2.5deg); }
+}
+@keyframes cozy-fire {
+  0%, 100% { transform: skewX(-2deg) scale(.99,.94); }
+  24% { transform: skewX(4deg) scale(.92,1.08); }
+  56% { transform: skewX(-4deg) scale(1.04,.89); }
+  78% { transform: skewX(1deg) scale(.96,1.04); }
+}
+@keyframes cozy-window-drift {
+  from { transform: translate(-3px,-27px); opacity: 0; }
+  12%, 84% { opacity: .9; }
+  to { transform: translate(9px,47px); opacity: 0; }
+}
+@keyframes cozy-light-breathe { 0%, 100% { opacity: .18; } 49% { opacity: .92; } 72% { opacity: .51; } }
+@keyframes cozy-steam-rise {
+  0% { opacity: 0; transform: translate(0,4px) scale(.94); }
+  35% { opacity: .76; }
+  75% { opacity: .33; }
+  100% { opacity: 0; transform: translate(5px,-17px) scale(1.1); }
+}
+body:not(:has([data-testid="app-splash-christmas-magic"])) [data-testid="seasonal-snowfall-canvas"] {
+  clip-path: var(--cozy-snow-mask, none);
+}
+.cozy-rocker { transform-origin: 150px 409px; }
+.cozy-flame, .cozy-flame-heart { transform-origin: 441px 286px; }
+.cozy-steam { opacity: .5; transform-box: fill-box; transform-origin: center bottom; }
+.cozy-reflection, .cozy-tree-lights { opacity: .55; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-rocker { animation: cozy-rock 4.8s ease-in-out infinite; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-flame { animation: cozy-fire 1.6s ease-in-out infinite; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-flame-heart { animation: cozy-fire 1.2s ease-in-out infinite reverse; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-window-snow { animation: cozy-window-drift 4.8s linear infinite; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-tree-lights { animation: cozy-light-breathe 3.2s ease-in-out infinite; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-reflection { animation: cozy-light-breathe 1.6s ease-in-out infinite; }
+.cozy-winter-scene[data-scene-visible="true"] .cozy-steam { animation: cozy-steam-rise 3.2s ease-out infinite; }
+.cozy-winter-scene[data-scene-motion="static"] *,
+html[data-doc-hidden="true"] .cozy-winter-scene * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .cozy-winter-scene * { animation: none !important; } }
+@media (max-width: 1023px) {
+  html[data-season="christmas"] #main-content:has([data-seasonal-day-title="true"]) {
+    padding-top: max(1rem, calc(env(safe-area-inset-top) + 0.5rem));
+  }
+  html[data-season="christmas"] #main-content:has([data-seasonal-week-title="true"]),
+  html[data-season="christmas"] #main-content:has([data-seasonal-deadlines-title="true"]) {
+    padding-top: max(4.25rem, calc(env(safe-area-inset-top) + 3.75rem));
+  }
+  html[data-season="christmas"] #main-content:has([data-seasonal-directory-title="true"]) {
+    padding-top: max(4rem, calc(env(safe-area-inset-top) + 3.5rem));
+  }
+}
+
+.festive-progress-candy {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #925426;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at 30% 20%, #fff 0 5%, transparent 25%), repeating-linear-gradient(132deg, #fff2cf 0 3px, #c78041 4px, #9e522b 6px, #f5d79b 7px);
+  box-shadow: inset 0 -1px 1px #77422166, 0 1px 2px #36201844;
+  transition: left 400ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-progress-candy { transition: none; }
+}
+
+html[data-season="christmas"] [data-testid="christmas-garland-calendar"],
+html[data-season="christmas"] [data-testid="golden-header-star-cluster"] {
+  margin-top: 0;
+}

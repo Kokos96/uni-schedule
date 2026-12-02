@@ -72,6 +72,7 @@ export const AppearanceSettingsSection: React.FC<AppearanceSettingsSectionProps>
         <input
           id={goalSliderId}
           type="range"
+          data-seasonal-candy-slider=""
           min={50}
           max={100}
           step={1}

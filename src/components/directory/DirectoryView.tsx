@@ -101,7 +101,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
               </MetaChip>
             )}
           </div>
-          <h2 className="mt-1.5 font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
+          <h2 data-seasonal-directory-title="true" className="mt-1.5 font-serif text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
             Довідник
           </h2>
           <EditorialUnderline width={80} className="mt-1.5" />

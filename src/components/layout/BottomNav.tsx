@@ -9,8 +9,10 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { useScrollDockProgress } from '../../hooks/useScrollCompact';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
+import { SnowCap } from '../seasonal/SnowCap';
 
 export type TabType = 'schedule' | 'deadlines' | 'stats' | 'directory' | 'settings';
 
@@ -58,6 +60,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   hiddenByKeyboard = false,
 }) => {
   const reducedMotion = useAppReducedMotion();
+  const { isChristmas } = useSeasonalTheme();
   const isShown = visible && !hiddenByKeyboard;
 
   const { progress: compactProgress, dockState } = useScrollDockProgress({
@@ -134,10 +137,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           paddingRight: trackPaddingX,
         }}
         className={cn(
-          'relative flex items-center rounded-full border border-line/85 bg-surface-elevated shadow-[0_12px_30px_-4px_rgba(0,0,0,0.28)]',
+          'relative flex items-center rounded-full border bg-surface-elevated shadow-[0_12px_30px_-4px_rgba(0,0,0,0.28)]',
+          isChristmas
+            ? 'border-amber/45 shadow-[0_12px_34px_-4px_rgba(7,11,24,0.52),0_0_0_1px_rgba(218,184,121,0.16)]'
+            : 'border-line/85',
           isShown ? 'pointer-events-auto' : 'pointer-events-none'
         )}
       >
+        {isChristmas && <SnowCap variant="dock" />}
         {/* Normalized 5-column equal track keeps active indicator mathematically locked during width morphs */}
         <div className="relative grid h-full w-full grid-cols-5 items-center">
           <motion.span

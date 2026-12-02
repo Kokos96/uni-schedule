@@ -28,9 +28,11 @@ import { useKeyboardViewport } from './hooks/useKeyboardViewport';
 import { useNotes } from './hooks/useNotes';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useScheduleSource } from './hooks/useScheduleSource';
+import { SeasonalThemeProvider } from './hooks/useSeasonalTheme';
 import { useSettings } from './hooks/useSettings';
 import { useTheme } from './hooks/useTheme';
 import { useTodayDate } from './hooks/useTodayDate';
+import { resolveActiveSeason } from './utils/seasonalTheme';
 import type { AttendanceStatus, Lesson, ThemeMode } from './types';
 import type { UniScheduleBackupData } from './types/backup';
 import {
@@ -138,7 +140,11 @@ const AppContent: React.FC = () => {
     confirmProfileOverwrite,
     isHydratingRemoteProfile,
   } = useSettings();
-  useTheme(settings.theme);
+  const activeSeason = useMemo(
+    () => resolveActiveSeason(settings.seasonal.mode, todayDate),
+    [settings.seasonal.mode, todayDate]
+  );
+  const { isDark: isDarkTheme } = useTheme(settings.theme, activeSeason === 'christmas');
 
   const scheduleSource = useScheduleSource(settings);
 
@@ -724,11 +730,12 @@ const AppContent: React.FC = () => {
   );
 
   return (
-    <>
+    <SeasonalThemeProvider preferences={settings.seasonal} todayDate={todayDate} isDark={isDarkTheme}>
       <AppSplash phase={launchPhase} onPhaseChange={setLaunchPhase} activeDate={selectedDate} />
       <AppShell
         launchRevealed={launchPhase === 'reveal' || launchPhase === 'settle' || launchPhase === 'done'}
         launchPhase={launchPhase}
+        isDarkTheme={isDarkTheme}
         currentTab={activeTab}
         onTabChange={handleTabChange}
         settings={settings}
@@ -757,7 +764,7 @@ const AppContent: React.FC = () => {
             currentTab={activeTab}
             onTabChange={handleTabChange}
             deadlinesBadgeCount={deadlinesBadgeCount}
-            visible={launchPhase === 'settle' || launchPhase === 'done'}
+            visible={(activeSeason === 'christmas' && launchPhase === 'reveal') || launchPhase === 'settle' || launchPhase === 'done'}
             hiddenByKeyboard={isKeyboardOpen}
           />
         }
@@ -962,7 +969,7 @@ const AppContent: React.FC = () => {
           />
         </Suspense>
       )}
-    </>
+    </SeasonalThemeProvider>
   );
 };
 

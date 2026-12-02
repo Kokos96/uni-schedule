@@ -19,9 +19,14 @@ function swPrecacheManifestPlugin(): Plugin {
 
       const assetUrls = fs
         .readdirSync(assetsDir)
-        .filter((file) => /\.(js|css|woff2?)$/i.test(file))
+        .filter((file) => /\.(js|css|woff2?)$/i.test(file) || /^cozy-(room|santa)-.*\.webp$/i.test(file))
         .sort()
         .map((file) => `/assets/${file}`)
+
+      // Keep unused seasonal icon experiments out of the published build.
+      for (const icon of ['christmas-icon-192.png', 'christmas-icon-512.png', 'christmas-icon-maskable-512.png', 'christmas-apple-touch-icon.png']) {
+        fs.rmSync(path.join(distDir, 'icons', icon), { force: true })
+      }
 
       const swSource = fs.readFileSync(swPath, 'utf8')
       const marker = '/* __PRECACHE_MANIFEST__ */ []'
