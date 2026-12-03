@@ -146,10 +146,11 @@ export const AcademicCalendarDirectory: React.FC<Props> = ({ calendar, profile, 
   const { isChristmas, garlandsAnimated } = useSeasonalTheme();
 
   return <div className="space-y-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]" data-testid="academic-calendar-directory">
+    <div className="relative">
+    <SnowCap variant="mounds" />
     <section className={`relative overflow-hidden rounded-2xl border border-amber/30 bg-surface px-4 pb-4 sm:px-5 ${isChristmas ? 'pt-7' : 'pt-4'}`}>
       {isChristmas && (
         <>
-          <SnowCap variant="mounds" />
           <ChristmasGarland
             variant="card"
             animated={garlandsAnimated}
@@ -170,6 +171,7 @@ export const AcademicCalendarDirectory: React.FC<Props> = ({ calendar, profile, 
         {milestone.date < todayIso ? 'Минула подія без відмітки' : 'Наступна підтверджена подія'} · <span className="font-semibold text-ink">{formatShortDateUa(milestone.date)} · {milestone.subject}</span>
       </p>}
     </section>
+    </div>
 
     {calendar.isOfflineCached && <p className="rounded-xl border border-amber/30 bg-amber-soft p-3 text-xs text-ink-secondary">Показано збережені академічні дані. Оновіть після відновлення мережі.</p>}
     {calendar.isLoading && !events.length && <p className="rounded-xl border border-line bg-surface p-4 text-sm text-ink-secondary">Завантажуємо академічний календар…</p>}

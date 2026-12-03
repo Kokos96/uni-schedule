@@ -16,6 +16,7 @@ import type { ResolvedUserSettings, ThemeMode } from '../../types';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { MOTION_SPRINGS, resolveTransition, useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
+import { SnowCap } from '../seasonal/SnowCap';
 import { ChristmasGarland } from '../seasonal/ChristmasGarland';
 import { ChristmasBrandLogo, ChristmasTreeAccent } from '../seasonal/ChristmasOrnaments';
 import { StatusDot } from '../ui/Badge';
@@ -128,7 +129,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <ChristmasGarland
             variant="card"
             animated={garlandsAnimated}
-            className="absolute inset-x-0 top-0 h-[22px]"
+            className="sidebar-seasonal-garland relative -mt-3 mb-2 h-7"
           />
         )}
         <div className={cn('flex items-center gap-2.5', isChristmas && 'pt-2')}>
@@ -232,12 +233,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           type="button"
           onClick={() => onTabChange('schedule')}
           className={cn(
-            'w-full rounded-xl p-3 text-left transition-all duration-150 active:scale-[0.985]',
+            'relative w-full rounded-xl p-3 text-left transition-all duration-150 active:scale-[0.985]',
             hasLiveLesson
               ? 'glass-amber-lit hover:border-amber/60'
               : 'border border-line bg-surface/75 hover:border-line-strong hover:bg-surface-elevated/60'
           )}
         >
+          <SnowCap variant="island-sm" />
           <div className="flex items-center gap-2">
             <StatusDot
               tone={hasLiveLesson ? 'amber' : 'neutral'}

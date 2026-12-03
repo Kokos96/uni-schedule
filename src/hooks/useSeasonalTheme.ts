@@ -103,8 +103,9 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
       root.setAttribute('data-season-palette', preferences.palette);
       root.setAttribute(
         'data-season-motion',
-        baseState.garlandsAnimated && !isDocHidden ? 'animated' : 'static'
+        baseState.animationsEnabled && !isDocHidden ? 'animated' : 'static'
       );
+      root.setAttribute('data-garland-motion', baseState.garlandsAnimated && !isDocHidden ? 'animated' : 'static');
       applyDynamicAmbienceTokens(root, ambienceTokens, isDark);
       root.style.backgroundColor = ambienceTokens.canvas;
       document
@@ -116,6 +117,7 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
       root.removeAttribute('data-season');
       root.removeAttribute('data-season-palette');
       root.removeAttribute('data-season-motion');
+      root.removeAttribute('data-garland-motion');
       clearDynamicAmbienceTokens(root);
       const classicBg = isDark ? '#242522' : '#F2F0EB';
       root.style.backgroundColor = classicBg;
@@ -129,6 +131,7 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
     baseState.activeSeason,
     baseState.isChristmas,
     baseState.garlandsAnimated,
+    baseState.animationsEnabled,
     preferences.palette,
     ambienceTokens,
     isDark,

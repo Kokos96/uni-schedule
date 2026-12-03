@@ -27,7 +27,7 @@ function formatCurrentTime(now: Date): string {
   return `${hh}:${mm}`;
 }
 
-function computePairSnapshot(
+export function computePairSnapshot(
   sortedLessons: readonly Lesson[],
   now: Date,
   isToday: boolean
@@ -155,10 +155,51 @@ export interface UseCurrentPairOptions {
   liveCountdown?: boolean;
 }
 
+/** Only the hero needs a second-by-second clock; sidebar/list observers remain slow. */
+export function getCurrentPairClockInterval(status: PairStatus, liveCountdown: boolean): number {
+  return liveCountdown &&
+    (status === 'before_first' || status === 'in_lesson' || status === 'break')
+    ? 1000
+    : 30000;
+}
+
 /**
- * Track live lesson/break status using local system clock.
- * When `liveCountdown` is true (default), ticks every 1s during active lesson/break
- * for smooth countdowns, or every 30s otherwise. When false, ticks every 30s + visibility/focus.
+ * Each tick reads the wall clock, so delayed callbacks cannot accumulate drift.
+ * A single aligned timeout is suspended while hidden and resynchronized on wake.
+ */
+export function subscribeCurrentPairClock(
+  onTick: (now: Date) => void,
+  intervalMs: number
+): () => void {
+  let timer: number | undefined;
+  let disposed = false;
+  const clearTimer = () => {
+    if (timer !== undefined) window.clearTimeout(timer);
+    timer = undefined;
+  };
+  const syncClock = () => {
+    clearTimer();
+    if (disposed || document.visibilityState === 'hidden') return;
+    onTick(new Date());
+    timer = window.setTimeout(syncClock, intervalMs - (Date.now() % intervalMs));
+  };
+
+  document.addEventListener('visibilitychange', syncClock);
+  window.addEventListener('focus', syncClock);
+  syncClock();
+
+  return () => {
+    disposed = true;
+    clearTimer();
+    document.removeEventListener('visibilitychange', syncClock);
+    window.removeEventListener('focus', syncClock);
+  };
+}
+
+/**
+ * Track today's lesson/break state using the local system clock.
+ * The live hero refreshes every second whenever it displays a countdown,
+ * including before the first lesson. Other observers use a 30-second cadence.
  */
 export const useCurrentPair = (
   lessons: readonly Lesson[],
@@ -181,43 +222,12 @@ export const useCurrentPair = (
     () => computePairSnapshot(sortedLessons, now, isToday),
     [sortedLessons, now, isToday]
   );
-
-  const isLiveCountdown =
-    liveCountdown &&
-    isToday &&
-    (snapshot.status === 'in_lesson' || snapshot.status === 'break');
+  const intervalMs = getCurrentPairClockInterval(snapshot.status, liveCountdown);
 
   useEffect(() => {
     if (!isToday) return;
-
-    setNow(new Date());
-    const intervalMs = isLiveCountdown ? 1000 : 30000;
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, intervalMs);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isToday, isLiveCountdown]);
-
-  useEffect(() => {
-    if (!isToday || typeof document === 'undefined') return;
-
-    const syncClock = () => {
-      if (document.visibilityState === 'visible') {
-        setNow(new Date());
-      }
-    };
-
-    document.addEventListener('visibilitychange', syncClock);
-    window.addEventListener('focus', syncClock);
-
-    return () => {
-      document.removeEventListener('visibilitychange', syncClock);
-      window.removeEventListener('focus', syncClock);
-    };
-  }, [isToday]);
+    return subscribeCurrentPairClock(setNow, intervalMs);
+  }, [isToday, intervalMs]);
 
   return snapshot;
 };

@@ -44,7 +44,7 @@ export const GoldenStarburst = GoldenRadialStarburst;
  * positioned above the upper-right snow island of the Calendar card.
  */
 export const GoldenHeaderStarCluster: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { isChristmas, garlandsAnimated } = useSeasonalTheme();
+  const { isChristmas, animationsEnabled } = useSeasonalTheme();
   const starId = useId();
   if (!isChristmas) return null;
   return (
@@ -59,7 +59,7 @@ export const GoldenHeaderStarCluster: React.FC<{ className?: string }> = ({ clas
     >
       <defs><linearGradient id={starId} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff3c5"/><stop offset=".38" stopColor="#f4d38b"/><stop offset=".7" stopColor="#b68b49"/><stop offset="1" stopColor="#f4ddaa"/></linearGradient></defs>
       {/* Large elongated 4-point star (~26px) */}
-      <g className={garlandsAnimated ? 'xmas-star-twinkle' : ''}>
+      <g className={animationsEnabled ? 'xmas-star-twinkle' : ''}>
         <circle cx="46" cy="16" r="6.5" fill="#F0C86E" opacity=".13" />
         <path
           d="M46 0 L47.6 13.8 L57 16 L47.6 18.1 L46 31 L44.4 18.1 L35 16 L44.4 13.8 Z"

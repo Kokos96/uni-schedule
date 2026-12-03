@@ -21,7 +21,7 @@ export interface ScrollDockOptions {
 export interface ScrollDockMotion {
   /** Smoothly damped 0 (expanded) .. 1 (compact) progress MotionValue (zero per-frame React re-renders). */
   progress: MotionValue<number>;
-  /** Low-frequency semantic state for accessibility/diagnostics (updates only when crossing 0.5). */
+  /** Low-frequency semantic state for accessibility/diagnostics (uses separate compact/expanded thresholds). */
   dockState: 'expanded' | 'compact';
 }
 
@@ -31,10 +31,37 @@ const DOCK_PROGRESS_SPRING = {
   mass: 0.72,
 };
 
+export interface DockScrollIntent {
+  direction: -1 | 0 | 1;
+  pendingDistance: number;
+}
+
+/** Requires deliberate travel before accepting a new scroll direction. */
+export function advanceDockScrollIntent(
+  intent: DockScrollIntent,
+  delta: number,
+  threshold = 12
+): { intent: DockScrollIntent; delta: number } {
+  if (!Number.isFinite(delta) || Math.abs(delta) < 0.5) {
+    return { intent, delta: 0 };
+  }
+  const direction = Math.sign(delta) as -1 | 1;
+  if (intent.direction === direction) {
+    return { intent: { direction, pendingDistance: 0 }, delta };
+  }
+  const pendingDistance = intent.pendingDistance + delta;
+  if (Math.abs(pendingDistance) < threshold) {
+    return { intent: { direction: intent.direction, pendingDistance }, delta: 0 };
+  }
+  return {
+    intent: { direction, pendingDistance: 0 },
+    delta: pendingDistance,
+  };
+}
+
 /**
- * Scroll-driven adaptive dock progress inspired by native mobile feeds (e.g. Instagram).
- * Responds continuously to accumulated scroll displacement and direction reversals,
- * settles cleanly when scrolling stops, and never triggers React re-renders per frame.
+ * Scroll-driven dock geometry with direction hysteresis.
+ * Scroll is sampled at most once per frame and never sets React state per frame.
  */
 export function useScrollDockProgress({
   topThreshold = 18,
@@ -50,6 +77,7 @@ export function useScrollDockProgress({
   const [dockState, setDockState] = useState<'expanded' | 'compact'>('expanded');
 
   const lastYRef = useRef(0);
+  const intentRef = useRef<DockScrollIntent>({ direction: 0, pendingDistance: 0 });
   const lastScrollHeightRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
@@ -63,8 +91,11 @@ export function useScrollDockProgress({
     if (reducedMotion) {
       smoothProgress.jump(clamped);
     }
-    const nextState: 'expanded' | 'compact' = clamped >= 0.5 ? 'compact' : 'expanded';
-    setDockState((prev) => (prev === nextState ? prev : nextState));
+    setDockState((previous) => {
+      if (clamped >= 0.65) return 'compact';
+      if (clamped <= 0.35) return 'expanded';
+      return previous;
+    });
   };
 
   useEffect(() => {
@@ -74,10 +105,24 @@ export function useScrollDockProgress({
     }
     setProgress(0);
     lastYRef.current = typeof window !== 'undefined' ? Math.max(0, window.scrollY) : 0;
+    lastScrollHeightRef.current = typeof document !== 'undefined' ? document.documentElement.scrollHeight : 0;
+    intentRef.current = { direction: 0, pendingDistance: 0 };
     // Ignore programmatic scrollTo(0) immediately after tab transitions.
     suppressUntilRef.current = typeof performance !== 'undefined' ? performance.now() + 200 : 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    lastYRef.current = Math.max(0, window.scrollY);
+    lastScrollHeightRef.current = document.documentElement.scrollHeight;
+    intentRef.current = { direction: 0, pendingDistance: 0 };
+    suppressUntilRef.current = performance.now() + 200;
+  }, [paused]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -91,7 +136,7 @@ export function useScrollDockProgress({
         if (pausedRef.current) return;
         const current = rawProgress.get();
         if (current > 0.04 && current < 0.96) {
-          setProgress(current >= 0.42 ? 1 : 0);
+          setProgress(current >= 0.5 ? 1 : 0);
         }
       }, 140);
     };
@@ -118,6 +163,11 @@ export function useScrollDockProgress({
       ) {
         lastScrollHeightRef.current = scrollHeight;
         lastYRef.current = y;
+        intentRef.current = { direction: 0, pendingDistance: 0 };
+        if (settleTimerRef.current !== null) {
+          window.clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
         return;
       }
       lastScrollHeightRef.current = scrollHeight;
@@ -130,26 +180,34 @@ export function useScrollDockProgress({
       if (rawY <= topThreshold) {
         if (rawProgress.get() !== 0) setProgress(0);
         lastYRef.current = y;
+        intentRef.current = { direction: 0, pendingDistance: 0 };
         return;
       }
 
       // Ignore iOS bottom rubber-band bounce
-      if (maxScroll > 0 && rawY > maxScroll) {
+      if (maxScroll === 0 || rawY > maxScroll) {
+        lastYRef.current = y;
+        intentRef.current = { direction: 0, pendingDistance: 0 };
+        if (settleTimerRef.current !== null) {
+          window.clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
         return;
       }
 
       const delta = y - lastYRef.current;
       lastYRef.current = y;
 
-      // Ignore micro-jitter (<1.5px)
-      if (Math.abs(delta) < 1.5) return;
+      const movement = advanceDockScrollIntent(intentRef.current, delta);
+      intentRef.current = movement.intent;
+      if (movement.delta === 0) return;
 
       const current = rawProgress.get();
-      if (delta > 0 && y >= startThreshold) {
-        setProgress(current + delta / downDistance);
+      if (movement.delta > 0 && y >= startThreshold) {
+        setProgress(current + movement.delta / downDistance);
         scheduleSettle();
-      } else if (delta < 0) {
-        setProgress(current + delta / upDistance);
+      } else if (movement.delta < 0) {
+        setProgress(current + movement.delta / upDistance);
         scheduleSettle();
       }
     };
@@ -165,6 +223,8 @@ export function useScrollDockProgress({
       window.removeEventListener('scroll', onScroll);
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+      rafRef.current = null;
+      settleTimerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topThreshold, startThreshold, downDistance, upDistance, reducedMotion]);

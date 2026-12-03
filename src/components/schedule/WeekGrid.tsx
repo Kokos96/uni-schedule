@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SnowCap } from '../seasonal/SnowCap';
 import {
   Check,
   Clock,
@@ -283,6 +284,8 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
 
   return (
     <>
+      <div className="relative">
+      <SnowCap variant="lesson-pair" />
       <div className="rounded-2xl border border-line bg-surface shadow-elevated overflow-hidden">
         <div className="overflow-x-auto">
           <div
@@ -549,6 +552,7 @@ export const WeekGrid: React.FC<WeekGridProps> = ({
             })}
           </div>
         </div>
+      </div>
       </div>
 
       {renderAcademicSections()}

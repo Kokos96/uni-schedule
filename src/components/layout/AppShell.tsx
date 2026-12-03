@@ -115,7 +115,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           {isChristmas && (
             <ChristmasGarland
               variant="header"
-              className="pointer-events-none absolute top-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] right-12 xs:right-14 lg:right-56 z-10 w-[44%] min-w-[144px] max-w-[196px] h-[64px]"
+              className="pointer-events-none absolute top-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] right-12 xs:right-14 z-10 w-[44%] min-w-[144px] max-w-[196px] h-[64px] lg:relative lg:top-auto lg:right-auto lg:ml-auto lg:mb-2 lg:h-10 lg:w-36 lg:min-w-0"
             />
           )}
 

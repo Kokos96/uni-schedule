@@ -115,7 +115,14 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
     let lastPhase: LaunchPhase = 'sunrise';
     const startTs = performance.now();
     overlayRef.current?.setAttribute('data-launch-start-ms', startTs.toFixed(3));
-    const viewportRadius = Math.hypot(window.innerWidth / 2, window.innerHeight / 2) + 42;
+    let viewportRadius = 0;
+    const measureViewport = () => {
+      const bounds = overlayRef.current?.getBoundingClientRect();
+      viewportRadius = Math.hypot((bounds?.width ?? window.innerWidth) / 2, (bounds?.height ?? window.innerHeight) / 2) + 42;
+    };
+    measureViewport();
+    window.addEventListener('resize', measureViewport, { passive: true });
+    window.visualViewport?.addEventListener('resize', measureViewport, { passive: true });
 
     const emitPhase = (next: LaunchPhase) => {
       if (cancelled || next === lastPhase) return;
@@ -228,6 +235,8 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
     rafId = window.requestAnimationFrame(tick);
     return () => {
       cancelled = true;
+      window.removeEventListener('resize', measureViewport);
+      window.visualViewport?.removeEventListener('resize', measureViewport);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
     // Single mount-only timeline — never restarts on phase or preference updates
@@ -251,7 +260,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         willChange: 'mask-image, opacity',
         isolation: 'isolate',
       }}
-      className={`fixed inset-0 z-[120] overflow-hidden select-none ${
+      className={`christmas-splash-viewport fixed inset-0 z-[120] overflow-hidden select-none ${
         isBlocking ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
@@ -264,8 +273,9 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         }}
       />
 
+      <div className="christmas-splash-scene">
       {/* UPPER WINTER FRAME: Detailed Snowy Pine Branches + Wide Curved Jewel Garland */}
-      <div className="pointer-events-none absolute inset-x-0 top-[max(3.8%,env(safe-area-inset-top))] z-10">
+      <div className="christmas-splash-top pointer-events-none absolute z-10">
         <ChristmasPineBranch
           side="left"
           className="absolute -left-2 top-0 w-[38%] max-w-[155px] h-auto opacity-95"
@@ -298,11 +308,11 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
       {/* CENTRAL BRANDING STAGE (fades right before the center-origin circular aperture opens) */}
       <div
         ref={centerStageRef}
-        className="absolute inset-x-0 top-[calc(41%-min(27.7vw,108px))] z-20 flex flex-col items-center px-5"
+        className="christmas-splash-center absolute inset-x-0 z-20 flex flex-col items-center px-5"
         style={{ willChange: 'opacity, transform' }}
       >
         {/* Golden Circular Ring (~200px) with clock ticks & animated progress arc */}
-        <div className="relative flex aspect-square w-[55.4vw] max-w-[216px] items-center justify-center">
+        <div className="christmas-splash-ring relative flex aspect-square items-center justify-center">
           <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full -rotate-90" fill="none">
             {/* Subtle base track */}
             <circle
@@ -348,7 +358,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
               willChange: 'transform, opacity',
             }}
           >
-            <ChristmasBrandLogo className="!h-[24.5vw] !w-[24.5vw] max-h-[104px] max-w-[104px]" size={96} />
+            <ChristmasBrandLogo className="christmas-splash-logo" size={96} />
           </div>
         </div>
 
@@ -358,7 +368,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
           style={{ opacity: reducedMotion ? 1 : 0, transform: reducedMotion ? undefined : 'translateY(10px)', willChange: 'opacity, transform' }}
           className="mt-4 text-center"
         >
-          <div className="font-serif text-[32px] font-bold tracking-tight leading-none text-ink">
+          <div className="christmas-splash-wordmark font-serif text-[32px] font-bold tracking-tight leading-none text-ink">
             Uni Schedule
           </div>
         </div>
@@ -375,7 +385,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         </div>
 
         {/* 5 Real Calendar Date Tiles */}
-        <div className="mt-6 flex w-full max-w-[280px] items-center justify-center gap-2.5">
+        <div className="christmas-splash-dates mt-6 flex w-full max-w-[280px] items-center justify-center gap-2.5">
           {launchCalendar.items.map((item, idx) => (
             <div
               key={item.iso}
@@ -406,7 +416,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
       </div>
 
       {/* LOWER WINTER LANDSCAPE: 4 Snow-Covered Trees + Lower Garland + Two Sculpted Snow Banks + Footer */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[3.3%] z-10">
+      <div className="christmas-splash-landscape pointer-events-none absolute z-10">
         {/* Lower curved jewel garland connecting tree groups */}
         <ChristmasGarland
           variant="startup-bottom"
@@ -417,19 +427,19 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         {/* Four Snow-Covered Christmas Trees (outer large, inner smaller) */}
         <div className="relative z-10 flex items-end justify-between px-2 pb-4">
           <div className="flex items-end -space-x-2">
-            <ChristmasTreeAccent size={86} />
-            <ChristmasTreeAccent size={48} className="mb-0.5" />
+            <ChristmasTreeAccent size={86} className="christmas-splash-tree" />
+            <ChristmasTreeAccent size={48} className="christmas-splash-tree-small mb-0.5" />
           </div>
           <div className="flex items-end -space-x-2">
-            <ChristmasTreeAccent size={48} className="mb-0.5" />
-            <ChristmasTreeAccent size={86} />
+            <ChristmasTreeAccent size={48} className="christmas-splash-tree-small mb-0.5" />
+            <ChristmasTreeAccent size={86} className="christmas-splash-tree" />
           </div>
         </div>
 
         {/* Two Separate Sculpted Snow Banks */}
         <svg
           viewBox="0 0 390 28"
-          className="pointer-events-none absolute inset-x-0 bottom-[22px] z-20 h-[28px] w-full block"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[28px] w-full block"
           preserveAspectRatio="none"
         >
           {/* Left Snow Bank */}
@@ -450,9 +460,10 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         </svg>
 
         {/* Footer */}
-        <div className="relative z-30 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-0.5 text-center font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-ink-muted">
+        <div className="relative z-30 pb-[max(0.45rem,var(--app-safe-bottom))] pt-0.5 text-center font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-ink-muted">
           {launchCalendar.seasonLabel}
         </div>
+      </div>
       </div>
     </div>
   );

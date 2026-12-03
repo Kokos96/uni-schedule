@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.4.0';
+export const INSTALLED_APP_VERSION = '4.4.0.1';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -73,6 +73,20 @@ export function compareSemver(a: string, b: string): number {
  * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_4_0_1',
+    version: '4.4.0.1',
+    title: 'Christmas Experience Hotfix',
+    ukTitle: 'Стабілізація різдвяного оформлення та взаємодій',
+    summary: 'Виправлення відліку часу, незалежні сезонні ефекти, адаптивний запуск, декор усіх основних розділів і стабілізація навігації.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [],
+    improvements: ['Незалежні налаштування снігопаду, гірлянд та інших святкових анімацій.', 'Адаптивна композиція запуску та узгоджений статичний декор мобільних і desktop-екранів.'],
+    fixes: ['Секундний відлік до першої пари.', 'Розгортання викладачів та аудиторій, гістерезис нижньої навігації й посилена обробка відновлення снігопаду після повернення до застосунку.'],
+    notificationTitle: 'Uni Schedule v4.4.0.1',
+    notificationBody: 'Christmas Experience Hotfix',
+  },
   {
     id: 'rel_4_4_0',
     version: '4.4.0',

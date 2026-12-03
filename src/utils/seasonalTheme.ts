@@ -145,8 +145,9 @@ export function resolveEffectiveSeasonalState(
   const activeSeason = resolveActiveSeason(preferences.mode, localDate);
   const isChristmas = activeSeason === 'christmas';
   const animationsEnabled = isChristmas && preferences.festiveAnimations && !prefersReducedMotion;
-  const snowfall: SnowfallIntensity = animationsEnabled ? preferences.snowfall : 'off';
-  const garlandsAnimated = animationsEnabled && preferences.animatedGarlands;
+  const continuousMotionAllowed = isChristmas && !prefersReducedMotion;
+  const snowfall: SnowfallIntensity = continuousMotionAllowed ? preferences.snowfall : 'off';
+  const garlandsAnimated = continuousMotionAllowed && preferences.animatedGarlands;
 
   return {
     activeSeason,

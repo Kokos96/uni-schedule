@@ -143,7 +143,7 @@ export const SeasonalSettingsSection: React.FC<SeasonalSettingsSectionProps> = (
             </p>
           </div>
           {effective.isChristmas && (
-            <GoldenRadialStarburst size={34} animated={effective.garlandsAnimated} />
+            <GoldenRadialStarburst size={34} animated={effective.animationsEnabled} />
           )}
         </div>
       </div>
@@ -315,10 +315,10 @@ export const SeasonalSettingsSection: React.FC<SeasonalSettingsSectionProps> = (
           <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
               <Sparkle weight="duotone" className="h-3.5 w-3.5 text-amber-fg shrink-0" aria-hidden="true" />
-              <span>Святкові анімації</span>
+              <span>Інші святкові анімації</span>
             </span>
             <span className="mt-0.5 block text-[11px] text-ink-secondary">
-              Вимикає снігопад і рух вогників, зберігаючи статичний різдвяний декор і палітру.
+              Керує рухом сцени Санти та інших декоративних прикрас. Снігопад і гірлянди мають окремі налаштування.
               {effective.isReducedMotionForced
                 ? ' Системний режим зменшення руху (Reduced Motion) зараз обмежує анімації.'
                 : ''}
@@ -328,7 +328,7 @@ export const SeasonalSettingsSection: React.FC<SeasonalSettingsSectionProps> = (
             type="button"
             role="switch" data-seasonal-switch="true"
             aria-checked={seasonal.festiveAnimations}
-            aria-label="Святкові анімації"
+            aria-label="Інші святкові анімації"
             onClick={() => updateSeasonal({ festiveAnimations: !seasonal.festiveAnimations })}
             className={[
               'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150',

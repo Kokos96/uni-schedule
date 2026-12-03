@@ -41,7 +41,7 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
       brackets = false,
       padding = 'md',
       interactive = false,
-      snowCap = 'none',
+      snowCap = 'island-sm',
       snowPosition = 'right',
       festiveGarland = false,
       className,
@@ -51,7 +51,7 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
     ref
   ) => {
     const { isChristmas } = useSeasonalTheme();
-    const resolvedSnowCap = snowCap !== 'none' ? snowCap : variant === 'glass-strong' ? 'island-sm' : 'none';
+    const resolvedSnowCap = snowCap;
     const showSnowCap = isChristmas && resolvedSnowCap !== 'none';
     const showGarland = isChristmas && festiveGarland;
 
@@ -68,10 +68,15 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
         )}
         {...rest}
       >
-        {showGarland && <ChristmasGarland variant="calendar" />}
-        {showSnowCap && <SnowCap variant={resolvedSnowCap} position={snowPosition} />}
-        {brackets && <CornerBrackets />}
+        {!isChristmas && brackets && <CornerBrackets />}
         {children}
+        {isChristmas && (showSnowCap || showGarland || brackets) && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ margin: 0 }}>
+            {showGarland && <ChristmasGarland variant="calendar" />}
+            {showSnowCap && <SnowCap variant={resolvedSnowCap} position={snowPosition} />}
+            {brackets && <CornerBrackets />}
+          </div>
+        )}
       </div>
     );
   }

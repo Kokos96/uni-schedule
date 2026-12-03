@@ -1,4 +1,5 @@
 import { CandyProgressEndpoint } from '../seasonal/CandyProgressEndpoint';
+import { SnowCap } from '../seasonal/SnowCap';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { CozyWinterScene } from '../seasonal/CozyWinterScene';
 import React, { useMemo, useState } from 'react';
@@ -173,8 +174,8 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
   const vacationElapsed = vacation && selectedInVacation ? Math.max(0, daysBetweenIso(vacation.date, selectedIso) + 1) : 0;
   const vacationProgress = Math.min(100, Math.round(vacationElapsed / vacationDays * 100));
   return <div className="mb-3 space-y-2.5" data-testid="academic-day-events">
-    {vacation && <section className="relative overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" aria-label="Зимові канікули" data-testid="vacation-state">
-      <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
+    {vacation && <section className={`relative rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4 ${isChristmas ? 'overflow-visible' : 'overflow-hidden'}`} aria-label="Зимові канікули" data-testid="vacation-state">
+      <SnowCap variant="island-md" /><span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
       <div className="mx-auto -mb-1 mt-1 flex justify-center">{isChristmas ? <CozyWinterScene /> : <AcademicArch />}</div>
       <div className="flex items-center gap-2 text-amber-fg"><CalendarBlank size={17} weight="duotone" aria-hidden="true" /><span className="text-xs font-medium">{rangeLabel(vacation)}</span></div>
       <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink">Зимові канікули</h3>
@@ -186,8 +187,8 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
         {event.description && <p className="mt-1 text-xs text-ink-secondary">{event.description}</p>}
       </div>)}
     </section>}
-    {holidayBreak && <section className="overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" aria-label="Святкова перерва" data-testid="holiday-state">
-      <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
+    {holidayBreak && <section className={`relative rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4 ${isChristmas ? 'overflow-visible' : 'overflow-hidden'}`} aria-label="Святкова перерва" data-testid="holiday-state">
+      <SnowCap variant="island-md" /><span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
       <div className="mx-auto -mb-2 flex justify-center">{isChristmas ? <CozyWinterScene /> : <AcademicArch />}</div>
       <div className="flex items-center gap-2 text-amber-fg"><CalendarBlank size={17} weight="duotone" aria-hidden="true" /><span className="text-xs font-medium">{rangeLabel(holidayBreak)}</span></div>
       <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink">Святкова перерва</h3>
@@ -200,8 +201,8 @@ export const AcademicDayEvents: React.FC<AcademicDayEventsProps> = ({ events, al
       <p className="mt-1 text-xs text-ink-secondary">{rangeLabel(event)}</p>
       {event.description && <p className="mt-2 text-xs text-ink-secondary">{event.description}</p>}
     </section>)}
-    {semesterStart && <section className="overflow-hidden rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4" data-testid="new-semester-state">
-      <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
+    {semesterStart && <section className={`relative rounded-2xl border border-amber/35 bg-surface px-5 pb-5 pt-4 ${isChristmas ? 'overflow-visible' : 'overflow-hidden'}`} data-testid="new-semester-state">
+      <SnowCap variant="island-md" /><span className="text-[10px] font-semibold uppercase tracking-[.15em] text-amber-fg">Академічний маршрут</span>
       <div className="mx-auto -mb-2 flex justify-center"><AcademicArch sunrise /></div>
       <h3 className="font-serif text-2xl font-semibold text-ink">Новий семестр</h3>
       <p className="mt-1 text-xs text-ink-secondary">Початок · {formatShortDateUa(semesterStart.date)}</p>

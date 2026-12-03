@@ -195,21 +195,25 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
     let particles: SnowflakeParticle[] = [];
     let rafId = 0;
     let lastTs = performance.now();
+    let lastPaintTs = 0;
     let slowFrames = 0;
     let activeScale = 1;
     let paused = document.hidden;
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, width * height)));
+      const bounds = canvas.getBoundingClientRect();
+      width = Math.max(1, bounds.width);
+      height = Math.max(1, bounds.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_CANVAS_PIXELS * activeScale / Math.max(1, width * height)));
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.dataset.renderScale = String(activeScale);
 
       const spec = TARGET_COUNTS[intensity];
       const baseCount = width < 768 ? spec.mobile : spec.desktop;
       const target = Math.max(18, Math.round(baseCount * activeScale));
+      canvas.dataset.particleCount = String(target);
       if (particles.length === 0) {
         particles = Array.from({ length: target }, (_, i) =>
           createParticle(width, height, i, target, true)
@@ -225,15 +229,24 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
 
     resize();
 
-    const onVisibility = () => {
-      paused = document.hidden;
-      if (!paused) {
-        lastTs = performance.now();
-        if (!rafId) rafId = window.requestAnimationFrame(step);
-      }
+    const suspend = () => {
+      paused = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = 0;
     };
-
+    const resume = () => {
+      if (document.hidden) return;
+      paused = false;
+      lastTs = performance.now();
+      lastPaintTs = 0;
+      resize();
+      if (!rafId) rafId = window.requestAnimationFrame(step);
+    };
+    const onVisibility = () => document.hidden ? suspend() : resume();
     window.addEventListener('resize', resize, { passive: true });
+    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('pagehide', suspend);
+    window.addEventListener('pageshow', resume);
     document.addEventListener('visibilitychange', onVisibility);
 
     const step = (now: number) => {
@@ -241,15 +254,21 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
         rafId = 0;
         return;
       }
+      const paintInterval = activeScale < 1 ? 1000 / 30 : 0;
+      if (paintInterval && now - lastPaintTs < paintInterval - 1) {
+        rafId = window.requestAnimationFrame(step);
+        return;
+      }
       const rawDt = now - lastTs;
+      lastPaintTs = now;
       lastTs = now;
       const dt = Math.min(0.05, Math.max(0.004, rawDt / 1000));
 
       // Adaptive performance guard: gently trim density if sustained frame drops occur
       if (rawDt > 38) {
         slowFrames += 1;
-        if (slowFrames > 25 && activeScale > 0.6) {
-          activeScale = 0.6;
+        if (slowFrames > 25 && activeScale > 0.45) {
+          activeScale = activeScale === 1 ? 0.65 : 0.45;
           slowFrames = 0;
           resize();
         }
@@ -306,6 +325,9 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      window.removeEventListener('pagehide', suspend);
+      window.removeEventListener('pageshow', resume);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [intensity, isDark, reducedMotion]);
@@ -317,7 +339,7 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
       ref={canvasRef}
       data-testid="seasonal-snowfall-canvas"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[125] h-full w-full"
+      className="seasonal-snowfall-canvas pointer-events-none fixed inset-0 z-[125] h-full w-full"
     />
   );
 };

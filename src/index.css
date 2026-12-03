@@ -533,12 +533,12 @@ html[data-season="christmas"]:not([data-season-motion="static"]) body {
 
 
 /* Pause all garland & sparkle animations cleanly when static, hidden, or reduced motion */
-html[data-season-motion="static"] .xmas-bulb-1,
-html[data-season-motion="static"] .xmas-bulb-2,
-html[data-season-motion="static"] .xmas-bulb-3,
-html[data-season-motion="static"] .xmas-bulb-4,
-html[data-season-motion="static"] .xmas-halo,
-html[data-season-motion="static"] .xmas-wire-glint,
+html[data-garland-motion="static"] .xmas-bulb-1,
+html[data-garland-motion="static"] .xmas-bulb-2,
+html[data-garland-motion="static"] .xmas-bulb-3,
+html[data-garland-motion="static"] .xmas-bulb-4,
+html[data-garland-motion="static"] .xmas-halo,
+html[data-garland-motion="static"] .xmas-wire-glint,
 html[data-season-motion="static"] .xmas-star-twinkle,
 html[data-doc-hidden="true"] .xmas-bulb-1,
 html[data-doc-hidden="true"] .xmas-bulb-2,
@@ -552,7 +552,7 @@ html[data-doc-hidden="true"] .xmas-star-twinkle {
   transform: none;
 }
 
-html[data-season-motion="static"] .xmas-halo,
+html[data-garland-motion="static"] .xmas-halo,
 html[data-doc-hidden="true"] .xmas-halo {
   opacity: 0.42;
 }
@@ -679,3 +679,54 @@ html[data-season="christmas"] [data-testid="christmas-garland-calendar"],
 html[data-season="christmas"] [data-testid="golden-header-star-cluster"] {
   margin-top: 0;
 }
+
+/* Full viewport effects and bounded artwork have independent geometry. */
+:root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+.christmas-splash-viewport { height: 100%; height: 100dvh; }
+.christmas-splash-scene {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: min(100%, 960px);
+  transform: translateX(-50%);
+  --splash-ring: min(55.4vw, 216px);
+  --splash-ring-half: min(27.7vw, 108px);
+}
+.christmas-splash-top {
+  inset-inline: 0;
+  top: 0;
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+.christmas-splash-center { top: calc(41% - var(--splash-ring-half)); }
+.christmas-splash-ring { width: var(--splash-ring); }
+.christmas-splash-logo { width: min(24.5vw, 104px); height: min(24.5vw, 104px); }
+.christmas-splash-landscape {
+  inset-inline: 0;
+  bottom: 0;
+  width: min(100%, 640px);
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .christmas-splash-scene {
+    --splash-ring: clamp(216px, 30vh, 320px);
+    --splash-ring-half: clamp(108px, 15vh, 160px);
+  }
+  .christmas-splash-logo { width: clamp(96px, 13.2vh, 140px); height: clamp(96px, 13.2vh, 140px); }
+  .christmas-splash-wordmark { font-size: clamp(32px, 4.3vh, 44px); }
+}
+@media (max-height: 680px) {
+  .christmas-splash-scene { --splash-ring: 23vh; --splash-ring-half: 11.5vh; }
+  .christmas-splash-wordmark { font-size: 28px; }
+  .christmas-splash-dates { margin-top: 12px; }
+  .christmas-splash-dates > div { height: 36px; }
+  .christmas-splash-tree { width: 72px; height: 72px; }
+  .christmas-splash-tree-small { width: 40px; height: 40px; }
+}
+
+.seasonal-snowfall-canvas { height: 100%; height: 100dvh; }
+
+.sidebar-seasonal-garland svg { height: 28px; }

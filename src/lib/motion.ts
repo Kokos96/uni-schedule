@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useReducedMotion, type Transition, type Variants } from 'framer-motion';
 
 /**
@@ -55,11 +56,16 @@ export function shouldReduceMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/**
- * React hook wrapping Framer Motion's `useReducedMotion` with a strict boolean return.
- */
+function subscribeReducedMotion(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/** Reactively follows system changes as well as the initial preference. */
 export function useAppReducedMotion(): boolean {
-  return Boolean(useReducedMotion());
+  return useSyncExternalStore(subscribeReducedMotion, shouldReduceMotion, () => false);
 }
 
 export { useReducedMotion };

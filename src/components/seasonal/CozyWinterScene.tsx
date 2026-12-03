@@ -30,15 +30,21 @@ export function CozyWinterScene() {
       root.style.setProperty('--cozy-snow-mask',
         `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px, ${right}px ${top}px, ${left}px ${top}px)`);
     };
+    let frame = 0;
+    const queueUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => { frame = 0; update(); });
+    };
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(queueUpdate);
     observer.observe(node);
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    window.addEventListener('scroll', queueUpdate, { capture: true, passive: true });
+    window.addEventListener('resize', queueUpdate);
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', queueUpdate, true);
+      window.removeEventListener('resize', queueUpdate);
       root.style.removeProperty('--cozy-snow-mask');
     };
   }, [visible]);

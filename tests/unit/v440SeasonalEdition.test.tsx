@@ -71,7 +71,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.deepEqual(malformed, DEFAULT_SEASONAL_PREFERENCES);
   });
 
-  it('enforces Reduced Motion and global festiveAnimations toggle while preserving static decorations', () => {
+  it('enforces Reduced Motion while independently controlling other festive motion', () => {
     const prefs = {
       mode: 'christmas' as const,
       palette: 'dynamic' as const,
@@ -93,16 +93,17 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.equal(reducedState.garlandsVisible, true);
     assert.equal(reducedState.garlandsAnimated, false);
 
-    // Global festiveAnimations=false disables snow & garland motion while keeping static decor
+    // Hotfix: other festive motion is independent from stored snow and garland controls.
     const staticUserState = resolveEffectiveSeasonalState(
       { ...prefs, festiveAnimations: false },
       localDate(2026, 12, 20),
       false
     );
     assert.equal(staticUserState.isChristmas, true);
-    assert.equal(staticUserState.snowfall, 'off');
+    assert.equal(staticUserState.snowfall, 'strong');
     assert.equal(staticUserState.garlandsVisible, true);
-    assert.equal(staticUserState.garlandsAnimated, false);
+    assert.equal(staticUserState.garlandsAnimated, true);
+    assert.equal(staticUserState.animationsEnabled, false);
 
     // Disabling only animatedGarlands keeps snowfall running
     const staticGarlandsOnly = resolveEffectiveSeasonalState(
@@ -149,7 +150,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.match(settingsHtml, /Середній/);
     assert.match(settingsHtml, /Сильний/);
     assert.match(settingsHtml, /Анімовані гірлянди/);
-    assert.match(settingsHtml, /Святкові анімації/);
+    assert.match(settingsHtml, /Інші святкові анімації/);
   });
 
   it('interpolates Dynamic Christmas Ambience smoothly across 24h in OKLab with continuous midnight wrap-around', () => {
@@ -192,7 +193,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.equal(interpolateHexOklab('#141D33', '#321B2A', 1), '#321B2A');
   });
 
-  it('preserves PWA identity and SW v22 while excluding unused icons from precache', () => {
+  it('preserves PWA identity and SW v23 while excluding unused icons from precache', () => {
     const root = process.cwd();
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'));
     assert.equal(manifest.id, '/');
@@ -200,7 +201,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.equal(manifest.scope, '/');
 
     const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-    assert.match(sw, /CACHE_VERSION = 'v22'/);
+    assert.match(sw, /CACHE_VERSION = 'v23'/);
     assert.doesNotMatch(sw, /christmas-icon-192\.png/);
 
     for (const icon of [
