@@ -2,9 +2,21 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { wantsViewportDiagnostics } from './diagnostics/viewportGate'
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+function renderApp() {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  )
+}
+
+if (wantsViewportDiagnostics()) {
+  import('./diagnostics/ViewportDiagnostics')
+    .then(({ openViewportDiagnostics }) => openViewportDiagnostics(true))
+    .catch(() => { /* Diagnostics must never prevent the application from starting. */ })
+    .finally(renderApp)
+} else {
+  renderApp()
+}

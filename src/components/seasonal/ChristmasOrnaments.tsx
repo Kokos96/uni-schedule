@@ -104,7 +104,9 @@ const PINE_SPRIGS = Array.from({ length: 13 }, (_, index) => {
 export const ChristmasPineBranch: React.FC<{ side?: 'left' | 'right'; className?: string }> = ({
   side = 'left', className = '',
 }) => (
-  <svg viewBox="0 0 122 70" fill="none" aria-hidden="true"
+  /* Painted bounds are x[-4,128.3], y[-20.32,67.3]; include the needles and stroke
+     inside this SVG instead of clipping them at y=0. Paths/artwork stay unchanged. */
+  <svg viewBox="-6 -22 136 92" fill="none" aria-hidden="true"
     className={`pointer-events-none select-none ${side === 'right' ? '-scale-x-100' : ''} ${className}`}>
     <path d="M-4 7 Q48 18 114 48" stroke="#66513B" strokeWidth="2.2" />
     <path d="M-4 6 Q48 17 114 47" stroke="#B79E66" strokeWidth=".55" />

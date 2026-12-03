@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   ArrowUpRight,
@@ -113,6 +113,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenUpdateHistory,
 }) => {
   const { toast } = useToast();
+  const diagnosticTaps = useRef({ count: 0, last: 0 });
+  const onVersionTap = () => {
+    const now = performance.now();
+    const tap = diagnosticTaps.current;
+    tap.count = now - tap.last < 1500 ? tap.count + 1 : 1;
+    tap.last = now;
+    if (tap.count === 7) {
+      tap.count = 0;
+      import('../../diagnostics/ViewportDiagnostics')
+        .then(({ openViewportDiagnostics }) => openViewportDiagnostics())
+        .catch(() => toast.error('Не вдалося відкрити діагностику'));
+    }
+  };
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState<OfflineReadinessStatus | null>(null);
 
@@ -270,7 +283,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
               <div className="min-w-0">
                 <h3 className="font-serif text-sm font-bold tracking-tight text-ink">
-                  Uni Schedule v{INSTALLED_APP_VERSION}
+                  <button type="button" onClick={onVersionTap} className="text-left"
+                    data-testid="app-version-diagnostic-trigger">
+                    Uni Schedule v{INSTALLED_APP_VERSION}
+                  </button>
                 </h3>
                 <p className="mt-0.5 text-xs text-ink-secondary">
                   Розклад занять, відвідуваність, нотатки та дедлайни (PWA)
