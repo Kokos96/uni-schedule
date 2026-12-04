@@ -20,6 +20,9 @@ export function openViewportDiagnostics(fromBoot = false): void {
   const samples: ViewportSnapshot[] = [];
   let waitingForLaunch = fromBoot;
   let sawSplash = false;
+  let resizeEvents = 0;
+  let firstVisibleFrameMs: number | null = null;
+  let ownerActualIos = '';
   let themeSelection: Record<string, unknown> | null = null;
   let sw: ServiceWorkerMeasurement = { status: 'pending', revision: null };
   const splashSelector = '[data-testid="app-splash-christmas-magic"],[data-testid="app-splash-hybrid25"]';
@@ -27,7 +30,11 @@ export function openViewportDiagnostics(fromBoot = false): void {
   let refresh: (() => void) | null = null;
   const add = (label: string) => {
     if (disposed) return;
-    samples.push(captureViewportSnapshot(label));
+    const snap = captureViewportSnapshot(label);
+    if (label === 'startup-first-visible-frame' && firstVisibleFrameMs === null) {
+      firstVisibleFrameMs = snap.elapsedMs;
+    }
+    samples.push(snap);
     if (samples.length > 16) {
       const removable = samples.findIndex(s =>
         !s.label.startsWith('startup') && s.label !== 'before-app-mount' && s.label !== 'after-startup');
@@ -36,6 +43,7 @@ export function openViewportDiagnostics(fromBoot = false): void {
     refresh?.();
   };
   const queue = () => {
+    resizeEvents += 1;
     if (frame || disposed) return;
     frame = requestAnimationFrame(() => { frame = 0; add('viewport-change'); });
   };
@@ -105,13 +113,22 @@ export function openViewportDiagnostics(fromBoot = false): void {
     const [notice, setNotice] = useState('');
     const [manualCopy, setManualCopy] = useState(false);
     const [exportMode, setExportMode] = useState<'compact' | 'full'>('compact');
+    const [iosInput, setIosInput] = useState(ownerActualIos);
     refresh = () => update(n => n + 1);
     const current = samples[samples.length - 1];
-    const data = () => formatDiagnosticReport(samples, sw, exportMode, themeSelection);
+    const data = () => formatDiagnosticReport(samples, sw, exportMode, themeSelection, {
+      ownerActualIos,
+      resizeEvents,
+      firstVisibleFrameMs,
+    });
     const copy = async (mode: 'compact' | 'full') => {
       setExportMode(mode);
       add('copy-request');
-      const result = formatDiagnosticReport(samples, sw, mode, themeSelection);
+      const result = formatDiagnosticReport(samples, sw, mode, themeSelection, {
+        ownerActualIos,
+        resizeEvents,
+        firstVisibleFrameMs,
+      });
       try {
         if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
         await navigator.clipboard.writeText(result);
@@ -139,6 +156,20 @@ export function openViewportDiagnostics(fromBoot = false): void {
         <p data-testid="diagnostic-build-marker">HTML: {current?.htmlBuild ?? 'Маркер тестової збірки відсутній'}</p>
         <p>Режим: {current?.launchMode ?? '—'}. Стартова сцена: {samples.some(s => s.splash) ? 'виміряна' : 'ще не виміряна'}.</p>
         <p>Лише на цьому пристрої. Особисті дані не збираються. Нічого не надсилається.</p>
+        <label className="block space-y-1">
+          <span>Фактична версія iOS (опціонально, вручну з Параметрів):</span>
+          <input
+            type="text"
+            value={iosInput}
+            onChange={(e) => {
+              const next = e.target.value.slice(0, 40);
+              ownerActualIos = next;
+              setIosInput(next);
+            }}
+            placeholder="Напр. iOS 18.7"
+            className="w-full rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs text-ink"
+          />
+        </label>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={button} onClick={() => add('manual')}>Зняти показники</button>
           <button type="button" className={button} onClick={() => copy('compact')}>Скопіювати результат</button>

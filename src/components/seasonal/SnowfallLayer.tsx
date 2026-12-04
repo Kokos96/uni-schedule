@@ -1,6 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useAppReducedMotion } from '../../lib/motion';
 import type { SnowfallIntensity } from '../../types';
+import {
+  hasViewportSizeChanged,
+  measureWindowFullViewport,
+  type FullViewportSize,
+} from '../../utils/viewportMetrics';
 
 export interface SnowfallLayerProps {
   intensity: SnowfallIntensity;
@@ -192,6 +197,8 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let lastMeasuredSize: FullViewportSize | null = null;
+    let lastMeasuredScale = -1;
     let particles: SnowflakeParticle[] = [];
     let rafId = 0;
     let lastTs = performance.now();
@@ -200,10 +207,15 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
     let activeScale = 1;
     let paused = document.hidden;
 
-    const resize = () => {
-      const bounds = canvas.getBoundingClientRect();
-      width = Math.max(1, bounds.width);
-      height = Math.max(1, bounds.height);
+    const resize = (force = false) => {
+      const nextSize = measureWindowFullViewport(canvas);
+      if (!force && !hasViewportSizeChanged(lastMeasuredSize, nextSize) && lastMeasuredScale === activeScale) {
+        return;
+      }
+      lastMeasuredSize = nextSize;
+      lastMeasuredScale = activeScale;
+      width = nextSize.width;
+      height = nextSize.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_CANVAS_PIXELS * activeScale / Math.max(1, width * height)));
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -227,7 +239,8 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
       }
     };
 
-    resize();
+    resize(true);
+    const onResize = () => resize(false);
 
     const suspend = () => {
       paused = true;
@@ -239,12 +252,14 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
       paused = false;
       lastTs = performance.now();
       lastPaintTs = 0;
-      resize();
+      resize(false);
       if (!rafId) rafId = window.requestAnimationFrame(step);
     };
     const onVisibility = () => document.hidden ? suspend() : resume();
-    window.addEventListener('resize', resize, { passive: true });
-    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(canvas);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.visualViewport?.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pagehide', suspend);
     window.addEventListener('pageshow', resume);
     document.addEventListener('visibilitychange', onVisibility);
@@ -324,8 +339,9 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-      window.visualViewport?.removeEventListener('resize', resize);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
       window.removeEventListener('pagehide', suspend);
       window.removeEventListener('pageshow', resume);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -339,7 +355,7 @@ export const SnowfallLayer: React.FC<SnowfallLayerProps> = ({
       ref={canvasRef}
       data-testid="seasonal-snowfall-canvas"
       aria-hidden="true"
-      className="seasonal-snowfall-canvas pointer-events-none fixed inset-0 z-[125] h-full w-full"
+      className="seasonal-snowfall-canvas pointer-events-none fixed inset-0 z-[125] w-full"
     />
   );
 };

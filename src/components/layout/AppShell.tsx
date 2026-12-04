@@ -83,7 +83,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       launchPhase === 'reveal');
 
   return (
-    <div ref={shellRef} data-app-canvas="true" aria-hidden={startupBlocking || undefined} className="min-h-screen bg-canvas text-ink selection:bg-amber/25 selection:text-ink">
+    <div ref={shellRef} data-app-canvas="true" aria-hidden={startupBlocking || undefined} className="min-h-screen min-h-[100dvh] bg-canvas text-ink selection:bg-amber/25 selection:text-ink">
       {/* Skip-to-content accessibility link */}
       <a
         href="#main-content"
@@ -108,7 +108,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <div
         data-app-reveal-layer="true"
         style={isWaveActive ? { clipPath: 'ellipse(125% 0% at 50% 100%)', willChange: 'clip-path' } : undefined}
-        className={`relative lg:pl-64 xl:pl-[272px] min-h-screen flex flex-col bg-canvas ${
+        className={`relative lg:pl-64 xl:pl-[272px] min-h-screen min-h-[100dvh] flex flex-col bg-canvas ${
           isWaveActive ? 'z-[105]' : ''
         }`}
       >

@@ -27,19 +27,41 @@ export function measureServiceWorker(timeoutMs = 1200): Promise<ServiceWorkerMea
   });
 }
 
-export function formatDiagnosticReport(samples: ViewportSnapshot[], sw: ServiceWorkerMeasurement,
-  mode: 'compact' | 'full', themeSelection: Record<string, unknown> | null = null) {
+export interface DiagnosticReportExtras {
+  ownerActualIos?: string;
+  resizeEvents?: number;
+  firstVisibleFrameMs?: number | null;
+  commitId?: string | null;
+}
+
+export function formatDiagnosticReport(
+  samples: ViewportSnapshot[],
+  sw: ServiceWorkerMeasurement,
+  mode: 'compact' | 'full',
+  themeSelection: Record<string, unknown> | null = null,
+  extras?: DiagnosticReportExtras
+) {
   const first = samples[0];
+  const trimmedOwnerIos = extras?.ownerActualIos?.trim() ?? '';
+  const envCommit =
+    typeof import.meta !== 'undefined'
+      ? ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GIT_SHA ?? null)
+      : null;
   const header = { schema: 2, htmlBuild: first?.htmlBuild ?? null, releaseVersion: first?.releaseVersion ?? null,
+    commitId: extras?.commitId ?? envCommit,
     staticMetadata: first ? { viewport: first.metadata?.viewport ?? null, statusBar: first.metadata?.statusBar ?? null } : null,
     serviceWorker: sw, startupCaptured: samples.some(s => s.splash !== null),
+    firstVisibleFrameMs: extras?.firstVisibleFrameMs ?? (samples.find(s => s.label === 'startup-first-visible-frame')?.elapsedMs ?? null),
+    resizeEvents: extras?.resizeEvents ?? samples.filter(s => s.label === 'viewport-change').length,
     privacy: 'Local geometry and appearance only; no personal records, storage contents, URLs or transmission',
     physicalScreenCoverage: 'DOM bounds cannot establish physical iOS screen coverage',
     device: first ? { userAgent: first.userAgent, reportedIosVersion: first.reportedIosVersion,
-      actualIosVersion: first.actualIosVersion, screen: first.screen, launchMode: first.launchMode,
+      actualIosVersion: trimmedOwnerIos || first.actualIosVersion,
+      actualIosSource: trimmedOwnerIos ? 'owner-entered, not independently measured' : 'not-entered',
+      screen: first.screen, launchMode: first.launchMode,
       nativeAppliedStatusStyle: first.nativeAppliedStatusStyle } : null };
   return JSON.stringify({ ...header, themeSelection, samples: mode === 'full' ? samples : samples.map(s => ({
-    label: s.label, elapsedMs: s.elapsedMs, themePreference: s.themePreference, seasonalMode: s.seasonalMode, theme: s.theme, season: s.season, palette: s.palette,
+    label: s.label, wallTime: s.wallTime ?? null, elapsedMs: s.elapsedMs, themePreference: s.themePreference, seasonalMode: s.seasonalMode, theme: s.theme, season: s.season, palette: s.palette,
     systemPreferences: s.systemPreferences, metadata: { themeColor: s.metadata?.themeColor ?? null,
       ...(s.metadata?.viewport !== first?.metadata?.viewport ? { viewport: s.metadata?.viewport } : {}),
       ...(s.metadata?.statusBar !== first?.metadata?.statusBar ? { statusBar: s.metadata?.statusBar } : {}),

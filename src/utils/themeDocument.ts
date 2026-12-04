@@ -37,9 +37,13 @@ export function applyDocumentTheme(theme: DocumentTheme, preferences: SeasonalPr
     root.removeAttribute('data-garland-motion');
     clearDynamicAmbienceTokens(root);
   }
-  // Keep Classic on the same inherited canvas contract as the seasonal palettes.
+  // Keep Classic and seasonal palettes synchronized across html, body, and a single
+  // non-media theme-color meta tag (matching proven iOS standalone A/B/C fallback sync).
   root.style.setProperty('--bg-canvas', canvas);
   root.style.backgroundColor = canvas;
+  if (document.body) {
+    document.body.style.backgroundColor = canvas;
+  }
   const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
   if (!metas.length) {
     const meta = document.createElement('meta');
@@ -47,7 +51,12 @@ export function applyDocumentTheme(theme: DocumentTheme, preferences: SeasonalPr
     meta.content = canvas;
     document.head.appendChild(meta);
   } else {
-    metas.forEach(meta => { if (meta.content !== canvas) meta.content = canvas; });
+    metas.forEach(meta => {
+      if (typeof meta.removeAttribute === 'function' && meta.hasAttribute?.('media')) {
+        meta.removeAttribute('media');
+      }
+      if (meta.content !== canvas) meta.content = canvas;
+    });
   }
   const applied = `${theme}:${preferences.mode}:${tokens ? preferences.palette : 'classic'}:${canvas}:${tokens?.phaseLabelUk ?? ''}`;
   root.setAttribute('data-theme-applied', applied);

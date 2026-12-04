@@ -92,10 +92,11 @@ describe('winter exact theme bootstrap and runtime contract', () => {
     assert.equal(metadataWrites, 2, 'unchanged colors must not force native metadata refreshes');
     assert.equal(actual.events.length, events);
   });
-  it('leaves native status-bar policy and PWA identity untouched', async () => {
+  it('declares black-translucent edge-to-edge status-bar policy and keeps PWA identity untouched', async () => {
     const { readFile } = await import('node:fs/promises');
     const html = await readFile('index.html', 'utf8');
-    assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
+    assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="black-translucent"/);
+    assert.match(html, /name="theme-color" content="#242522"\s*\/>/);
     assert.match(html, /__UNI_THEME_BOOTSTRAP__/);
     const css = await readFile('src/index.css', 'utf8');
     assert.doesNotMatch(css, /transition:\s*background-color 600ms/);

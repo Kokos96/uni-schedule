@@ -9,6 +9,7 @@ import {
 } from '../../utils/date';
 import { DesktopWinterFrame } from './DesktopWinterFrame';
 import { ChristmasGarland } from './ChristmasGarland';
+import { measureWindowFullViewport } from '../../utils/viewportMetrics';
 import {
   ChristmasBrandLogo,
   ChristmasPineBranch,
@@ -118,10 +119,17 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
     overlayRef.current?.setAttribute('data-launch-start-ms', startTs.toFixed(3));
     let viewportRadius = 0;
     const measureViewport = () => {
-      const bounds = overlayRef.current?.getBoundingClientRect();
-      viewportRadius = Math.hypot((bounds?.width ?? window.innerWidth) / 2, (bounds?.height ?? window.innerHeight) / 2) + 42;
+      const size = measureWindowFullViewport(overlayRef.current);
+      viewportRadius = Math.hypot(size.width / 2, size.height / 2) + 42;
     };
     measureViewport();
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && overlayRef.current
+        ? new ResizeObserver(measureViewport)
+        : null;
+    if (resizeObserver && overlayRef.current) {
+      resizeObserver.observe(overlayRef.current);
+    }
     window.addEventListener('resize', measureViewport, { passive: true });
     window.visualViewport?.addEventListener('resize', measureViewport, { passive: true });
 
@@ -236,6 +244,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
     rafId = window.requestAnimationFrame(tick);
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', measureViewport);
       window.visualViewport?.removeEventListener('resize', measureViewport);
       if (rafId) window.cancelAnimationFrame(rafId);

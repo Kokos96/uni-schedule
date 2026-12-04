@@ -50,7 +50,7 @@ export function captureViewportSnapshot(label = 'manual') {
   const vv = window.visualViewport;
   const canvasBounds = rect(canvas);
   const htmlBuild = document.querySelector<HTMLMetaElement>('meta[name="uni-schedule-test-build"]')?.content ?? null;
-  return { label, elapsedMs: Math.round(performance.now()), releaseVersion: INSTALLED_APP_VERSION,
+  return { label, wallTime: new Date().toISOString(), elapsedMs: Math.round(performance.now()), releaseVersion: INSTALLED_APP_VERSION,
     htmlBuild, theme: document.documentElement.dataset.theme ?? null,
     season: document.documentElement.dataset.season ?? 'classic',
     themePreference: document.documentElement.dataset.themePreference ?? null,
