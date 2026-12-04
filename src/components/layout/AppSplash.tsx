@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
+import { lockSplashScrolling } from './splashInteractionLock';
 import { ChristmasMagicSplash } from '../seasonal/ChristmasMagicSplash';
 import {
   DAY_NAMES_UA_SHORT,
@@ -74,6 +75,11 @@ interface TargetTileRect {
 export const AppSplash: React.FC<AppSplashProps> = (props) => {
   const { isChristmas } = useSeasonalTheme();
   const isChristmasAtBoot = useRef(isChristmas).current;
+  const splashActive = props.phase !== 'done' && !hasCompletedColdSplash;
+  useLayoutEffect(() => {
+    if (!splashActive) return;
+    return lockSplashScrolling(document, window);
+  }, [splashActive]);
 
   if (props.phase === 'done' || hasCompletedColdSplash) {
     return null;

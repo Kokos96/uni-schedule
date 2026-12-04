@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
 import { Desktop, Moon, Sun, type Icon as PhosphorIcon } from '@phosphor-icons/react';
@@ -57,6 +57,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   isDarkTheme = true,
   children,
 }) => {
+  const shellRef = useRef<HTMLDivElement>(null);
+  const startupBlocking = launchPhase !== 'done';
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!shell || !startupBlocking) return;
+    // aria-hidden alone does not remove keyboard focus targets in the sidebar or dock.
+    shell.setAttribute('inert', '');
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && shell.contains(focused)) focused.blur();
+    return () => shell.removeAttribute('inert');
+  }, [startupBlocking]);
   const reducedMotion = useAppReducedMotion();
   const { isChristmas, snowfall } = useSeasonalTheme();
   const resolvedTitle = pageTitle ?? DEFAULT_TAB_TITLES[currentTab];
@@ -72,7 +83,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       launchPhase === 'reveal');
 
   return (
-    <div className="min-h-screen bg-canvas text-ink selection:bg-amber/25 selection:text-ink">
+    <div ref={shellRef} data-app-canvas="true" aria-hidden={startupBlocking || undefined} className="min-h-screen bg-canvas text-ink selection:bg-amber/25 selection:text-ink">
       {/* Skip-to-content accessibility link */}
       <a
         href="#main-content"

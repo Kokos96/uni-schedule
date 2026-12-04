@@ -1,0 +1,75 @@
+.christmas-splash-viewport .desktop-winter-frame { display:none; pointer-events:none; position:absolute; inset:0; overflow:hidden; }
+/* Each SVG keeps its own aspect ratio. Only the connecting cable and snow ground span the viewport. */
+@media (min-width:700px) and (min-aspect-ratio:3/4) {
+ .christmas-splash-viewport .christmas-splash-scene { width:100%; }
+ .christmas-splash-viewport .christmas-splash-top,
+ .christmas-splash-viewport .christmas-splash-landscape { display:none; }
+.christmas-splash-viewport .desktop-winter-frame { display:block; }
+.christmas-splash-viewport .desktop-winter-top-wire { position:absolute; inset:25px 0 auto; height:72px; border-bottom:1px solid #8fa0c470; border-radius:0 0 50% 50%; }
+.christmas-splash-viewport .desktop-winter-crown { position:absolute; width:clamp(390px,43vw,780px); left:50%; top:0; transform:translateX(-50%); }
+.christmas-splash-viewport .desktop-winter-boughs { position:absolute; top:0; width:clamp(200px,27vw,520px); }
+.christmas-splash-viewport .desktop-winter-left { left:0; }
+.christmas-splash-viewport .desktop-winter-right { right:0; }
+.christmas-splash-viewport .desktop-winter-primary-pine { position:absolute; top:0; width:83%; height:auto; }
+.christmas-splash-viewport .desktop-winter-secondary-pine { position:absolute; top:-15px; width:64%; height:auto; opacity:.85; }
+.christmas-splash-viewport .desktop-winter-left .desktop-winter-primary-pine { left:-8px; }
+.christmas-splash-viewport .desktop-winter-right .desktop-winter-primary-pine { right:-8px; }
+.christmas-splash-viewport .desktop-winter-left .desktop-winter-secondary-pine { left:48%; transform:rotate(-13deg); }
+.christmas-splash-viewport .desktop-winter-right .desktop-winter-secondary-pine { right:48%; transform:rotate(13deg); }
+.christmas-splash-viewport .desktop-winter-side-lights { position:absolute; top:12px; width:clamp(200px,25vw,450px); }
+.christmas-splash-viewport .desktop-winter-side-lights.desktop-winter-left { left:2%; transform:rotate(7deg); }
+.christmas-splash-viewport .desktop-winter-side-lights.desktop-winter-right { right:2%; transform:rotate(-7deg); }
+.christmas-splash-viewport .desktop-winter-forest { position:absolute; bottom:30px; width:clamp(230px,30vw,620px); height:clamp(150px,24vh,370px); }
+.christmas-splash-viewport .desktop-winter-forest.desktop-winter-left { left:2%; }
+.christmas-splash-viewport .desktop-winter-forest.desktop-winter-right { right:2%; transform:scaleX(-1); }
+.christmas-splash-viewport .desktop-winter-forest svg { position:absolute; bottom:0; height:auto; }
+.christmas-splash-viewport .desktop-winter-tree-main { left:12%; width:40%; }
+.christmas-splash-viewport .desktop-winter-tree-back { left:43%; width:29%; opacity:.84; }
+.christmas-splash-viewport .desktop-winter-tree-front { left:63%; width:23%; }
+.christmas-splash-viewport .desktop-winter-tree-distant { left:85%; width:14%; opacity:.7; }
+.christmas-splash-viewport .desktop-winter-bank { position:absolute; bottom:20px; width:clamp(390px,47vw,1100px); height:auto; }
+.christmas-splash-viewport .desktop-winter-bank.desktop-winter-right { transform:scaleX(-1); }
+.christmas-splash-viewport .desktop-winter-ground { position:absolute; inset:auto 0 0; height:22px; background:#EFF5FC; }
+.christmas-splash-viewport .desktop-winter-bottom-lights { position:absolute; bottom:clamp(80px,15vh,220px); width:clamp(280px,35vw,760px); }
+.christmas-splash-viewport .desktop-winter-bottom-lights.desktop-winter-left { left:2%; transform:rotate(4deg); }
+.christmas-splash-viewport .desktop-winter-bottom-lights.desktop-winter-right { right:2%; transform:rotate(-4deg); }
+.christmas-splash-viewport .desktop-winter-bottom-center { position:absolute; left:50%; bottom:clamp(40px,9vh,140px); width:clamp(330px,35vw,720px); transform:translateX(-50%); }
+.christmas-splash-viewport .desktop-winter-footer { position:absolute; inset:auto 0 3px; color:#506280; text-align:center; font:9.5px monospace; letter-spacing:.18em; }
+.christmas-splash-viewport .desktop-winter-side-star { position:absolute; top:40%; opacity:.7; }
+.christmas-splash-viewport .desktop-winter-side-star.desktop-winter-left { left:12%; }
+.christmas-splash-viewport .desktop-winter-side-star.desktop-winter-right { right:12%; top:59%; }
+}
+@media (min-width:700px) and (max-width:1000px) and (min-aspect-ratio:3/4) {
+.christmas-splash-viewport .desktop-winter-secondary-pine { display:none; }
+.christmas-splash-viewport .desktop-winter-side-lights { width:220px; }
+.christmas-splash-viewport .desktop-winter-bottom-center { bottom:50px; width:340px; }
+.christmas-splash-viewport .desktop-winter-forest { width:230px; }
+}
+@media (min-width:1800px) and (min-aspect-ratio:2/1) {
+.christmas-splash-viewport .desktop-winter-boughs { width:min(23vw,650px); }
+.christmas-splash-viewport .desktop-winter-side-star.desktop-winter-left { left:22%; }
+.christmas-splash-viewport .desktop-winter-side-star.desktop-winter-right { right:22%; }
+}
+@media (min-width:700px) and (max-height:600px) {
+.christmas-splash-viewport .desktop-winter-crown { width:340px; top:-10px; }
+.christmas-splash-viewport .desktop-winter-boughs { width:200px; }
+.christmas-splash-viewport .desktop-winter-secondary-pine { display:none; }
+.christmas-splash-viewport .desktop-winter-side-lights { width:210px; }
+.christmas-splash-viewport .desktop-winter-forest { width:180px; bottom:70px; }
+.christmas-splash-viewport .desktop-winter-bottom-lights { width:230px; bottom:80px; }
+.christmas-splash-viewport .desktop-winter-bottom-center { width:280px; bottom:32px; }
+.christmas-splash-viewport .desktop-winter-side-star { width:42px; height:42px; }
+ .christmas-splash-viewport .christmas-splash-center { top:calc(30% - var(--splash-ring-half)); }
+ .christmas-splash-viewport .christmas-splash-dates { margin-top:10px; }
+}
+
+/* A landscape phone has a short stage, not a miniature portrait viewport. */
+@media (max-height:500px) and (min-aspect-ratio:3/2) {
+ .christmas-splash-viewport .christmas-splash-center { top:calc(29% - var(--splash-ring-half)); }
+ .christmas-splash-viewport .christmas-splash-logo { width:calc(var(--splash-ring) * .48); height:calc(var(--splash-ring) * .48); }
+ .christmas-splash-viewport .christmas-splash-wordmark { font-size:22px; }
+ .christmas-splash-viewport .christmas-splash-center > div:nth-child(2) { margin-top:8px; }
+ .christmas-splash-viewport .christmas-splash-center > div:nth-child(3) { margin-top:6px; }
+ .christmas-splash-viewport .christmas-splash-dates { margin-top:8px; max-width:240px; }
+ .christmas-splash-viewport .christmas-splash-dates > div { height:30px; }
+}

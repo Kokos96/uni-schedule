@@ -4,6 +4,7 @@ import React, {Suspense,
   useEffect,
   useMemo,
   useState, useRef } from 'react';
+import { useRouteScroll } from './hooks/useRouteScroll';
 import { AppShell } from './components/layout/AppShell';
 import { AppSplash, getInitialLaunchPhase, type LaunchPhase } from './components/layout/AppSplash';
 import { FirstLaunchOnboarding } from './components/onboarding/FirstLaunchOnboarding';
@@ -125,6 +126,7 @@ const AppContent: React.FC = () => {
 
   const [launchPhase, setLaunchPhase] = useState<LaunchPhase>(() => getInitialLaunchPhase());
   const [activeTab, setActiveTab] = useState<TabType>('schedule');
+  useRouteScroll(activeTab);
   const [tabDirection, setTabDirection] = useState<number>(0);
 
   const { todayDate, todayIso, refreshToday } = useTodayDate();
@@ -507,9 +509,6 @@ const AppContent: React.FC = () => {
     setActiveTab((prevTab) => {
       if (prevTab === nextTab) return prevTab;
       setTabDirection(TAB_ORDER[nextTab] > TAB_ORDER[prevTab] ? 1 : -1);
-      if (typeof window !== 'undefined' && window.scrollY > 0) {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      }
       return nextTab;
     });
   }, []);

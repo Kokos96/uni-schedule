@@ -9,8 +9,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="uni-schedule-test-build" content="winter-ios18-local-20261203-b" />
+    <meta name="uni-schedule-test-build" content="winter-final-local-20261204-a" />
     <meta name="apple-mobile-web-app-title" content="Розклад" />
+    <style id="theme-canvas-bootstrap">html, body, #root { background-color: var(--bg-canvas, #242522); }</style>
+    <!-- __UNI_THEME_BOOTSTRAP__ -->
     <link rel="icon" href="/icons/favicon.ico?v=4" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png?v=4" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=4" />
@@ -21,64 +23,6 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600;7..72,700&display=swap"
     />
-    <script>
-      (function () {
-        try {
-          var raw = localStorage.getItem('uni_schedule_settings_v2');
-          var parsed = raw ? JSON.parse(raw) : null;
-          var pref = parsed && parsed.theme ? parsed.theme : 'dark';
-          var resolved =
-            pref === 'system'
-              ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-              : (pref === 'light' ? 'light' : 'dark');
-          var root = document.documentElement;
-          root.setAttribute('data-theme', resolved);
-          var seasonalMode = parsed && parsed.seasonal && parsed.seasonal.mode ? parsed.seasonal.mode : 'auto';
-          var now = new Date();
-          var md = (now.getMonth() + 1) * 100 + now.getDate();
-          var isChristmas =
-            seasonalMode === 'christmas' ||
-            (seasonalMode === 'auto' && (md >= 1201 || md <= 114));
-          if (isChristmas) {
-            var palette = parsed && parsed.seasonal && parsed.seasonal.palette ? parsed.seasonal.palette : 'dynamic';
-            var bootBg = resolved === 'dark' ? '#141D33' : '#F1F3F9';
-            if (palette === 'burgundy') {
-              bootBg = resolved === 'dark' ? '#321B2A' : '#F5EBED';
-            } else if (palette === 'dynamic') {
-              var mins =
-                typeof window.__UNI_AMBIENCE_TEST_MINUTES === 'number'
-                  ? ((window.__UNI_AMBIENCE_TEST_MINUTES % 1440) + 1440) % 1440
-                  : now.getHours() * 60 + now.getMinutes();
-              if (mins >= 1110 && mins < 1410) {
-                bootBg = resolved === 'dark' ? '#321B2A' : '#F5EBED';
-              } else if (mins >= 960 && mins < 1110) {
-                bootBg = resolved === 'dark' ? '#29233F' : '#F1EDF5';
-              } else if (mins >= 480 && mins < 960) {
-                bootBg = resolved === 'dark' ? '#192840' : '#EDF3F8';
-              }
-            }
-            root.setAttribute('data-season', 'christmas');
-            root.setAttribute('data-season-palette', palette);
-            root.style.backgroundColor = bootBg;
-            root.style.setProperty('--bg-canvas', bootBg);
-          } else {
-            root.removeAttribute('data-season');
-            root.removeAttribute('data-season-palette');
-            root.style.removeProperty('--bg-canvas');
-            root.style.backgroundColor = resolved === 'dark' ? '#242522' : '#F2F0EB';
-          }
-          if (resolved === 'dark') {
-            root.classList.add('dark');
-          } else {
-            root.classList.remove('dark');
-          }
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
-          document.documentElement.style.backgroundColor = '#242522';
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
     <title>Uni Schedule — Розклад занять</title>
   </head>
   <body class="bg-canvas text-ink font-sans antialiased">

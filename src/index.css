@@ -472,9 +472,13 @@ textarea {
   --xmas-wire: #64748F;
 }
 
-/* Starry Midnight Blue & Frosted Winter atmospheric backdrop + smooth dynamic transitions */
+/* Root canvas planes must never interpolate separately, including Reduced Motion. */
+html, body, #root, [data-app-canvas], [data-app-reveal-layer],
+[data-testid="app-splash-christmas-magic"], [data-testid="app-splash-hybrid25"] { transition-property: color !important; }
+
+/* Canvas changes synchronously with html and metadata; body-only transitions desync iOS chrome sampling. */
 html[data-season="christmas"]:not([data-season-motion="static"]) body {
-  transition: background-color 600ms ease, color 400ms ease;
+  transition: color 400ms ease;
 }
 
 [data-season="christmas"][data-theme="dark"] body {

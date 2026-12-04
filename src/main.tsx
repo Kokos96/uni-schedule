@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { wantsViewportDiagnostics } from './diagnostics/viewportGate'
+import { prepareInitialScroll } from './hooks/useRouteScroll'
+
+prepareInitialScroll()
 
 function renderApp() {
   ReactDOM.createRoot(document.getElementById('root')!).render(

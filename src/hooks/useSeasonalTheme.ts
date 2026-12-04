@@ -1,8 +1,7 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useAppReducedMotion } from '../lib/motion';
+import { applyDocumentTheme } from '../utils/themeDocument';
 import {
-  applyDynamicAmbienceTokens,
-  clearDynamicAmbienceTokens,
   getLocalMinutes,
   resolveDynamicAmbiencePalette,
   type AmbiencePaletteTokens,
@@ -13,6 +12,8 @@ import {
   type EffectiveSeasonalState,
   type SeasonalPreferences,
 } from '../utils/seasonalTheme';
+
+const useDocumentLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 
 export interface SeasonalThemeContextValue extends EffectiveSeasonalState {
   ambienceTokens: AmbiencePaletteTokens | null;
@@ -48,7 +49,7 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
   const [isDocHidden, setIsDocHidden] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false
   );
-  const [minuteTick, setMinuteTick] = useState<number>(() => Math.floor(getLocalMinutes()));
+  const [minuteTick, setMinuteTick] = useState<number>(() => getLocalMinutes());
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -66,9 +67,11 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
     onVisChange();
     document.addEventListener('visibilitychange', onVisChange);
     window.addEventListener('uni-ambience-tick', onTestTick);
+    window.addEventListener('pageshow', onVisChange);
     return () => {
       document.removeEventListener('visibilitychange', onVisChange);
       window.removeEventListener('uni-ambience-tick', onTestTick);
+      window.removeEventListener('pageshow', onVisChange);
     };
   }, []);
 
@@ -94,49 +97,15 @@ export const SeasonalThemeProvider: React.FC<SeasonalThemeProviderProps> = ({
     return resolveDynamicAmbiencePalette(preferences.palette, isDark, minuteTick);
   }, [baseState.isChristmas, preferences.palette, isDark, minuteTick]);
 
-  // Apply or completely clear seasonal root attributes & dynamic CSS variables
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
+  // Layout effect avoids a frame with runtime content and stale bootstrap colors.
+  useDocumentLayoutEffect(() => {
+    applyDocumentTheme(isDark ? 'dark' : 'light', preferences, ambienceTokens);
     const root = document.documentElement;
-    if (baseState.isChristmas && ambienceTokens) {
-      root.setAttribute('data-season', baseState.activeSeason);
-      root.setAttribute('data-season-palette', preferences.palette);
-      root.setAttribute(
-        'data-season-motion',
-        baseState.animationsEnabled && !isDocHidden ? 'animated' : 'static'
-      );
+    if (baseState.isChristmas) {
+      root.setAttribute('data-season-motion', baseState.animationsEnabled && !isDocHidden ? 'animated' : 'static');
       root.setAttribute('data-garland-motion', baseState.garlandsAnimated && !isDocHidden ? 'animated' : 'static');
-      applyDynamicAmbienceTokens(root, ambienceTokens, isDark);
-      root.style.backgroundColor = ambienceTokens.canvas;
-      document
-        .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-        .forEach((meta) => {
-          meta.content = ambienceTokens.canvas;
-        });
-    } else {
-      root.removeAttribute('data-season');
-      root.removeAttribute('data-season-palette');
-      root.removeAttribute('data-season-motion');
-      root.removeAttribute('data-garland-motion');
-      clearDynamicAmbienceTokens(root);
-      const classicBg = isDark ? '#242522' : '#F2F0EB';
-      root.style.backgroundColor = classicBg;
-      document
-        .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-        .forEach((meta) => {
-          meta.content = classicBg;
-        });
     }
-  }, [
-    baseState.activeSeason,
-    baseState.isChristmas,
-    baseState.garlandsAnimated,
-    baseState.animationsEnabled,
-    preferences.palette,
-    ambienceTokens,
-    isDark,
-    isDocHidden,
-  ]);
+  }, [baseState.isChristmas, baseState.animationsEnabled, baseState.garlandsAnimated, preferences, ambienceTokens, isDark, isDocHidden]);
 
   const contextValue = useMemo<SeasonalThemeContextValue>(
     () => ({

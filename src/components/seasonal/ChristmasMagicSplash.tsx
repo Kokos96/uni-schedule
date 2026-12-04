@@ -7,6 +7,7 @@ import {
   getScheduleDayNumber,
   getWeekDates,
 } from '../../utils/date';
+import { DesktopWinterFrame } from './DesktopWinterFrame';
 import { ChristmasGarland } from './ChristmasGarland';
 import {
   ChristmasBrandLogo,
@@ -274,6 +275,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
       />
 
       <div className="christmas-splash-scene">
+      <DesktopWinterFrame seasonLabel={launchCalendar.seasonLabel} />
       {/* UPPER WINTER FRAME: Detailed Snowy Pine Branches + Wide Curved Jewel Garland */}
       <div className="christmas-splash-top pointer-events-none absolute z-10">
         <ChristmasPineBranch

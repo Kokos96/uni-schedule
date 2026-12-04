@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { VIEWPORT_DIAGNOSTIC_KEY } from './viewportGate';
 import { captureViewportSnapshot, type ViewportSnapshot } from './viewportSnapshot';
+import { formatDiagnosticReport, measureServiceWorker, type ServiceWorkerMeasurement } from './diagnosticReport';
 
 let session: { close: () => void } | null = null;
 
@@ -17,6 +18,12 @@ export function openViewportDiagnostics(fromBoot = false): void {
   let frame = 0;
   const timers: number[] = [];
   const samples: ViewportSnapshot[] = [];
+  let waitingForLaunch = fromBoot;
+  let sawSplash = false;
+  let themeSelection: Record<string, unknown> | null = null;
+  let sw: ServiceWorkerMeasurement = { status: 'pending', revision: null };
+  const splashSelector = '[data-testid="app-splash-christmas-magic"],[data-testid="app-splash-hybrid25"]';
+  const splashVisible = () => waitingForLaunch || Boolean(document.querySelector(splashSelector));
   let refresh: (() => void) | null = null;
   const add = (label: string) => {
     if (disposed) return;
@@ -32,27 +39,46 @@ export function openViewportDiagnostics(fromBoot = false): void {
     if (frame || disposed) return;
     frame = requestAnimationFrame(() => { frame = 0; add('viewport-change'); });
   };
-  const onVisibility = () => { if (!document.hidden) queue(); };
+  const onVisibility = () => { if (!document.hidden) add('resume'); };
+  const onPageShow = (event: PageTransitionEvent) => add(event.persisted ? 'bfcache-resume' : 'pageshow');
+  const onTheme = (event: Event) => {
+    const detail = (event as CustomEvent<Record<string, unknown>>).detail;
+    // Explicit allowlist; never export arbitrary event payloads or settings.
+    if (detail) themeSelection = Object.fromEntries(['themePreference', 'seasonalMode', 'palette', 'resolvedPalette', 'theme']
+      .filter(key => typeof detail[key] === 'string').map(key => [key, detail[key]]));
+    add('theme-applied');
+  };
+  const onControllerChange = () => { void measureServiceWorker().then(value => { if (!disposed) { sw = value; refresh?.(); } }); };
+  onControllerChange();
   const observer = new MutationObserver(() => {
-    if (document.querySelector('[data-launch-phase]')) {
+    const present = Boolean(document.querySelector(splashSelector));
+    if (present && !sawSplash) { sawSplash = true; add('startup-first-visible-frame'); }
+    if (sawSplash && !present && waitingForLaunch) {
+      waitingForLaunch = false;
+      add('after-startup');
       observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { frame = 0; add('startup-first-visible-frame'); });
     }
+    refresh?.();
   });
-  if (fromBoot) {
+  if (fromBoot || document.querySelector(splashSelector)) {
+    waitingForLaunch = true;
     const appRoot = document.getElementById('root');
     if (appRoot) observer.observe(appRoot, { childList: true, subtree: true });
     for (const delay of [250, 1200, 2300, 3600]) {
-      timers.push(window.setTimeout(() => {
-        add(delay < 3000 ? 'startup-scheduled-' + delay : 'after-startup');
-        if (delay === 3600) observer.disconnect();
-      }, delay));
+      timers.push(window.setTimeout(() => add('startup-scheduled-' + delay), delay));
     }
+    timers.push(window.setTimeout(() => {
+      observer.disconnect();
+      waitingForLaunch = Boolean(document.querySelector(splashSelector));
+      refresh?.();
+    }, 10000));
   }
   window.addEventListener('resize', queue, { passive: true });
   window.visualViewport?.addEventListener('resize', queue, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('pageshow', onPageShow);
+  window.addEventListener('uni-theme-applied', onTheme);
+  navigator.serviceWorker?.addEventListener('controllerchange', onControllerChange);
   const close = () => {
     disposed = true;
     observer.disconnect();
@@ -61,6 +87,9 @@ export function openViewportDiagnostics(fromBoot = false): void {
     window.removeEventListener('resize', queue);
     window.visualViewport?.removeEventListener('resize', queue);
     document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('pageshow', onPageShow);
+    window.removeEventListener('uni-theme-applied', onTheme);
+    navigator.serviceWorker?.removeEventListener('controllerchange', onControllerChange);
     try { localStorage.removeItem(VIEWPORT_DIAGNOSTIC_KEY); } catch { /* no storage */ }
     const url = new URL(location.href);
     url.searchParams.delete('viewport-diagnostics');
@@ -75,26 +104,25 @@ export function openViewportDiagnostics(fromBoot = false): void {
     const [expanded, setExpanded] = useState(!fromBoot);
     const [notice, setNotice] = useState('');
     const [manualCopy, setManualCopy] = useState(false);
+    const [exportMode, setExportMode] = useState<'compact' | 'full'>('compact');
     refresh = () => update(n => n + 1);
     const current = samples[samples.length - 1];
-    const data = () => JSON.stringify({
-      schema: 1, htmlBuild: current?.htmlBuild ?? null,
-      startupCaptured: samples.some(s => s.splash !== null),
-      privacy: 'Geometry only; no personal data, storage contents, screenshots or network transmission',
-      physicalScreenCoverage: 'Not proven by top-zero DOM bounds',
-      samples
-    }, null, 2);
-    const copy = async () => {
+    const data = () => formatDiagnosticReport(samples, sw, exportMode, themeSelection);
+    const copy = async (mode: 'compact' | 'full') => {
+      setExportMode(mode);
       add('copy-request');
+      const result = formatDiagnosticReport(samples, sw, mode, themeSelection);
       try {
         if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
-        await navigator.clipboard.writeText(data());
+        await navigator.clipboard.writeText(result);
         setNotice('Результат скопійовано. Можна надіслати його власнику перевірки.');
       } catch {
         setManualCopy(true);
         setNotice('Виділіть результат нижче й оберіть «Копіювати».');
       }
     };
+    // Collection continues behind the splash; no interactive bar or focusable control covers it.
+    if (splashVisible()) return null;
     const button = 'min-h-10 rounded-xl border border-line bg-surface-elevated px-3 py-2 text-sm text-ink';
     return <aside data-testid="viewport-diagnostics" aria-label="Діагностика екрана"
       style={{ position: 'fixed', zIndex: 1000, left: 'max(8px, env(safe-area-inset-left))',
@@ -113,7 +141,8 @@ export function openViewportDiagnostics(fromBoot = false): void {
         <p>Лише на цьому пристрої. Особисті дані не збираються. Нічого не надсилається.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={button} onClick={() => add('manual')}>Зняти показники</button>
-          <button type="button" className={button} onClick={copy}>Скопіювати результат</button>
+          <button type="button" className={button} onClick={() => copy('compact')}>Скопіювати результат</button>
+          <button type="button" className={button} onClick={() => copy('full')}>Повний JSON</button>
           <button type="button" className={button} onClick={() => location.reload()}>Записати повторний запуск</button>
         </div>
         <p aria-live="polite">{notice}</p>
