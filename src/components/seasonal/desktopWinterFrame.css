@@ -73,3 +73,5 @@
  .christmas-splash-viewport .christmas-splash-dates { margin-top:8px; max-width:240px; }
  .christmas-splash-viewport .christmas-splash-dates > div { height:30px; }
 }
+
+.recovery-winter-frame{position:absolute;inset:0;pointer-events:none;overflow:hidden}.recovery-footer{font-family:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:9.5px;font-weight:500;letter-spacing:.18em;fill:#a1afc5}.recovery-bulb{animation:recovery-shimmer 3.6s ease-in-out infinite;transform-box:fill-box}.recovery-bulb.pulse1{animation-duration:4.8s}.recovery-bulb.pulse2{animation-duration:5.4s}.recovery-bulb.pulse3{animation-duration:4.2s}@keyframes recovery-shimmer{0%,100%{opacity:.7}48%{opacity:1}70%{opacity:.82}}html[data-season-motion=static] .recovery-bulb{animation:none}@media(prefers-reduced-motion:reduce){.recovery-bulb{animation:none!important}}
