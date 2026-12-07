@@ -365,7 +365,7 @@ function formatSummaryLine(counts: AttendanceSummaryCounts): string {
   return parts.join(', ') + '.';
 }
 
-function filterLessonsForPush<
+export function filterLessonsForPush<
   T extends {
     lesson_id: string;
     lesson_date: string | null;
@@ -373,12 +373,14 @@ function filterLessonsForPush<
     pair_number?: number;
     subgroup: number | null;
     subject: string;
+    lesson_type?: string | null;
     teacher?: string | null;
     room?: string | null;
     is_elective?: number;
     elective_key?: string | null;
     track_number?: number | null;
     week_type?: string | null;
+    group_label?: string | null;
     status?: string;
   }
 >(
@@ -418,7 +420,8 @@ function filterLessonsForPush<
       continue;
     }
     const dimKey = computeParallelDimensionKey(lesson.subject);
-    const slotKey = `${lesson.lesson_date ?? `d${lesson.day_of_week ?? 0}`}|${lesson.pair_number}|${dimKey}`;
+    const normType = (lesson.lesson_type ?? '').trim().toLowerCase();
+    const slotKey = `${lesson.lesson_date ?? `d${lesson.day_of_week ?? 0}`}|${lesson.pair_number}|${normType}|${dimKey}`;
     let bucket = slotGroups.get(slotKey);
     if (!bucket) {
       bucket = [];
@@ -459,6 +462,7 @@ function filterLessonsForPush<
                 isElective: l.is_elective === 1,
                 subgroup: l.subgroup === 1 || l.subgroup === 2 ? l.subgroup : null,
                 trackNumber: l.track_number,
+                groupLabel: l.group_label ?? undefined,
               },
               { [dimKey]: selectedParallel[dimKey]! }
             ) && computeParallelDimensionKey(l.subject) === dimKey
@@ -472,6 +476,7 @@ function filterLessonsForPush<
                 isElective: only.is_elective === 1,
                 subgroup: only.subgroup === 1 || only.subgroup === 2 ? only.subgroup : null,
                 trackNumber: only.track_number,
+                groupLabel: only.group_label ?? undefined,
               },
               selectedParallel
             )
@@ -494,6 +499,7 @@ function filterLessonsForPush<
             isElective: l.is_elective === 1,
             subgroup: l.subgroup === 1 || l.subgroup === 2 ? l.subgroup : null,
             trackNumber: l.track_number,
+            groupLabel: l.group_label ?? undefined,
           },
           selectedParallel
         )
@@ -969,13 +975,16 @@ export async function runNotificationCron(
     lesson_id: string;
     lesson_date: string | null;
     day_of_week?: number;
+    pair_number?: number;
     subgroup: number | null;
     subject: string;
+    lesson_type?: string | null;
     teacher?: string | null;
     is_elective?: number;
     elective_key?: string | null;
     track_number?: number | null;
     week_type?: string | null;
+    group_label?: string | null;
     status?: string;
   }>>>();
 
@@ -1017,7 +1026,7 @@ export async function runNotificationCron(
         if (!todayPromise) {
           todayPromise = env.DB.prepare(
             `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
-                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, status
+                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, group_label, status
              FROM schedule_entries
              WHERE group_id = ? AND (lesson_date = ? OR (lesson_date IS NULL AND day_of_week = ?))`
           )
@@ -1029,19 +1038,22 @@ export async function runNotificationCron(
         todayLessons = await todayPromise;
       }
 
-      // O1 (v4.3.2): Check Friday time window eligibility BEFORE executing expensive week SQL query,
-      // and reuse raw group week rows via per-tick Promise cache without mixing personal filters!
+      // O1 (v4.3.2) + W1A-04 (V5-019): Check Friday time window eligibility BEFORE executing expensive week SQL query,
+      // reuse raw group week rows via per-tick Promise cache, exclude weekend recurring rows, and apply filterLessonsForPush!
       let weekLessons: Array<{
         lesson_id: string;
         lesson_date: string | null;
         day_of_week?: number;
+        pair_number?: number;
         subgroup: number | null;
         subject: string;
+        lesson_type?: string | null;
         teacher?: string | null;
         is_elective?: number;
         elective_key?: string | null;
         track_number?: number | null;
         week_type?: string | null;
+        group_label?: string | null;
         status?: string;
       }> = [];
       const fridayMin = hhmmToMinutes(row.friday_time);
@@ -1056,31 +1068,32 @@ export async function runNotificationCron(
         let weekPromise = fridayWeekScheduleCache.get(weekCacheKey);
         if (!weekPromise) {
           weekPromise = env.DB.prepare(
-            `SELECT lesson_id, lesson_date, day_of_week, subgroup, subject, teacher, is_elective, elective_key, track_number, week_type, status
+            `SELECT lesson_id, lesson_date, day_of_week, pair_number, subgroup, subject, lesson_type, teacher, is_elective, elective_key, track_number, week_type, group_label, status
              FROM schedule_entries
-             WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR lesson_date IS NULL)`
+             WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR (lesson_date IS NULL AND day_of_week <= 5))`
           )
             .bind(groupKey, mondayIso, local.isoDate)
             .all<{
               lesson_id: string;
               lesson_date: string | null;
               day_of_week?: number;
+              pair_number?: number;
               subgroup: number | null;
               subject: string;
+              lesson_type?: string | null;
               teacher?: string | null;
               is_elective?: number;
               elective_key?: string | null;
               track_number?: number | null;
               week_type?: string | null;
+              group_label?: string | null;
               status?: string;
             }>()
             .then((weekRes) => weekRes.results ?? []);
           fridayWeekScheduleCache.set(weekCacheKey, weekPromise);
         }
         const rawWeekRows = await weekPromise;
-        weekLessons = rawWeekRows.filter((l) =>
-          matchesStudentLessonProfile(l, row, todayParity)
-        );
+        weekLessons = filterLessonsForPush(rawWeekRows, row, todayParity);
       }
 
       const myTodayLessons = filterLessonsForPush(todayLessons, row, todayParity);
