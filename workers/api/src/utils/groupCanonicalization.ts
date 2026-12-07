@@ -43,7 +43,7 @@ export async function resolveCanonicalGroupKey(
       .bind(fallbackKey)
       .first<{ id: string; group_name: string; faculty_id: string | null }>();
 
-    if (exact) {
+    if (exact && typeof exact.id === 'string' && exact.id.length > 0) {
       return {
         groupKey: exact.id,
         groupName: exact.group_name || stripped,
