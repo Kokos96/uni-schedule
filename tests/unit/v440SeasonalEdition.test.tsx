@@ -193,7 +193,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.equal(interpolateHexOklab('#141D33', '#321B2A', 1), '#321B2A');
   });
 
-  it('preserves PWA identity and SW v38 while excluding unused icons from precache', () => {
+  it('preserves PWA identity and SW v39 while excluding unused icons from precache', () => {
     const root = process.cwd();
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'));
     assert.equal(manifest.id, '/');
@@ -201,7 +201,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     assert.equal(manifest.scope, '/');
 
     const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
-    assert.match(sw, /CACHE_VERSION = 'v38'/);
+    assert.match(sw, /CACHE_VERSION = 'v39'/);
     assert.doesNotMatch(sw, /christmas-icon-192\.png/);
 
     for (const icon of [

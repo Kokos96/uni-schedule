@@ -80,11 +80,11 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Фінальне зимове полірування інтерфейсу та жестів',
     summary:
       'Універсальний swipe-to-dismiss для всіх нижніх мобільних панелей та узгоджена адаптивна композиція різдвяного splash-екрана.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-07',
+    publicationStatus: 'published',
     features: [],
     improvements: [
-      'Усі мобільні нижні панелі (Зимова сесія, деталі пари/іспиту, Що нового, Історія оновлень, форми та селектори) підтримують плавний нативний swipe-to-dismiss без конфлікту зі скролом.',
+      'Усі мобільні нижні панелі (Зимова сесія, деталі пари/іспиту, Що нового, Історія оновлень, форми та селектори) підтримують плавний нативний direct-manipulation swipe-to-dismiss без конфлікту зі скролом.',
       'Узгоджено верхній та нижній декор різдвяного запуску (ChristmasMagicSplash): верхні гілки й гірлянди враховують safe-area, а ялинки посаджені безпосередньо на снігові замети без проміжку.',
     ],
     fixes: [
@@ -93,7 +93,8 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ],
     notificationTitle: 'Uni Schedule v4.4.2 — Final Winter Polish',
     notificationBody:
-      'Плавний swipe-to-dismiss для нижніх панелей і вирівняна зимова композиція запуску.',
+      'Плавний інтерактивний swipe-to-dismiss для нижніх панелей і вирівняна зимова композиція запуску.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.2',
   },
   {
     id: 'rel_4_4_1',

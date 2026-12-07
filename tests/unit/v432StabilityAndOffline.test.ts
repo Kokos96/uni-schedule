@@ -107,7 +107,7 @@ test('deduplicateAttendanceRecords is idempotent on repeated backup imports and 
 
 test('SW v20 aborts atomic install on failed critical asset and preserves previous caches', async () => {
   const swSource = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-  assert.ok(swSource.includes("const CACHE_VERSION = 'v38';"));
+  assert.ok(swSource.includes("const CACHE_VERSION = 'v39';"));
 
   const listeners = new Map<string, (ev: unknown) => void>();
   const cacheStore = new Map<string, Map<string, unknown>>();
