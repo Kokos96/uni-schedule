@@ -10,7 +10,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "typecheck:api": "npm --prefix workers/api run typecheck",
+    "lint:static": "node scripts/static-quality-gate.mjs",
     "test:unit": "npx tsx --test tests/unit/*.test.ts tests/unit/*.test.tsx",
+    "test:api": "npx tsx --test workers/api/tests/*.test.ts",
+    "check:all": "npm run typecheck && npm run typecheck:api && npm run lint:static && npm run test:unit && npm run test:api && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {
