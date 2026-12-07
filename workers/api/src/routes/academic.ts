@@ -1,4 +1,5 @@
 import { errorResponse, jsonResponse, parseJsonBody } from '../security';
+import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
 import type { AuthContext, Env } from '../types';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,7 +129,7 @@ export async function handleGetAcademicCalendar(
 ): Promise<Response> {
   const universityId = (url.searchParams.get('universityId') || 'lnu').trim().toLowerCase();
   const rawGroup = url.searchParams.get('group') || url.searchParams.get('groupId');
-  const groupId = normalizeGroupId(universityId, rawGroup);
+  let groupId = normalizeGroupId(universityId, rawGroup);
   let facultyId = url.searchParams.get('facultyId')?.trim() || null;
   const from = url.searchParams.get('from')?.trim() || null;
   const to = url.searchParams.get('to')?.trim() || null;
@@ -140,19 +141,14 @@ export async function handleGetAcademicCalendar(
     return errorResponse('VALIDATION_ERROR', 'Параметр to має бути у форматі YYYY-MM-DD', 400, corsHeaders);
   }
 
-  // Resolve facultyId from university_groups catalog if caller passed only group
-  if (!facultyId && groupId) {
-    try {
-      const grp = await env.DB.prepare(
-        `SELECT faculty_id FROM university_groups WHERE id = ? LIMIT 1`
-      )
-        .bind(groupId)
-        .first<{ faculty_id: string | null }>();
-      if (grp?.faculty_id) {
-        facultyId = grp.faculty_id;
+  // W1A-05 (V5-020): Resolve canonical group key (handles Latin/Cyrillic homoglyphs) & facultyId from catalog
+  if (groupId && rawGroup) {
+    const canonical = await resolveCanonicalGroupKey(env.DB, universityId, rawGroup);
+    if (canonical.matchedInCatalog) {
+      groupId = canonical.groupKey;
+      if (!facultyId && canonical.facultyId) {
+        facultyId = canonical.facultyId;
       }
-    } catch {
-      // Ignore catalog lookup failure
     }
   }
 

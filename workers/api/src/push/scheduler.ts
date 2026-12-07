@@ -6,6 +6,7 @@ import {
   parseParallelSubject,
 } from '../../../../src/utils/parallelGroups';
 import { sendWebPushWithRetry, type PushPayload, type VapidConfig } from './webPush';
+import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
 import type { Env } from '../types';
 
 const WEEKDAY_MAP: Record<string, number> = {
@@ -969,6 +970,7 @@ export async function runNotificationCron(
 
   // Cache in-flight Promises per (groupKey, date/week) so concurrent Promise.allSettled subscribers
   // in the same Cron tick truly share 1 SQL query per unique group!
+  const canonicalGroupCache = new Map<string, Promise<string>>();
   const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
   const academicEventsCache = new Map<string, Promise<ScheduledAcademicEventRow[]>>();
   const fridayWeekScheduleCache = new Map<string, Promise<Array<{
@@ -992,7 +994,15 @@ export async function runNotificationCron(
     try {
       const local = getLocalDateTimeParts(nowUtc, row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
-      const groupKey = `${row.university_id}:${row.group_id}`;
+      const rawGroupKey = `${row.university_id}:${row.group_id}`;
+      let groupKeyPromise = canonicalGroupCache.get(rawGroupKey);
+      if (!groupKeyPromise) {
+        groupKeyPromise = resolveCanonicalGroupKey(env.DB, row.university_id, row.group_id).then(
+          (res) => res.groupKey
+        );
+        canonicalGroupCache.set(rawGroupKey, groupKeyPromise);
+      }
+      const groupKey = await groupKeyPromise;
       const dayCacheKey = `${groupKey}:${local.isoDate}`;
       const outsideLessonCoverage =
         row.schedule_source_type === 'dated' &&

@@ -1,6 +1,7 @@
 import { validateLnuAcademicSelection } from '../../../../src/data/lnuAcademicCatalog';
 import { normalizeSelectedParallelGroups } from '../../../../src/utils/parallelGroups';
 import { errorResponse, jsonResponse, parseJsonBody } from '../security';
+import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
 import type { AuthContext, Env } from '../types';
 
 const VALID_ELECTIVES = new Set(['freelance', 'management', 'space', 'both']);
@@ -136,10 +137,10 @@ export async function handleUpdateProfile(
   const universityId = isGroupSource
     ? (typeof body.universityId === 'string' ? body.universityId.trim() : '')
     : 'lnu';
-  const groupId = isGroupSource
+  let groupId = isGroupSource
     ? (typeof body.groupId === 'string' ? body.groupId.trim() : '')
     : `__${sourceMode}__`;
-  const groupName = isGroupSource
+  let groupName = isGroupSource
     ? (typeof body.groupName === 'string' ? body.groupName.trim() : '')
     : sourceMode === 'builtin' ? 'Вбудований ФЕП-33с' : '';
 
@@ -148,6 +149,15 @@ export async function handleUpdateProfile(
   }
   if (!groupId || groupId.length > 64 || (isGroupSource && !groupName) || groupName.length > 64) {
     return errorResponse('VALIDATION_ERROR', 'Некоректна назва групи', 400, corsHeaders);
+  }
+
+  // W1A-05 (V5-020): Canonicalize Latin/Cyrillic homoglyphs against verified university_groups catalog
+  if (isGroupSource) {
+    const canonical = await resolveCanonicalGroupKey(env.DB, universityId, groupId);
+    if (canonical.matchedInCatalog) {
+      groupId = canonical.groupName;
+      groupName = canonical.groupName;
+    }
   }
 
   const uniExists = await env.DB.prepare(

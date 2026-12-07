@@ -1,0 +1,87 @@
+import { normalizeGroupHomoglyphs } from '../../../../src/integrations/universities/lnu/lnuParser';
+
+export interface CanonicalGroupResolution {
+  groupKey: string;
+  groupName: string;
+  facultyId: string | null;
+  matchedInCatalog: boolean;
+}
+
+/**
+ * Resolves a raw group name/id against `university_groups` using exact lookup first,
+ * falling back to safe Latin/Cyrillic homoglyph comparison ONLY against known catalog rows.
+ * Never mutates arbitrary unknown names or merges genuinely distinct groups.
+ */
+export async function resolveCanonicalGroupKey(
+  db: D1Database,
+  universityId: string,
+  rawGroup: string
+): Promise<CanonicalGroupResolution> {
+  const trimmed = rawGroup.trim();
+  const stripped = trimmed.startsWith(`${universityId}:`)
+    ? trimmed.slice(universityId.length + 1).trim()
+    : trimmed;
+  const fallbackKey = `${universityId}:${stripped}`;
+
+  if (!stripped || stripped.startsWith('__')) {
+    return {
+      groupKey: fallbackKey,
+      groupName: stripped,
+      facultyId: null,
+      matchedInCatalog: false,
+    };
+  }
+
+  try {
+    const exact = await db
+      .prepare(
+        `SELECT id, group_name, faculty_id
+         FROM university_groups
+         WHERE id = ?
+         LIMIT 1`
+      )
+      .bind(fallbackKey)
+      .first<{ id: string; group_name: string; faculty_id: string | null }>();
+
+    if (exact) {
+      return {
+        groupKey: exact.id,
+        groupName: exact.group_name || stripped,
+        facultyId: exact.faculty_id ?? null,
+        matchedInCatalog: true,
+      };
+    }
+
+    const requestedNorm = normalizeGroupHomoglyphs(stripped);
+    const dirRows = await db
+      .prepare(
+        `SELECT id, group_name, faculty_id
+         FROM university_groups
+         WHERE university_id = ?`
+      )
+      .bind(universityId)
+      .all<{ id: string; group_name: string; faculty_id: string | null }>();
+
+    const matches = (dirRows.results ?? []).filter(
+      (r) => r.group_name && normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+    );
+    // Only canonicalize when there is an unambiguous single catalog match
+    if (matches.length === 1 && matches[0]) {
+      return {
+        groupKey: matches[0].id,
+        groupName: matches[0].group_name,
+        facultyId: matches[0].faculty_id ?? null,
+        matchedInCatalog: true,
+      };
+    }
+  } catch {
+    // Graceful fallback to raw key if catalog lookup is unavailable
+  }
+
+  return {
+    groupKey: fallbackKey,
+    groupName: stripped,
+    facultyId: null,
+    matchedInCatalog: false,
+  };
+}
