@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
+  mergeAttendanceWithRemote,
   syncAttendanceWithServer,
   toSyncStatus,
 } from '../services/attendanceSync';
@@ -70,11 +71,22 @@ export const useAttendance = (): UseAttendanceResult => {
     setStorageError(result.ok ? null : (result.error ?? 'unknown'));
   }, [records]);
 
-  const triggerSync = useCallback(() => {
-    void syncAttendanceWithServer(recordsRef.current)
+  const triggerSync = useCallback((explicitSnapshot?: readonly AttendanceRecord[]) => {
+    const snapshot = explicitSnapshot ?? recordsRef.current;
+    void syncAttendanceWithServer(snapshot)
       .then((res) => {
         if (res.synced) {
-          setRecords(res.records);
+          // W1A-09 (V5-041): Merge against LATEST React state (not the pre-flight snapshot)
+          // so rapid toggles or backup imports while sync was in flight are never wiped.
+          setRecords((latest) => {
+            const merged = mergeAttendanceWithRemote(
+              latest,
+              res.remoteRecords,
+              res.remainingQueue
+            );
+            recordsRef.current = merged;
+            return merged;
+          });
         }
       })
       .catch(() => {
@@ -207,9 +219,10 @@ export const useAttendance = (): UseAttendanceResult => {
           updatedAt: r.updatedAt,
         })),
       ];
+      recordsRef.current = cleanNext;
       setRecords(cleanNext);
       enqueueAttendanceMutations(mutations);
-      triggerSync();
+      triggerSync(cleanNext);
     },
     [triggerSync]
   );
@@ -237,9 +250,10 @@ export const useAttendance = (): UseAttendanceResult => {
           status: toSyncStatus(rec.status),
           updatedAt: rec.updatedAt ?? nowIso,
         }));
+      recordsRef.current = merged;
       setRecords(merged);
       enqueueAttendanceMutations(mutations);
-      triggerSync();
+      triggerSync(merged);
     },
     [triggerSync]
   );
