@@ -41,7 +41,7 @@ test('Canonical release catalog hides draft v4.4.0 from published list and sorts
     );
   }
   const latest = getLatestPublishedRelease();
-  assert.equal(latest?.version, '4.3.4.1');
+  assert.equal(latest?.version, '4.4.1');
   assert.equal(getReleaseByVersion('4.4.0', { includeDraft: false }), null);
   assert.equal(getReleaseByVersion('4.4.0', { includeDraft: true })?.version, '4.4.0');
 });
@@ -125,9 +125,10 @@ test('mergeReleaseCatalogs merges remote updates with offline fallback and ignor
     },
   ];
   const merged = mergeReleaseCatalogs(remote);
-  assert.equal(merged[0]?.version, '4.4.0');
+  assert.equal(merged[0]?.version, '4.4.1');
+  assert.equal(merged.some((r) => r.version === '4.4.0'), true);
   assert.equal(merged.some((r) => r.version === '4.5.0'), false);
-  const payload = buildReleaseNotificationPayload(merged[0]!);
+  const payload = buildReleaseNotificationPayload(merged.find((r) => r.version === '4.4.0')!);
   assert.equal(payload.url, '/?view=release&version=4.4.0');
 });
 
@@ -137,20 +138,20 @@ test('handles draft-in-bundle -> API publish -> offline persistence, rollback un
   assert.equal(beforePublish.some((r) => r.version === '4.4.0'), false);
 
   // 2. After CLI publishes 4.4.0 in D1, API returns 4.4.0 as published -> overrides built-in draft
-  const apiPublished4341: ReleaseEntry = {
+  const apiPublished440: ReleaseEntry = {
     ...RELEASES_CATALOG.find((r) => r.version === '4.4.0')!,
     publicationStatus: 'published',
     publishedAt: '2026-12-01',
   };
-  const afterPublish = mergeReleaseCatalogs([apiPublished4341, ...getPublishedReleases()], getPublishedReleases());
-  assert.equal(afterPublish[0]?.version, '4.4.0');
-  assert.equal(afterPublish[0]?.publicationStatus, 'published');
+  const afterPublish = mergeReleaseCatalogs([apiPublished440, ...getPublishedReleases()], getPublishedReleases());
+  assert.equal(afterPublish[0]?.version, '4.4.1');
+  assert.equal(afterPublish.find((r) => r.version === '4.4.0')?.publicationStatus, 'published');
 
   // 3. Offline restart: cached published catalog (afterPublish) merged with built-in (where 4.4.0 is still draft)
   //    MUST preserve 4.4.0 as published and never revert it to draft!
   const offlineReload = mergeReleaseCatalogs(afterPublish, getPublishedReleases());
-  assert.equal(offlineReload[0]?.version, '4.4.0');
-  assert.equal(offlineReload[0]?.publicationStatus, 'published');
+  assert.equal(offlineReload[0]?.version, '4.4.1');
+  assert.equal(offlineReload.find((r) => r.version === '4.4.0')?.publicationStatus, 'published');
 
   // 4. Skipped multiple versions (4.0.0 -> 4.4.0): auto-shows ONLY installed 4.4.0, no stacked modals
   const skippedState = computeReleaseViewState({
@@ -164,7 +165,7 @@ test('handles draft-in-bundle -> API publish -> offline persistence, rollback un
 
   // 5. Server rollback: API stops returning draft 4.4.0 -> merge drops 4.4.0 and does not advertise rolled-back version
   const afterRollback = mergeReleaseCatalogs(getPublishedReleases(), getPublishedReleases());
-  assert.equal(afterRollback[0]?.version, '4.3.4.1');
+  assert.equal(afterRollback[0]?.version, '4.4.1');
   assert.equal(afterRollback.some((r) => r.version === '4.4.0'), false);
 });
 

@@ -80,11 +80,11 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Стабілізаційне оновлення Winter Stability Update',
     summary:
       'Покращення стабільності оновлень PWA, безпечне позиціонування плашки оновлення на iOS, надійний офлайн-режим та збереження різдвяного оформлення.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-07',
+    publicationStatus: 'published',
     features: [],
     improvements: [
-      'Стабілізовано механізм виявлення та застосування оновлень Service Worker (SW v35) із коректним очищенням застарілих кешів та збереженням офлайн-роботи.',
+      'Стабілізовано механізм виявлення та застосування оновлень Service Worker (SW v36) із коректним очищенням застарілих кешів та збереженням офлайн-роботи.',
       'Збережено різдвяне оформлення Christmas Signature Edition, снігопад, гірлянди, палітри, класичні теми та desktop-композицію.',
     ],
     fixes: [
@@ -94,6 +94,7 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     notificationTitle: 'Uni Schedule v4.4.1 — Winter Stability Update',
     notificationBody:
       'Покращення стабільності оновлень, позиціонування плашки на iOS та надійний офлайн-режим.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.1',
   },
   {
     id: 'rel_4_4_0_1',
