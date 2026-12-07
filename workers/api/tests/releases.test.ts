@@ -8,6 +8,8 @@ if (!globalThis.crypto) {
 
 import { bytesToBase64Url } from '../src/push/webPush';
 import { hashSyncToken, resolveTokenPepper } from '../src/security';
+import { compareSemver, RELEASES_CATALOG, type ReleaseEntry } from '../../../src/data/releases';
+import { resolveMergedReleases } from '../src/routes/releases';
 import worker from '../src/index';
 import type { Env } from '../src/types';
 
@@ -370,7 +372,15 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
     assert.equal(((await rDefaultDry.json()) as { dryRun: boolean }).dryRun, true);
     assert.equal(db.deliveries.size, 0);
 
-    // 11. Publish 4.3.4.1 -> visible; Rollback to draft -> hidden again!
+    // 11. Publish draft 4.4.0 -> visible at /api/releases/4.4.0; Rollback to draft -> hidden (404) again!
+    //     Also verify /api/releases/latest always equals the highest published SemVer in catalog.
+    const expectedHighestPublished = [...RELEASES_CATALOG]
+      .filter((r) => r.publicationStatus === 'published')
+      .sort((a, b) => compareSemver(b.version, a.version))[0]!.version;
+
+    const beforePubGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
+    assert.equal(beforePubGet.status, 404, 'Draft 4.4.0 must be hidden before publish');
+
     const pubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
         method: 'POST',
@@ -380,8 +390,13 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       env
     );
     assert.equal(pubRes.status, 200);
+    const afterPubGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
+    assert.equal(afterPubGet.status, 200, 'Published 4.4.0 must become visible via /api/releases/4.4.0');
     const latestAfterPub = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
-    assert.equal(latestAfterPub.release.version, '4.4.0');
+    assert.equal(
+      latestAfterPub.release.version,
+      compareSemver('4.4.0', expectedHighestPublished) > 0 ? '4.4.0' : expectedHighestPublished
+    );
 
     const unpubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
@@ -392,8 +407,40 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       env
     );
     assert.equal(unpubRes.status, 200);
+    const afterRollbackGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
+    assert.equal(afterRollbackGet.status, 404, 'Rolled-back draft 4.4.0 must be hidden again');
     const latestAfterRollback = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
-    assert.equal(latestAfterRollback.release.version, '4.3.4.1');
+    assert.equal(latestAfterRollback.release.version, expectedHighestPublished);
+
+    // 12. Fixture-isolated catalog verification: publishing synthetic 9.9.0 promotes it to latest,
+    //     and rolling it back to draft restores 9.8.0 as latest (independent of live RELEASES_CATALOG).
+    const baseEntry = RELEASES_CATALOG[0]!;
+    const isolatedCatalog: ReleaseEntry[] = [
+      { ...baseEntry, id: 'rel_9_9_0', version: '9.9.0', publicationStatus: 'draft', publishedAt: null },
+      { ...baseEntry, id: 'rel_9_8_0', version: '9.8.0', publicationStatus: 'published', publishedAt: '2026-12-01T00:00:00.000Z' },
+    ];
+    const isoInitial = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoInitial[0]?.version, '9.8.0');
+
+    db.releases.set('9.9.0', {
+      id: 'rel_9_9_0',
+      version: '9.9.0',
+      publication_status: 'published',
+      published_at: '2026-12-07T12:00:00.000Z',
+      eligibility_cutoff_at: '2026-12-07T12:00:00.000Z',
+      github_release_url: null,
+      updated_at: '2026-12-07T12:00:00.000Z',
+    });
+    const isoPublished = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoPublished[0]?.version, '9.9.0');
+
+    db.releases.set('9.9.0', {
+      ...db.releases.get('9.9.0')!,
+      publication_status: 'draft',
+      published_at: null,
+    });
+    const isoRolledBack = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoRolledBack[0]?.version, '9.8.0');
   });
 
   it('prevents duplicate Web Push under concurrent dispatches, crash-after-send pending, and unknown timeouts', async () => {

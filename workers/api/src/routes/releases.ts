@@ -77,8 +77,9 @@ function authorizeReleaseAdmin(
  */
 export async function resolveMergedReleases(
   env: Env,
-  options: { includeDraft?: boolean } = {}
+  options: { includeDraft?: boolean; catalog?: readonly ReleaseEntry[] } = {}
 ): Promise<Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }>> {
+  const baseCatalog = options.catalog ?? RELEASES_CATALOG;
   const dbRowsByVersion = new Map<string, DbReleaseRow>();
   try {
     const res = await env.DB.prepare(
@@ -92,7 +93,7 @@ export async function resolveMergedReleases(
     // Graceful degradation if table is not yet migrated (rollback / pre-0010 compatibility)
   }
 
-  const merged: Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }> = RELEASES_CATALOG.map((entry) => {
+  const merged: Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }> = baseCatalog.map((entry) => {
     const override = dbRowsByVersion.get(entry.version);
     if (!override) return entry;
     return {
