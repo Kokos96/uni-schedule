@@ -15,10 +15,11 @@ import type {
   ScheduleLesson,
 } from '../../../../src/integrations/universities/types';
 import {
-  CURRENT_ACADEMIC_SEMESTER,
   MAX_HISTORY_CHUNK_DAYS,
   addDaysIso,
   daysBetweenIso,
+  getAllowedHistoryBounds,
+  getKyivIsoDate,
   isValidIsoDate,
 } from '../../../../src/utils/academicCalendar';
 import { errorResponse, jsonResponse } from '../security';
@@ -894,10 +895,11 @@ export async function handleGetScheduleHistory(
   if (!isValidIsoDate(from) || !isValidIsoDate(to) || from > to) {
     return errorResponse('VALIDATION_ERROR', 'Некоректний діапазон історичних дат (from/to)', 400, corsHeaders);
   }
-  if (from < CURRENT_ACADEMIC_SEMESTER.startDate || to > CURRENT_ACADEMIC_SEMESTER.endDate) {
+  const historyBounds = getAllowedHistoryBounds(getKyivIsoDate());
+  if (from < historyBounds.minDate || to > historyBounds.maxDate) {
     return errorResponse(
       'OUT_OF_SEMESTER_BOUNDS',
-      `Історія доступна в межах поточного семестру (${CURRENT_ACADEMIC_SEMESTER.startDate} — ${CURRENT_ACADEMIC_SEMESTER.endDate})`,
+      `Історія доступна в межах дозволеного академічного періоду (${historyBounds.minDate} — ${historyBounds.maxDate})`,
       400,
       corsHeaders
     );

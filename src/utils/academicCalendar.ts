@@ -155,9 +155,28 @@ export interface HistoryChunk {
   label: string;
 }
 
+export type ResolvedAcademicPeriodKind = 'semester' | 'winter_session_or_break' | 'vacation';
+export type AcademicPeriodPublicationStatus = 'verified' | 'unverified_period';
+
+export interface AcademicPeriodResolution {
+  id: string;
+  label: string;
+  kind: ResolvedAcademicPeriodKind;
+  publicationStatus: AcademicPeriodPublicationStatus;
+  startDate: string;
+  endDate: string;
+  academicYearStart: string;
+}
+
+export interface AcademicHistoryBounds {
+  minDate: string;
+  maxDate: string;
+}
+
 /**
- * Academic calendar registry prepared for future Academic Calendar Engine integration.
- * Each semester defines verified start/end bounds for on-demand historical backfill.
+ * Academic calendar registry holding ONLY officially verified semesters.
+ * Never invent unpublished university semester dates here; future periods
+ * are resolved dynamically as `unverified_period` via `resolveAcademicPeriodForDate`.
  */
 export const ACADEMIC_SEMESTERS: ReadonlyArray<AcademicSemesterBounds> = [
   {
@@ -172,6 +191,31 @@ export const CURRENT_ACADEMIC_SEMESTER: AcademicSemesterBounds = ACADEMIC_SEMEST
 
 /** Hard upper bound for a single history backfill request (keeps Worker CPU & D1 batches low). */
 export const MAX_HISTORY_CHUNK_DAYS = 45;
+
+/** Default forward rolling buffer (days) permitted beyond the reference Kyiv date. */
+export const HISTORY_FORWARD_BUFFER_DAYS = 14;
+
+/**
+ * Returns the local YYYY-MM-DD date in Europe/Kyiv for an injected clock.
+ * Deterministic and timezone-safe across UTC Cloudflare Workers and browser timezones.
+ */
+export function getKyivIsoDate(now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Kyiv',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fallback below if Intl timeZone data is unavailable
+  }
+  return now.toISOString().slice(0, 10);
+}
 
 const UK_MONTH_NAMES = [
   'Січень',
@@ -221,12 +265,96 @@ export function getAcademicSemesterForDate(isoDate: string): AcademicSemesterBou
   return null;
 }
 
-export function isDateWithinCurrentSemester(isoDate: string): boolean {
-  return (
-    isValidIsoDate(isoDate) &&
-    isoDate >= CURRENT_ACADEMIC_SEMESTER.startDate &&
-    isoDate <= CURRENT_ACADEMIC_SEMESTER.endDate
+/**
+ * Resolves any valid ISO date into either an officially verified semester
+ * or an explicit calendar-year-safe `unverified_period` (winter session/break,
+ * spring/autumn semester, or summer vacation) without fabricating unpublished schedules.
+ */
+export function resolveAcademicPeriodForDate(isoDate: string): AcademicPeriodResolution | null {
+  if (!isValidIsoDate(isoDate)) return null;
+  const verified = getAcademicSemesterForDate(isoDate);
+  if (verified) {
+    const [y, m] = verified.startDate.split('-').map(Number);
+    const acadStartYear = (m ?? 9) >= 9 ? y! : y! - 1;
+    return {
+      ...verified,
+      kind: 'semester',
+      publicationStatus: 'verified',
+      academicYearStart: `${acadStartYear}-09-01`,
+    };
+  }
+
+  const [year, month] = isoDate.split('-').map(Number);
+  const y = year!;
+  const m = month!;
+
+  if (m === 1) {
+    return {
+      id: `${y}-winter-break`,
+      label: `Зимова сесія / канікули ${y}`,
+      kind: 'winter_session_or_break',
+      publicationStatus: 'unverified_period',
+      startDate: `${y}-01-01`,
+      endDate: `${y}-01-31`,
+      academicYearStart: `${y - 1}-09-01`,
+    };
+  }
+  if (m >= 2 && m <= 6) {
+    return {
+      id: `${y}-spring`,
+      label: `Весняний семестр ${y} (дати не опубліковано)`,
+      kind: 'semester',
+      publicationStatus: 'unverified_period',
+      startDate: `${y}-02-01`,
+      endDate: `${y}-06-30`,
+      academicYearStart: `${y - 1}-09-01`,
+    };
+  }
+  if (m >= 7 && m <= 8) {
+    return {
+      id: `${y}-summer-break`,
+      label: `Літні канікули ${y}`,
+      kind: 'vacation',
+      publicationStatus: 'unverified_period',
+      startDate: `${y}-07-01`,
+      endDate: `${y}-08-31`,
+      academicYearStart: `${y - 1}-09-01`,
+    };
+  }
+  return {
+    id: `${y}-autumn`,
+    label: `Осінній семестр ${y} (дати не опубліковано)`,
+    kind: 'semester',
+    publicationStatus: 'unverified_period',
+    startDate: `${y}-09-01`,
+    endDate: `${y}-12-31`,
+    academicYearStart: `${y}-09-01`,
+  };
+}
+
+/**
+ * Returns allowed historical schedule backfill bounds relative to `referenceIso`
+ * (defaults to current Europe/Kyiv date). Preserves all historical data back to
+ * the earliest verified semester (`2026-09-01`) and never breaks on Jan 1 rollover.
+ */
+export function getAllowedHistoryBounds(referenceIso?: string): AcademicHistoryBounds {
+  const ref = referenceIso && isValidIsoDate(referenceIso) ? referenceIso : getKyivIsoDate();
+  const minDate = ACADEMIC_SEMESTERS.reduce(
+    (earliest, sem) => (sem.startDate < earliest ? sem.startDate : earliest),
+    CURRENT_ACADEMIC_SEMESTER.startDate
   );
+  const forwardCap = addDaysIso(ref, HISTORY_FORWARD_BUFFER_DAYS);
+  const maxDate =
+    forwardCap > CURRENT_ACADEMIC_SEMESTER.endDate
+      ? forwardCap
+      : CURRENT_ACADEMIC_SEMESTER.endDate;
+  return { minDate, maxDate };
+}
+
+export function isDateWithinCurrentSemester(isoDate: string, referenceIso?: string): boolean {
+  if (!isValidIsoDate(isoDate)) return false;
+  const bounds = getAllowedHistoryBounds(referenceIso);
+  return isoDate >= bounds.minDate && isoDate <= bounds.maxDate;
 }
 
 export function formatMonthLabelUk(isoDate: string): string {

@@ -17,6 +17,8 @@ import type {
 import { formatIsoDate, getScheduleDayNumber } from '../utils/date';
 import {
   CURRENT_ACADEMIC_SEMESTER,
+  getAllowedHistoryBounds,
+  getKyivIsoDate,
   getMonthlyHistoryChunks,
   isDateWithinCurrentSemester,
   resolveHistoryChunkForDate,
@@ -620,13 +622,16 @@ export function useScheduleSource(
     activeHistoryIsoRef.current = null;
     setHistoryRequestedIso(null);
     const latestLocal = readCachedSchedule(profile);
-    const todayIso = formatIsoDate(new Date());
-    const upperBound =
+    const todayIso = getKyivIsoDate();
+    const historyBounds = getAllowedHistoryBounds(todayIso);
+    const rawUpperBound =
       latestLocal?.coveredFrom && latestLocal.coveredFrom <= todayIso
         ? latestLocal.coveredFrom
         : todayIso;
+    const upperBound =
+      rawUpperBound > historyBounds.maxDate ? historyBounds.maxDate : rawUpperBound;
 
-    const allChunks = getMonthlyHistoryChunks(CURRENT_ACADEMIC_SEMESTER.startDate, upperBound);
+    const allChunks = getMonthlyHistoryChunks(historyBounds.minDate, upperBound);
     // Filter out chunks whose entire [from, to] is already covered locally
     const missingChunks = allChunks.filter((chunk) => {
       const current = readCachedSchedule(profile);
