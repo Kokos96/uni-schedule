@@ -701,7 +701,7 @@ html[data-season="christmas"] [data-testid="golden-header-star-cluster"] {
 }
 .christmas-splash-top {
   inset-inline: 0;
-  top: 0;
+  top: clamp(10px, calc(var(--app-safe-top) * 0.62 + 6px), 52px);
   width: min(100%, 640px);
   margin-inline: auto;
 }
@@ -713,6 +713,14 @@ html[data-season="christmas"] [data-testid="golden-header-star-cluster"] {
   bottom: 0;
   width: min(100%, 640px);
   margin-inline: auto;
+}
+@media (max-width: 767px) and (min-height: 820px) {
+  .christmas-splash-top {
+    top: clamp(16px, calc(var(--app-safe-top) * 0.68 + 8px), 56px);
+  }
+  .christmas-splash-center {
+    top: calc(42% - var(--splash-ring-half));
+  }
 }
 @media (min-width: 768px) {
   .christmas-splash-scene {

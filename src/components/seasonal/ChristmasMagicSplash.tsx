@@ -426,7 +426,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
         </div>
       </div>
 
-      {/* LOWER WINTER LANDSCAPE: 4 Snow-Covered Trees + Lower Garland + Two Sculpted Snow Banks + Footer */}
+      {/* LOWER WINTER LANDSCAPE: Grounded Trees + Lower Garland + Snow Banks + Centered Valley Footer */}
       <div className="christmas-splash-landscape pointer-events-none absolute z-10">
         {/* Lower curved jewel garland connecting tree groups */}
         <ChristmasGarland
@@ -435,8 +435,8 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
           className="relative z-20 -mb-14 px-5"
         />
 
-        {/* Four Snow-Covered Christmas Trees (outer large, inner smaller) */}
-        <div className="relative z-10 flex items-end justify-between px-2 pb-4">
+        {/* Four Snow-Covered Christmas Trees seated directly into the sculpted snow banks */}
+        <div className="relative z-10 flex items-end justify-between px-2 pb-[11px]">
           <div className="flex items-end -space-x-2">
             <ChristmasTreeAccent size={86} className="christmas-splash-tree" />
             <ChristmasTreeAccent size={48} className="christmas-splash-tree-small mb-0.5" />
@@ -447,8 +447,9 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
           </div>
         </div>
 
-        {/* Two Separate Sculpted Snow Banks */}
+        {/* Two Sculpted Snow Banks anchored flush to the bottom edge, overlapping tree trunks */}
         <svg
+          data-testid="christmas-splash-snow-banks"
           viewBox="0 0 390 28"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[28px] w-full block"
           preserveAspectRatio="none"
@@ -470,8 +471,8 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
           <path d="M0 21q16 1 27-5l-8 5 26-2 15-6-7 5 26-1 22 5-34-2-18 3-30 1Z M280 21l19-5 13 1 16-5-8 6 23-2 10 2 21-4-12 5-25 2-17-1-28 4Z" fill="#cadcea"/>
         </svg>
 
-        {/* Footer */}
-        <div className="relative z-30 pb-[max(0.45rem,var(--app-safe-bottom))] pt-0.5 text-center font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-ink-muted">
+        {/* Footer centered in the open valley between trees, clear of the bottom home indicator */}
+        <div className="christmas-splash-footer pointer-events-none absolute inset-x-0 bottom-[max(0.9rem,calc(var(--app-safe-bottom)*0.72))] z-30 text-center font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-ink-muted">
           {launchCalendar.seasonLabel}
         </div>
       </div>

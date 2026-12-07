@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
+import { useBottomSheetSwipe } from '../../hooks/useBottomSheetSwipe';
 
 export interface ModalDrawerProps {
   open: boolean;
@@ -62,12 +63,21 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   const isDesktop = useIsDesktop();
   const prefersReducedMotion = useReducedMotion();
+
+  const swipe = useBottomSheetSwipe({
+    enabled: open && !isDesktop && closeOnBackdrop,
+    onDismiss: () => onCloseRef.current(),
+    scrollContainerRef: bodyScrollRef,
+    panelRef,
+    reducedMotion: Boolean(prefersReducedMotion),
+  });
 
   // Body scroll lock
   useEffect(() => {
@@ -179,7 +189,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0.12 : 0.18 }}
             onClick={closeOnBackdrop ? onClose : undefined}
-            style={{ backgroundColor: 'var(--backdrop-scrim)' }}
+            style={{ backgroundColor: 'var(--backdrop-scrim)', ...swipe.backdropStyle }}
             className={surface === 'solid' ? 'fixed inset-0' : 'fixed inset-0 backdrop-blur-[3px]'}
           />
 
@@ -191,6 +201,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             aria-labelledby={title ? titleId : undefined}
             aria-label={!title ? ariaLabel : undefined}
             aria-describedby={description ? descriptionId : undefined}
+            data-sheet-dragging={swipe.isDragging ? 'true' : undefined}
             tabIndex={-1}
             initial={panelVariants.initial}
             animate={panelVariants.animate}
@@ -202,6 +213,8 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                   ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
                   : { type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }
             }
+            style={swipe.sheetStyle}
+            {...swipe.sheetHandlers}
             className={cn(
               surface === 'solid'
                 ? 'relative z-10 flex w-full flex-col overflow-hidden border border-line bg-surface shadow-elevated outline-none'
@@ -213,13 +226,20 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             )}
           >
             {/* Mobile Drag Handle */}
-            <div className="flex justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
+            <div
+              data-sheet-drag-handle="true"
+              className="flex touch-none justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing md:hidden"
+              aria-hidden="true"
+            >
               <span className="h-1 w-10 rounded-full bg-ink-secondary/70" />
             </div>
 
             {/* Header */}
             {(title || description || showCloseButton) && (
-              <div className="flex items-start justify-between gap-3 border-b border-line/70 px-5 pt-3 pb-3.5 md:pt-4">
+              <div
+                data-sheet-drag-handle="true"
+                className="flex touch-none items-start justify-between gap-3 border-b border-line/70 px-5 pt-3 pb-3.5 md:touch-auto md:pt-4"
+              >
                 <div className="min-w-0 flex-1">
                   {title && (
                     <h2
@@ -252,7 +272,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             )}
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div ref={bodyScrollRef} className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
               {children}
             </div>
 

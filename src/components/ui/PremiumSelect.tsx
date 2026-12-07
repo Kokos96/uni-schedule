@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
+import { useBottomSheetSwipe } from '../../hooks/useBottomSheetSwipe';
 
 export interface PremiumSelectOption {
   value: string;
@@ -72,7 +73,16 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const listboxRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const swipe = useBottomSheetSwipe({
+    enabled: open && isMobile,
+    onDismiss: () => setOpen(false),
+    scrollContainerRef: listboxRef,
+    panelRef,
+    reducedMotion: Boolean(reducedMotion),
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -255,6 +265,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
       )}
 
       <div
+        ref={listboxRef}
         id={`${id}-listbox`}
         role="listbox"
         aria-label={label}
@@ -356,6 +367,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                     exit={{ opacity: 0 }}
                     transition={{ duration: reducedMotion ? 0.06 : 0.18 }}
                     onClick={() => setOpen(false)}
+                    style={swipe.backdropStyle}
                     className="absolute inset-0 bg-black/55"
                     aria-hidden="true"
                   />
@@ -364,16 +376,25 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                     role="dialog"
                     aria-modal="true"
                     aria-label={label}
+                    data-sheet-dragging={swipe.isDragging ? 'true' : undefined}
                     initial={reducedMotion ? { opacity: 0 } : { y: '100%' }}
                     animate={reducedMotion ? { opacity: 1 } : { y: 0 }}
                     exit={reducedMotion ? { opacity: 0 } : { y: '100%' }}
                     transition={{ duration: reducedMotion ? 0.08 : 0.28, ease: EASE_SHEET }}
+                    style={swipe.sheetStyle}
+                    {...swipe.sheetHandlers}
                     className="relative z-10 w-full rounded-t-[24px] border-t border-line bg-surface-elevated pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.42)]"
                   >
-                    <div className="flex justify-center pt-2.5 pb-1">
+                    <div
+                      data-sheet-drag-handle="true"
+                      className="flex touch-none justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing"
+                    >
                       <span className="h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
                     </div>
-                    <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 pb-3 pt-1">
+                    <div
+                      data-sheet-drag-handle="true"
+                      className="flex touch-none items-center justify-between gap-3 border-b border-line/70 px-4 pb-3 pt-1"
+                    >
                       <div className="min-w-0">
                         <h3 className="truncate font-serif text-base font-bold text-ink">
                           {label}

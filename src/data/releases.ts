@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.4.1';
+export const INSTALLED_APP_VERSION = '4.4.2';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -73,6 +73,28 @@ export function compareSemver(a: string, b: string): number {
  * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_4_2',
+    version: '4.4.2',
+    title: 'Uni Schedule v4.4.2 — Final Winter Polish',
+    ukTitle: 'Фінальне зимове полірування інтерфейсу та жестів',
+    summary:
+      'Універсальний swipe-to-dismiss для всіх нижніх мобільних панелей та узгоджена адаптивна композиція різдвяного splash-екрана.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [],
+    improvements: [
+      'Усі мобільні нижні панелі (Зимова сесія, деталі пари/іспиту, Що нового, Історія оновлень, форми та селектори) підтримують плавний нативний swipe-to-dismiss без конфлікту зі скролом.',
+      'Узгоджено верхній та нижній декор різдвяного запуску (ChristmasMagicSplash): верхні гілки й гірлянди враховують safe-area, а ялинки посаджені безпосередньо на снігові замети без проміжку.',
+    ],
+    fixes: [
+      'Усунуто «підвішений» зазор між ялинками та сніговим покривом у нижній композиції splash-екрана.',
+      'Опущено верхні хвойні гілки та гірлянди splash-екрана нижче системної області статус-бара без непрозорих смуг та обрізань.',
+    ],
+    notificationTitle: 'Uni Schedule v4.4.2 — Final Winter Polish',
+    notificationBody:
+      'Плавний swipe-to-dismiss для нижніх панелей і вирівняна зимова композиція запуску.',
+  },
   {
     id: 'rel_4_4_1',
     version: '4.4.1',
