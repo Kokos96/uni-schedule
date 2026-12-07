@@ -321,6 +321,14 @@ class MockD1Database {
             });
           }
           changes = 1;
+        } else if (normalized.startsWith('DELETE FROM schedule_entries WHERE group_id = ? AND updated_at < ?')) {
+          const [groupKey, cutoffUpdatedAt] = bound as [string, string];
+          for (const [k, v] of db.schedule_entries.entries()) {
+            if (v.group_id === groupKey && String(v.updated_at ?? '') < cutoffUpdatedAt) {
+              db.schedule_entries.delete(k);
+              changes += 1;
+            }
+          }
         } else if (normalized.startsWith('DELETE FROM schedule_entries WHERE group_id = ? AND updated_at != ?')) {
           const [groupKey, keepUpdatedAt] = bound as [string, string];
           for (const [k, v] of db.schedule_entries.entries()) {

@@ -23,6 +23,7 @@ import {
   isValidIsoDate,
 } from '../../../../src/utils/academicCalendar';
 import { errorResponse, jsonResponse } from '../security';
+import { persistScheduleWindowAtomically } from '../utils/schedulePersistence';
 import type { Env } from '../types';
 
 const lnuAdapter = new LnuAdapter();
@@ -810,67 +811,20 @@ export async function handleGetSchedule(
       groupKey
     );
 
-    // A2 (BUG-006) + v4.3.2 History Preservation:
-    // Insert new rows with updated_at=now first; after all inserts succeed, atomically delete
-    // stale rows ONLY within the refreshed date window (`lesson_date >= fresh.coveredFrom`) so
-    // past historical lessons remain intact across the semester!
+    // W1A-06 (V5-025): Persist schedule window atomically with deterministic row IDs,
+    // monotonic `updated_at` conflict guard, and single-batch D1 transaction so concurrent
+    // multi-instance refreshes never wipe or 2x duplicate `schedule_entries`.
     if (effectiveGroupRow?.content_hash !== contentHash) {
-      const insertStmts: D1PreparedStatement[] = [];
-      for (const lesson of fresh.lessons) {
-        insertStmts.push(
-          env.DB.prepare(
-            `INSERT INTO schedule_entries (
-               id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
-               start_time, end_time, subject, lesson_type, teacher, room,
-               building, subgroup, is_elective, status, updated_at,
-               elective_key, track_number, week_type, group_label
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(
-            crypto.randomUUID(),
-            groupKey,
-            lesson.id,
-            lesson.date ?? null,
-            lesson.dayOfWeek,
-            lesson.number,
-            lesson.startTime,
-            lesson.endTime,
-            lesson.subject,
-            lesson.lessonType,
-            lesson.teacher ?? null,
-            lesson.room ?? null,
-            lesson.building ?? null,
-            lesson.subgroup ?? null,
-            lesson.isElective ? 1 : 0,
-            lesson.status ?? 'active',
-            now,
-            lesson.electiveKey ?? null,
-            lesson.trackNumber ?? null,
-            lesson.weekType ?? null,
-            lesson.groupLabel ?? null
-          )
-        );
-      }
-      try {
-        for (let i = 0; i < insertStmts.length; i += 100) {
-          await env.DB.batch(insertStmts.slice(i, i + 100));
-        }
-        const deleteStaleStmt = isDatedRefresh
-          ? env.DB.prepare(
-              `DELETE FROM schedule_entries
-               WHERE group_id = ? AND updated_at != ?
-                 AND (lesson_date IS NULL OR (lesson_date >= ? AND lesson_date <= ?))`
-            ).bind(groupKey, now, fresh.coveredFrom!, fresh.coveredTo!)
-          : env.DB.prepare(
-              `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at != ?`
-            ).bind(groupKey, now);
-        await env.DB.batch([deleteStaleStmt, publishMetadataStmt]);
-      } catch (writeErr) {
-        // Clean up any partial rows from this failed attempt; preserve prior valid rows
-        await env.DB.prepare(
-          `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at = ?`
-        ).bind(groupKey, now).run().catch(() => {});
-        throw writeErr;
-      }
+      await persistScheduleWindowAtomically({
+        db: env.DB,
+        groupKey,
+        lessons: fresh.lessons,
+        nowIso: now,
+        isDatedRefresh,
+        coveredFrom: fresh.coveredFrom,
+        coveredTo: fresh.coveredTo,
+        publishMetadataStmt,
+      });
     } else {
       await publishMetadataStmt.run();
     }
