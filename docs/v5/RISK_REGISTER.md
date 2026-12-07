@@ -1,0 +1,13 @@
+# UNI SCHEDULE v5.0.0 — RISK REGISTER (`V5.05`)
+
+| Risk ID | Linked Findings | Category | Likelihood | Impact | Residual Risk & Mitigation |
+|---|---|---|---|---|---|
+| **R-01** | `V5-016` | **Date-Bomb (`2027-01-01`)** | **Certain** (24 days) | **High** | Hardcoded `2026-autumn` end date (`2026-12-31`) breaks `/api/schedule/history`, `loadFullSemesterHistory`, and builtin mode on Jan 1, 2027. **Must fix in Wave 1 (`V5.06`).** |
+| **R-02** | `V5-017` | **Winter Session Stampede** | **High** (imminent Dec/Jan) | **High** | Empty regular-class windows during Winter Session hammer `dekanat.lnu.edu.ua` and trap users in infinite refresh / `outside_coverage`. **Fix in Wave 1 (`V5.06`).** |
+| **R-03** | `V5-007`, `V5-008` | **Security (SSRF & Missing CSP)** | **Medium** | **High** | Open registration + denylist push URL allows Worker SSRF/VAPID leakage; missing CSP amplifies any future XSS against `localStorage.syncToken`. **Fix in Wave 2 (`V5.07`).** |
+| **R-04** | `V5-025`, `V5-026`, `V5-027`, `V5-028` | **Backend/D1 Scale & Corruption** | **Medium-High** | **High** | Concurrent schedule writes can wipe/double D1 rows; Cron hits 50-subrequest limit & permanently drops pushes; 4 tables grow unboundedly (`7.45 MB`). **Fix in Wave 1–2 (`V5.06–V5.07`).** |
+| **R-05** | `V5-039`, `V5-040`, `V5-041` | **PWA Update & Attendance Data Loss** | **Medium** | **High** | First-visit Update Banner deadlock causes lazy-chunk crash; >500 attendance mutations poison sync forever; stale `recordsRef` can wipe toggles/imports. **Fix in Wave 1 (`V5.06`).** |
+| **R-06** | `V5-045`, `V5-046`, `V5-047`, `V5-048`, `V5-013`, `V5-006` | **Safe Migration Premature Rollout** | **High** (if shipped as-is) | **High** | Crash recovery fails to rehydrate React state; `ViewportMigrationCard` vanishes on tap; Push restored notice false-positives; `+42 kB` entry bloat. **Gate behind Wave 3 (`V5.08`) + physical iOS acceptance (`G5`).** |
+| **R-07** | `V5-001`, `V5-002`, `V5-004` | **CI & Regression Blindness** | **High** | **Medium** | Missing GitHub Actions + failing backend test + WSL Node 18 vs 22 mismatch allow regressions to reach `main`. **Fix in Wave 1 (`V5.06`).** |
+| **R-08** | `V5-008`, `V5-042` | **CSP / SW Rollout Regression** | **Medium** | **High** | Overly strict CSP could block Google Fonts/API/SW; SW cache refactor could break offline cold start. **Mitigate via Vercel Preview + staging + SW monotonic bump (`v40+`) + physical iOS test.** |
+| **R-09** | `V5-029` | **Production D1 Migration Risk** | **Low** | **High** | Adding indexes/columns on live `7.45 MB` D1 requires pre-migration `wrangler d1 export`, staging verification (`uni-schedule-staging-db`), and D1 Time Travel bookmark. |
