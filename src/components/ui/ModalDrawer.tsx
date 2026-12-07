@@ -189,23 +189,27 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0.12 : 0.18 }}
             onClick={closeOnBackdrop ? onClose : undefined}
-            style={{ backgroundColor: 'var(--backdrop-scrim)', ...swipe.backdropStyle }}
-            className={surface === 'solid' ? 'fixed inset-0' : 'fixed inset-0 backdrop-blur-[3px]'}
-          />
+            className="fixed inset-0"
+          >
+            <motion.div
+              data-testid="modal-drawer-backdrop"
+              style={{
+                backgroundColor: 'var(--backdrop-scrim)',
+                opacity: isDesktop ? 1 : swipe.backdropOpacity,
+              }}
+              className={surface === 'solid' ? 'h-full w-full' : 'h-full w-full backdrop-blur-[3px]'}
+            />
+          </motion.div>
 
-          {/* Dialog / Bottom Sheet Surface */}
+          {/* Outer Entry/Exit Wrapper (never fights inner direct-manipulation MotionValue y) */}
           <motion.div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title ? titleId : undefined}
-            aria-label={!title ? ariaLabel : undefined}
-            aria-describedby={description ? descriptionId : undefined}
-            data-sheet-dragging={swipe.isDragging ? 'true' : undefined}
-            tabIndex={-1}
             initial={panelVariants.initial}
             animate={panelVariants.animate}
-            exit={panelVariants.exit}
+            exit={
+              swipe.wasDismissedBySwipeRef.current
+                ? { opacity: 0, transition: { duration: 0.01 } }
+                : panelVariants.exit
+            }
             transition={
               prefersReducedMotion
                 ? { duration: 0.12 }
@@ -213,18 +217,28 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                   ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
                   : { type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }
             }
-            style={swipe.sheetStyle}
-            {...swipe.sheetHandlers}
-            className={cn(
-              surface === 'solid'
-                ? 'relative z-10 flex w-full flex-col overflow-hidden border border-line bg-surface shadow-elevated outline-none'
-                : 'glass-strong relative z-10 flex w-full flex-col overflow-hidden outline-none',
-              'max-h-[90dvh] rounded-t-3xl rounded-b-none pb-safe',
-              'md:max-h-[85dvh] md:rounded-2xl md:pb-0',
-              maxWidthClassName,
-              className
-            )}
+            className={cn('relative z-10 flex w-full justify-center', maxWidthClassName)}
           >
+            {/* Dialog / Bottom Sheet Direct-Manipulation Surface */}
+            <motion.div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={title ? titleId : undefined}
+              aria-label={!title ? ariaLabel : undefined}
+              aria-describedby={description ? descriptionId : undefined}
+              tabIndex={-1}
+              style={isDesktop ? undefined : { y: swipe.y }}
+              {...swipe.sheetHandlers}
+              className={cn(
+                surface === 'solid'
+                  ? 'relative flex w-full flex-col overflow-hidden border border-line bg-surface shadow-elevated outline-none'
+                  : 'glass-strong relative flex w-full flex-col overflow-hidden outline-none',
+                'max-h-[90dvh] rounded-t-3xl rounded-b-none pb-safe',
+                'md:max-h-[85dvh] md:rounded-2xl md:pb-0',
+                className
+              )}
+            >
             {/* Mobile Drag Handle */}
             <div
               data-sheet-drag-handle="true"
@@ -282,6 +296,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                 {footer}
               </div>
             )}
+            </motion.div>
           </motion.div>
         </div>
       )}

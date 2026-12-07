@@ -48,7 +48,7 @@ describe('H01-UPDATE-01 / H01-UPDATE-02 — Update Banner Safe-Area & Lifecycle 
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf-8');
     assert.ok(html.includes('lastNotifiedWorker'));
     assert.ok(html.includes('window.__pendingSwUpdate = detail'));
-    assert.ok(html.includes('winter-final-polish-v4.4.2-20261207'));
+    assert.ok(html.includes('winter-final-polish-v4.4.2-native-gestures-20261207'));
     assert.ok(html.includes('content="black-translucent"'));
   });
 });

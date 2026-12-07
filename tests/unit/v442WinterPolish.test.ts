@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { shouldDismissBottomSheet } from '../../src/hooks/useBottomSheetSwipe';
+import { computeSheetDragY, shouldDismissBottomSheet } from '../../src/hooks/useBottomSheetSwipe';
 
 const ROOT = process.cwd();
 
@@ -21,8 +21,16 @@ describe('v4.4.2 Final Winter Polish — W01 Bottom Sheet Swipe & W02–W04 Spla
 
     // Fast flick past minimum velocity offset (36px) dismisses cleanly
     assert.equal(shouldDismissBottomSheet(48, 0.72, 500), true);
-    // Very tiny flick (<36px) does not accidentally dismiss
+    // Very tiny flick (<32px) does not accidentally dismiss
     assert.equal(shouldDismissBottomSheet(24, 0.9, 500), false);
+
+    // Direct-manipulation 1:1 displacement + damped upward rubber-band resistance
+    assert.equal(computeSheetDragY(25, true), 25);
+    assert.equal(computeSheetDragY(75, true), 75);
+    assert.equal(computeSheetDragY(150, true), 150);
+    assert.equal(computeSheetDragY(-50, true), -6);
+    assert.equal(computeSheetDragY(-200, true), -14);
+    assert.equal(computeSheetDragY(-50, false), 0);
   });
 
   it('W01: wires shared useBottomSheetSwipe into both ModalDrawer and PremiumSelect without desktop activation', () => {

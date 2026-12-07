@@ -367,24 +367,36 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                     exit={{ opacity: 0 }}
                     transition={{ duration: reducedMotion ? 0.06 : 0.18 }}
                     onClick={() => setOpen(false)}
-                    style={swipe.backdropStyle}
-                    className="absolute inset-0 bg-black/55"
+                    className="absolute inset-0"
                     aria-hidden="true"
-                  />
+                  >
+                    <motion.div
+                      style={{ opacity: swipe.backdropOpacity }}
+                      className="h-full w-full bg-black/55"
+                    />
+                  </motion.div>
                   <motion.div
-                    ref={panelRef}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={label}
-                    data-sheet-dragging={swipe.isDragging ? 'true' : undefined}
                     initial={reducedMotion ? { opacity: 0 } : { y: '100%' }}
                     animate={reducedMotion ? { opacity: 1 } : { y: 0 }}
-                    exit={reducedMotion ? { opacity: 0 } : { y: '100%' }}
+                    exit={
+                      swipe.wasDismissedBySwipeRef.current
+                        ? { opacity: 0, transition: { duration: 0.01 } }
+                        : reducedMotion
+                          ? { opacity: 0 }
+                          : { y: '100%' }
+                    }
                     transition={{ duration: reducedMotion ? 0.08 : 0.28, ease: EASE_SHEET }}
-                    style={swipe.sheetStyle}
-                    {...swipe.sheetHandlers}
-                    className="relative z-10 w-full rounded-t-[24px] border-t border-line bg-surface-elevated pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.42)]"
+                    className="relative z-10 w-full"
                   >
+                    <motion.div
+                      ref={panelRef}
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={label}
+                      style={{ y: swipe.y }}
+                      {...swipe.sheetHandlers}
+                      className="relative w-full rounded-t-[24px] border-t border-line bg-surface-elevated pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.42)]"
+                    >
                     <div
                       data-sheet-drag-handle="true"
                       className="flex touch-none justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing"
@@ -415,6 +427,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                       </button>
                     </div>
                     {optionsListContent}
+                    </motion.div>
                   </motion.div>
                 </div>
               ) : (
