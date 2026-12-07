@@ -572,7 +572,13 @@ export async function handleGetSchedule(
   // Serve shared group cache if fresh, faculty-compatible, and not force-refreshed.
   // Keep standard /api/schedule responses slim (active window: last 14d + upcoming) while
   // advertising full D1 `historyAvailableFrom` for on-demand /api/schedule/history requests.
-  const activeMinDate = addDaysIso(new Date().toISOString().slice(0, 10), -ACTIVE_SCHEDULE_LOOKBACK_DAYS);
+  // W1A-02 (V5-017): Allow confirmed valid empty active windows (e.g. Winter Session / Vacation)
+  // to hit cache when `covered_to >= todayKyivIso`, preventing cache-miss stampedes.
+  const todayKyivIso = getKyivIsoDate();
+  const activeMinDate = addDaysIso(todayKyivIso, -ACTIVE_SCHEDULE_LOOKBACK_DAYS);
+  const canServeEmptyActiveWindow = Boolean(
+    effectiveGroupRow?.covered_to && effectiveGroupRow.covered_to >= todayKyivIso
+  );
   if (!force && effectiveGroupRow && facultyMatches && isFreshTimestamp(effectiveGroupRow.last_synced_at, cacheTtl)) {
     const cached = await readCachedGroupSchedule(
       env.DB,
@@ -580,7 +586,7 @@ export async function handleGetSchedule(
       resolvedGroupName,
       effectiveGroupRow.last_synced_at!,
       cacheCoverage,
-      { minDate: activeMinDate }
+      { minDate: activeMinDate, allowEmpty: canServeEmptyActiveWindow }
     );
     if (cached) {
       return jsonResponse(
@@ -610,6 +616,75 @@ export async function handleGetSchedule(
     }
 
     if (fresh.lessons.length === 0) {
+      const isConfirmedValidEmptyWindow =
+        fresh.sourceType === 'dated' &&
+        isValidIsoDate(fresh.coveredFrom) &&
+        isValidIsoDate(fresh.coveredTo);
+
+      if (isConfirmedValidEmptyWindow) {
+        const mergedEmptyFrom =
+          effectiveGroupRow?.covered_from &&
+          isValidIsoDate(effectiveGroupRow.covered_from) &&
+          effectiveGroupRow.covered_from < fresh.coveredFrom!
+            ? effectiveGroupRow.covered_from
+            : fresh.coveredFrom!;
+        const mergedEmptyTo =
+          effectiveGroupRow?.covered_to &&
+          isValidIsoDate(effectiveGroupRow.covered_to) &&
+          effectiveGroupRow.covered_to > fresh.coveredTo!
+            ? effectiveGroupRow.covered_to
+            : fresh.coveredTo!;
+
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO university_groups (
+               id, university_id, faculty_id, course, group_code, group_name, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            groupKey,
+            universityId,
+            verifiedFacultyId,
+            inferredCourse,
+            resolvedGroupName,
+            resolvedGroupName,
+            now
+          ),
+          env.DB.prepare(
+            `DELETE FROM schedule_entries
+             WHERE group_id = ? AND lesson_date IS NOT NULL
+               AND lesson_date >= ? AND lesson_date <= ?`
+          ).bind(groupKey, fresh.coveredFrom!, fresh.coveredTo!),
+          env.DB.prepare(
+            `UPDATE university_groups
+             SET last_synced_at = ?,
+                 schedule_source_type = 'dated',
+                 covered_from = ?,
+                 covered_to = ?
+             WHERE id = ?`
+          ).bind(now, mergedEmptyFrom, mergedEmptyTo, groupKey),
+          env.DB.prepare(
+            `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+             VALUES (?, ?, 'success', 0, 'valid_empty_window', ?)`
+          ).bind(crypto.randomUUID(), groupKey, now),
+        ]);
+
+        return jsonResponse(
+          {
+            schedule: {
+              ...fresh,
+              fetchedAt: now,
+              coveredFrom: mergedEmptyFrom,
+              coveredTo: mergedEmptyTo,
+              historyAvailableFrom: mergedEmptyFrom,
+            },
+            cacheHit: false,
+            stale: false,
+          },
+          200,
+          corsHeaders
+        );
+      }
+
       await env.DB.prepare(
         `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
          VALUES (?, ?, 'skipped', 0, ?, ?)`
@@ -622,14 +697,15 @@ export async function handleGetSchedule(
         )
         .run();
 
-      // Preserve existing cached schedule if upstream returned empty
+      // Preserve existing cached schedule (bounded to active window) if upstream returned an unverified/warning empty
       if (effectiveGroupRow?.last_synced_at && facultyMatches) {
         const staleCache = await readCachedGroupSchedule(
           env.DB,
           groupKey,
           resolvedGroupName,
           effectiveGroupRow.last_synced_at,
-          cacheCoverage
+          cacheCoverage,
+          { minDate: activeMinDate }
         );
         if (staleCache) {
           staleCache.warnings.push(
