@@ -3,6 +3,9 @@
   "private": true,
   "version": "4.4.0.1",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0 <23.0.0"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "typecheck": "tsc --noEmit",
