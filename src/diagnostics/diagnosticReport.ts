@@ -81,5 +81,6 @@ export function formatDiagnosticReport(
       adaptiveScale: s.canvas.adaptiveScale, particleCount: s.canvas.particleCount, topPaint: s.canvas.topPaint } : null,
     splash: s.splash ? { bounds: s.splash.bounds, phase: s.splash.phase,
       topArtwork: s.splash.topArtwork, pines: s.splash.pines } : null,
+    updateBanner: s.updateBanner ?? null,
   })) }, null, mode === 'full' ? 2 : undefined);
 }

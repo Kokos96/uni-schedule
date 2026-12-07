@@ -1,11 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowsClockwise, WifiSlash, X } from '@phosphor-icons/react';
-import {
-  glassPanelVariants,
-  reducedPageTransitionVariants,
-  useAppReducedMotion,
-} from '../../lib/motion';
 
 export interface OfflineBannerProps {
   isOnline: boolean;
@@ -14,17 +9,22 @@ export interface OfflineBannerProps {
   onDismissUpdate: () => void;
 }
 
+/**
+ * Opacity-only transitions keep interactive banner bounding-box coordinates stable
+ * with zero vertical transform drift into the iOS status-bar / Dynamic Island zone.
+ */
+const STABLE_BANNER_VARIANTS = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.16 } },
+  exit: { opacity: 0, transition: { duration: 0.12 } },
+};
+
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   isOnline,
   updateAvailable,
   onApplyUpdate,
   onDismissUpdate,
 }) => {
-  const reducedMotion = useAppReducedMotion();
-  const variants = reducedMotion
-    ? reducedPageTransitionVariants
-    : glassPanelVariants;
-
   return (
     <div
       className="flex flex-col gap-2"
@@ -35,7 +35,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
         {!isOnline && (
           <motion.div
             key="offline-banner"
-            variants={variants}
+            data-testid="offline-banner"
+            variants={STABLE_BANNER_VARIANTS}
             initial="initial"
             animate="animate"
             exit="exit"
@@ -58,13 +59,14 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
         {updateAvailable && (
           <motion.div
             key="update-banner"
-            variants={variants}
+            data-testid="update-banner"
+            variants={STABLE_BANNER_VARIANTS}
             initial="initial"
             animate="animate"
             exit="exit"
             role="status"
             aria-live="polite"
-            className="glass-amber-lit flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2"
+            className="glass-amber-lit flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2 shadow-elevated"
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <span
@@ -81,6 +83,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
+                data-testid="update-banner-apply-btn"
                 onClick={onApplyUpdate}
                 style={{
                   backgroundColor: 'var(--status-excused-bg)',
@@ -92,6 +95,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               </button>
               <button
                 type="button"
+                data-testid="update-banner-dismiss-btn"
                 onClick={onDismissUpdate}
                 aria-label="Закрити сповіщення про оновлення"
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-elevated/70 hover:text-ink"

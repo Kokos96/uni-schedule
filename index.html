@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="uni-schedule-test-build" content="winter-h01-20261205-c" />
+    <meta name="uni-schedule-test-build" content="winter-h01-recovery-v30-update-hotfix-20261207" />
     <meta name="apple-mobile-web-app-title" content="Розклад" />
     <style id="theme-canvas-bootstrap">html, body, #root { background-color: var(--bg-canvas, #242522); }</style>
     <!-- __UNI_THEME_BOOTSTRAP__ -->
@@ -35,18 +35,20 @@
             .then(function (registration) {
               window.__swRegistration = registration;
 
+              var lastNotifiedWorker = null;
               function notifyUpdate(worker) {
-                if (!worker) return;
+                if (!worker || worker === lastNotifiedWorker) return;
+                lastNotifiedWorker = worker;
+                var detail = {
+                  registration: registration,
+                  worker: worker,
+                  applyUpdate: function () {
+                    worker.postMessage({ type: 'SKIP_WAITING' });
+                  },
+                };
+                window.__pendingSwUpdate = detail;
                 window.dispatchEvent(
-                  new CustomEvent('sw-update-available', {
-                    detail: {
-                      registration: registration,
-                      worker: worker,
-                      applyUpdate: function () {
-                        worker.postMessage({ type: 'SKIP_WAITING' });
-                      },
-                    },
-                  })
+                  new CustomEvent('sw-update-available', { detail: detail })
                 );
               }
 

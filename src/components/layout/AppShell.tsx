@@ -19,6 +19,7 @@ export interface AppShellProps {
   pageTitle?: string;
   headerActions?: React.ReactNode;
   banner?: React.ReactNode;
+  hasBanner?: boolean;
   bottomNav?: React.ReactNode;
   launchRevealed?: boolean;
   launchPhase?: LaunchPhase;
@@ -51,6 +52,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   pageTitle,
   headerActions,
   banner,
+  hasBanner = false,
   bottomNav,
   launchRevealed = true,
   launchPhase = 'done',
@@ -118,7 +120,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           id="main-content"
           aria-hidden={!launchRevealed || undefined}
           tabIndex={-1}
-          className={`relative flex-1 w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 ${isChristmas ? 'pt-[max(2.75rem,calc(env(safe-area-inset-top)+2.25rem))]' : 'pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))]'} lg:pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10 focus:outline-none ${
+          className={`relative flex-1 w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 ${
+            hasBanner
+              ? 'pt-3'
+              : isChristmas
+                ? 'pt-[max(2.75rem,calc(env(safe-area-inset-top)+2.25rem))]'
+                : 'pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))]'
+          } lg:pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-10 focus:outline-none ${
             launchRevealed ? '' : 'pointer-events-none'
           }`}
         >

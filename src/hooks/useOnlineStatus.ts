@@ -1,9 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-interface SwUpdateEventDetail {
+export interface SwUpdateEventDetail {
   registration?: ServiceWorkerRegistration;
   worker?: ServiceWorker;
   applyUpdate?: () => void;
+}
+
+export interface UpdateLifecycleDiagnostics {
+  bannerShowCount: number;
+  controllerChangeCount: number;
+  reloadReasons: string[];
+  lastEventAtMs: number | null;
+}
+
+declare global {
+  interface Window {
+    __pendingSwUpdate?: SwUpdateEventDetail | null;
+    __uniUpdateDiag?: UpdateLifecycleDiagnostics;
+  }
+}
+
+function getUpdateDiag(): UpdateLifecycleDiagnostics {
+  if (typeof window === 'undefined') {
+    return { bannerShowCount: 0, controllerChangeCount: 0, reloadReasons: [], lastEventAtMs: null };
+  }
+  if (!window.__uniUpdateDiag) {
+    window.__uniUpdateDiag = {
+      bannerShowCount: 0,
+      controllerChangeCount: 0,
+      reloadReasons: [],
+      lastEventAtMs: null,
+    };
+  }
+  return window.__uniUpdateDiag;
 }
 
 export interface UseOnlineStatusResult {
@@ -13,7 +42,7 @@ export interface UseOnlineStatusResult {
   dismissUpdate: () => void;
 }
 
-/** Track network connectivity and Service Worker update availability. */
+/** Track network connectivity and Service Worker update availability safely without reload loops. */
 export const useOnlineStatus = (): UseOnlineStatusResult => {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -21,6 +50,9 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
 
   const applyUpdateRef = useRef<(() => void) | null>(null);
+  const activeWaitingWorkerRef = useRef<ServiceWorker | null>(null);
+  const dismissedWorkerRef = useRef<ServiceWorker | null>(null);
+  const userRequestedUpdateRef = useRef<boolean>(false);
   const reloadingRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -32,32 +64,65 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
+    const processUpdateDetail = (detail?: SwUpdateEventDetail | null) => {
+      if (!detail) return;
+      const incomingWorker = detail.worker ?? detail.registration?.waiting ?? null;
+
+      // Never re-show the banner for the exact same waiting worker the user already dismissed
+      if (incomingWorker && dismissedWorkerRef.current === incomingWorker) {
+        return;
+      }
+
+      if (incomingWorker) {
+        activeWaitingWorkerRef.current = incomingWorker;
+      }
+      if (detail.applyUpdate) {
+        applyUpdateRef.current = detail.applyUpdate;
+      } else if (incomingWorker) {
+        applyUpdateRef.current = () => incomingWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+
+      const diag = getUpdateDiag();
+      diag.bannerShowCount += 1;
+      diag.lastEventAtMs = Math.round(performance.now());
+      setUpdateAvailable(true);
+    };
+
     const handleSwUpdate = (event: Event) => {
       const customEvent = event as CustomEvent<SwUpdateEventDetail>;
-      const detail = customEvent.detail;
-      if (detail?.applyUpdate) {
-        applyUpdateRef.current = detail.applyUpdate;
-      } else if (detail?.worker) {
-        const worker = detail.worker;
-        applyUpdateRef.current = () => worker.postMessage({ type: 'SKIP_WAITING' });
-      }
-      setUpdateAvailable(true);
+      processUpdateDetail(customEvent.detail);
     };
 
     window.addEventListener('sw-update-available', handleSwUpdate);
 
-    // Only reload on controllerchange when upgrading an already-controlled page.
-    // On first-time SW install (controller was null at boot), clients.claim() must NOT
-    // reload the page mid-startup (prevents duplicate cold-launch splash).
+    // Pick up any waiting SW discovered before React mounted
+    if (window.__pendingSwUpdate) {
+      processUpdateDetail(window.__pendingSwUpdate);
+    }
+
+    // Only reload on controllerchange when upgrading an already-controlled page
+    // AND the user explicitly requested the update (prevents unsolicited reload / repeated splash).
     const hadControllerAtMount =
       typeof navigator !== 'undefined' &&
       'serviceWorker' in navigator &&
       Boolean(navigator.serviceWorker.controller);
 
     const handleControllerChange = () => {
-      if (!hadControllerAtMount) return;
+      const diag = getUpdateDiag();
+      diag.controllerChangeCount += 1;
+      diag.lastEventAtMs = Math.round(performance.now());
+
+      if (!hadControllerAtMount) {
+        diag.reloadReasons.push('ignored:no-initial-controller');
+        return;
+      }
+      if (!userRequestedUpdateRef.current) {
+        diag.reloadReasons.push('ignored:unsolicited-controllerchange');
+        return;
+      }
       if (reloadingRef.current) return;
       reloadingRef.current = true;
+      diag.reloadReasons.push('user-confirmed-update');
       window.location.reload();
     };
 
@@ -79,15 +144,27 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
   }, []);
 
   const applyUpdate = useCallback(() => {
+    userRequestedUpdateRef.current = true;
+    setUpdateAvailable(false);
+    if (typeof window !== 'undefined') {
+      window.__pendingSwUpdate = null;
+    }
     if (applyUpdateRef.current) {
       applyUpdateRef.current();
     } else if (typeof window !== 'undefined') {
+      const diag = getUpdateDiag();
+      diag.reloadReasons.push('direct-apply-fallback');
       window.location.reload();
     }
-    setUpdateAvailable(false);
   }, []);
 
   const dismissUpdate = useCallback(() => {
+    if (activeWaitingWorkerRef.current) {
+      dismissedWorkerRef.current = activeWaitingWorkerRef.current;
+    }
+    if (typeof window !== 'undefined') {
+      window.__pendingSwUpdate = null;
+    }
     setUpdateAvailable(false);
   }, []);
 

@@ -742,17 +742,19 @@ const AppContent: React.FC = () => {
         deadlinesBadgeCount={deadlinesBadgeCount}
         liveLessonName={liveLessonName}
         liveStatusLabel={liveStatusLabel}
+        hasBanner={!isOnline || (updateAvailable && launchPhase === 'done')}
         banner={
           <div
+            data-testid="interactive-banner-slot"
             className={
-              !isOnline || updateAvailable
-                ? 'w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 pt-3'
+              !isOnline || (updateAvailable && launchPhase === 'done')
+                ? 'relative z-30 w-full max-w-7xl mx-auto px-3 xs:px-4 lg:px-8 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] lg:pt-3'
                 : undefined
             }
           >
             <OfflineBanner
               isOnline={isOnline}
-              updateAvailable={updateAvailable}
+              updateAvailable={updateAvailable && launchPhase === 'done'}
               onApplyUpdate={applyUpdate}
               onDismissUpdate={dismissUpdate}
             />

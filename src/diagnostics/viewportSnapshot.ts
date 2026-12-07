@@ -92,6 +92,26 @@ export function captureViewportSnapshot(label = 'manual') {
           topPaintInsideViewBox: b.y >= v.y && b.y + b.height <= v.y + v.height };
       }) } : null,
     main: document.querySelector('#main-content') ? style(document.querySelector('#main-content')!) : null,
+    updateBanner: (() => {
+      const bannerEl = document.querySelector<HTMLElement>('[data-testid="update-banner"]');
+      const applyBtn = document.querySelector<HTMLElement>('[data-testid="update-banner-apply-btn"]');
+      const reg = (window as Window & { __swRegistration?: ServiceWorkerRegistration }).__swRegistration;
+      const diag = (window as Window & { __uniUpdateDiag?: Record<string, unknown> }).__uniUpdateDiag ?? null;
+      return {
+        bannerRect: rect(bannerEl),
+        applyButtonRect: rect(applyBtn),
+        bannerStyle: bannerEl ? style(bannerEl) : null,
+        swRegistration: reg
+          ? {
+              hasWaiting: Boolean(reg.waiting),
+              waitingState: reg.waiting?.state ?? null,
+              activeState: reg.active?.state ?? null,
+              controllerScript: navigator.serviceWorker?.controller?.scriptURL ?? null,
+            }
+          : null,
+        lifecycle: diag,
+      };
+    })(),
     root: style(document.documentElement), body: style(document.body)
   };
 }
