@@ -5,35 +5,33 @@
 ## Current State
 
 - **Target Release:** `Uni Schedule v5.0.0 — Final Architecture & Quality Release`
-- **Completed Phases:** `V5.00` (Conditionally Accepted at G0), `V5.01–V5.05` (Read-Only MEGA AUDIT Complete)
-- **Current Gate:** **`OWNER GATE G1 — READY FOR REVIEW (STOPPED)`**
-- **Last Updated:** `2026-12-07`
-- **Active Local Docs Branch:** `v5/mega-audit-docs` (contains `docs/v5/` audit deliverables only; zero app/test code edits)
+- **Completed:** `V5.00` (Conditionally Accepted at G0), `V5.01–V5.05` (Conditionally Accepted at G1), **Wave 1A (`V5.06` — `12` findings `FIXED_LOCAL`, `1` `PARTIALLY_FIXED`)**
+- **Current Gate:** **`OWNER GATE — WAVE 1A COMPLETE (STOPPED)`**
+- **Last Updated:** `2026-12-08`
+- **Active Local Implementation Branch:** `v5/wave1-data-sync-ci` (branched from `main` @ `a07777d`; **NO Safe Migration diff**)
 
-## Frozen Production & Baseline Checkpoints (Untouched)
+## Frozen Production & Baseline Checkpoints (100% Untouched)
 
-- **Production Version:** `v4.4.2 — Final Winter Polish` (`https://uni-schedule-opal.vercel.app`, `dpl_5W74j4uhhYTKmkEZgcDsBe1C8C66`, `SW v39`)
+- **Production:** `v4.4.2 — Final Winter Polish` (`https://uni-schedule-opal.vercel.app`, `dpl_5W74j4uhhYTKmkEZgcDsBe1C8C66`, `SW v39`)
 - **Local `main` == `origin/main` == `v4.4.2`:** `a07777d79de0237aa612c121e30f8ec1362fe118`
-- **Safe Migration Local Candidate:** `v5/phase0-safe-migration-candidate` @ `4686545625b11c4292045036247184714b691918` (impl `8999fbc`, original `4239f02`) — **Status: `LOCAL CANDIDATE VERIFIED / PHYSICAL ACCEPTANCE PENDING` (3 P1 residual blockers found in MEGA AUDIT: `V5-045`, `V5-046`, `V5-047`)**
+- **MEGA AUDIT Docs Checkpoint (`v5/mega-audit-docs`):** `bde39abe7a01fda68726f06120ba7367f10ee699`
+- **Safe Migration Candidate (`v5/phase0-safe-migration-candidate`):** `4686545625b11c4292045036247184714b691918` (impl `8999fbc`, original `4239f02`) — **`BLOCKED FOR PRODUCTION`**
 
-## Phase V5.01–V5.05 MEGA AUDIT Summary
+## Findings Tally (`51` Total — Full Reconciliation in `FINDINGS_TRACEABILITY.md`)
 
-- [x] **V5.01** Code & Architecture Audit (`ARCHITECTURE_REPORT.md`, `COVERAGE_MATRIX.md` — 312 tracked files classified, 84.8% production code LOC manually reviewed, 100% backend reviewed).
-- [x] **V5.02** Global Bug Investigation (frontend, academic integrity, LNU parser, PWA/SW, sync, Safe Migration diff — all confirmed bugs backed by `file:line` & repro).
-- [x] **V5.03** Defensive Cybersecurity & Privacy Audit (`SECURITY_FINDINGS.md` — SSRF/VAPID, missing Vercel CSP/security headers, `no-store`, admin auth, external URLs, supply chain).
-- [x] **V5.04** Database, API & Infrastructure Audit (`DATABASE_REPORT.md`, `INFRASTRUCTURE_REPORT.md`, `PERFORMANCE_BASELINE.md`, `CLEANUP_INVENTORY.md` — verified live Vercel, Cloudflare D1 `7.45 MB` & 11/11 migrations, Worker secrets names, GitHub repo read-only).
-- [x] **V5.05** Consolidation & Remediation Planning (`MEGA_AUDIT_REPORT.md`, `DEFECT_REGISTRY.md`, `defect-registry.json`, `RISK_REGISTER.md`, `REMEDIATION_PLAN.md`, `TEST_MATRIX.md`).
-- [ ] **Owner Gate G1 Decision** — **STOPPED HERE.** Awaiting owner approval before starting `V5.06–V5.13`.
+- **`FIXED_LOCAL` (Wave 1A):** **12** (`V5-001`, `V5-002`, `V5-004`, `V5-016`, `V5-017`, `V5-018`, `V5-019`, `V5-020`, `V5-025`, `V5-039`, `V5-040`, `V5-041`)
+- **`PARTIALLY_FIXED`:** **1** (`V5-014` — `workers/api/package-lock.json` committed; 4 root dev advisories open)
+- **`OPEN`:** **38** (Remaining Open/Partial by severity: `P0`: **0** | `P1`: **12** | `P2`: **21** | `P3`: **6**)
 
-## Unified Findings Tally (`51` Total)
+## Wave 1A Verification Summary (Node `v22.23.5`)
 
-- **Severity:** `P0`: **0** | `P1`: **22** | `P2`: **23** | `P3`: **6**
-- **Confidence:** `High`: **51**
-- **Baseline Split:** `both`: **44** | `safe-migration-candidate (8999fbc)` only: **6** | `production (v4.4.2)` only: **1**
+- Frontend `typecheck`: **PASS** | Backend `typecheck:api`: **PASS** | `lint:static`: **PASS (137 files, 0 violations)**
+- Frontend `test:unit`: **225/225 PASS** (vs `211/211` baseline)
+- Backend `test:api`: **45/45 PASS** (vs `33/34` baseline)
+- Production `build`: **PASS** (`531.08 kB` / `158.59 kB` gz, `7.96s`)
+- `git diff --check`: **PASS**
 
-## Strict Audit Freeze Compliance
+## Next Step (Awaiting Owner Authorization)
 
-- Zero edits to `src/`, `workers/api/src/`, `public/`, `tests/`, `workers/api/tests/`, `package.json`, `vercel.json`, or `wrangler.toml`.
-- Zero deletions of files, dependencies, branches, deployments, or Cloudflare resources.
-- Zero mutations to `main`, GitHub remote, Vercel production, Cloudflare Workers, or production D1.
-- Zero secrets or personal data disclosed.
+- Authorize **Wave 1B (`v5/wave1b-security-hardening`)** per `PRIORITY_SECURITY_TRIAGE.md` (`V5-007`, `V5-008`, `V5-027`, `V5-021`, `V5-009`, `V5-010`, `V5-011`, `V5-015`).
+- Monitor `2026-12-22` contingency trigger for `V5-016`/`V5-017` (`ACADEMIC_CONTINUITY_PLAN.md`).
