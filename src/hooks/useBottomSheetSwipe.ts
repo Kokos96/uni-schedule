@@ -139,6 +139,27 @@ export function useBottomSheetSwipe({
         return;
       }
 
+      // Keyboard / unsaved-form protection: while a text input/textarea inside this sheet is focused,
+      // do not hijack body drags (user can still explicitly dismiss via handle, close button, or Escape).
+      if (!startedOnHandle && typeof document !== 'undefined') {
+        const active = document.activeElement as HTMLElement | null;
+        if (
+          active &&
+          panelRef?.current?.contains(active) &&
+          (active.tagName === 'TEXTAREA' ||
+            active.isContentEditable ||
+            (active.tagName === 'INPUT' &&
+              !['checkbox', 'radio', 'button', 'submit', 'file'].includes(
+                (active as HTMLInputElement).type?.toLowerCase() ?? ''
+              )))
+        ) {
+          return;
+        }
+      }
+
+      // Isolate nested bottom sheets (e.g. PremiumSelect inside DeadlineFormModal)
+      e.stopPropagation();
+
       const now = e.timeStamp || performance.now();
       gestureRef.current = {
         pointerId: e.pointerId,
