@@ -7,7 +7,7 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.4.0.1';
+export const INSTALLED_APP_VERSION = '4.4.1';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -73,6 +73,28 @@ export function compareSemver(a: string, b: string): number {
  * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_4_4_1',
+    version: '4.4.1',
+    title: 'Uni Schedule v4.4.1 — Winter Stability Update',
+    ukTitle: 'Стабілізаційне оновлення Winter Stability Update',
+    summary:
+      'Покращення стабільності оновлень PWA, безпечне позиціонування плашки оновлення на iOS, надійний офлайн-режим та збереження різдвяного оформлення.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [],
+    improvements: [
+      'Стабілізовано механізм виявлення та застосування оновлень Service Worker (SW v35) із коректним очищенням застарілих кешів та збереженням офлайн-роботи.',
+      'Збережено різдвяне оформлення Christmas Signature Edition, снігопад, гірлянди, палітри, класичні теми та desktop-композицію.',
+    ],
+    fixes: [
+      'Виправлено позиціонування плашки «Доступне оновлення версії» відносно safe area та Dynamic Island на iOS (H01-UPDATE-01).',
+      'Усунуто повторну появу банера оновлення та передчасні перезавантаження під час splash-анімації (H01-UPDATE-02).',
+    ],
+    notificationTitle: 'Uni Schedule v4.4.1 — Winter Stability Update',
+    notificationBody:
+      'Покращення стабільності оновлень, позиціонування плашки на iOS та надійний офлайн-режим.',
+  },
   {
     id: 'rel_4_4_0_1',
     version: '4.4.0.1',
