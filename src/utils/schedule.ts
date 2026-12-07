@@ -132,10 +132,15 @@ export function getDayLessons(
 export function filterLessons(
   lessons: readonly Lesson[],
   settings: LessonFilterProfile,
-  weekParity?: WeekParity
+  weekParity?: WeekParity,
+  options?: { includeCancelled?: boolean }
 ): Lesson[] {
+  const includeCancelled = options?.includeCancelled === true;
   return lessons
     .filter((lesson) => {
+      if (!includeCancelled && lesson.status === 'cancelled') {
+        return false;
+      }
       if (lesson.subgroup && lesson.subgroup !== settings.subgroup) {
         return false;
       }

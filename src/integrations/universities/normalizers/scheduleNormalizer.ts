@@ -190,6 +190,7 @@ export function toAppScheduleBundle(
       ...(item.electiveKey ? { electiveKey: item.electiveKey } : {}),
       ...(item.trackNumber !== undefined ? { trackNumber: item.trackNumber } : {}),
       ...(item.groupLabel ? { groupLabel: item.groupLabel } : {}),
+      ...(item.status && item.status !== 'active' ? { status: item.status } : {}),
       ...(isParallelDim && dimKey
         ? {
             parallelGroupKey: dimKey,
