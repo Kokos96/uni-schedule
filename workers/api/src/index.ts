@@ -365,8 +365,19 @@ export default {
         params: matchedParams,
         auth,
       });
-    } catch {
-      // Never leak internal SQL or stack traces
+    } catch (err) {
+      // V5-032: Emit sanitized structured error log without leaking internal SQL/stack to clients
+      console.error(
+        JSON.stringify({
+          event: 'api_unhandled_error',
+          method: request.method,
+          path,
+          error:
+            err instanceof Error
+              ? `${err.name}: ${err.message.slice(0, 160)}`
+              : 'Unknown error',
+        })
+      );
       return errorResponse(
         'INTERNAL_ERROR',
         'Внутрішня помилка сервера',

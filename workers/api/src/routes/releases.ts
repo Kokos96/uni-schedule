@@ -245,7 +245,10 @@ export async function handleAdminPublishRelease(
      ON CONFLICT(id) DO UPDATE SET
        publication_status = excluded.publication_status,
        published_at = excluded.published_at,
-       eligibility_cutoff_at = COALESCE(releases.eligibility_cutoff_at, excluded.eligibility_cutoff_at),
+       eligibility_cutoff_at = CASE
+         WHEN excluded.publication_status = 'draft' THEN NULL
+         ELSE COALESCE(releases.eligibility_cutoff_at, excluded.eligibility_cutoff_at)
+       END,
        github_release_url = COALESCE(excluded.github_release_url, releases.github_release_url),
        updated_at = excluded.updated_at`
   )

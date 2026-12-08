@@ -385,10 +385,12 @@ export async function handleUpsertAcademicCompletions(
     }
     const note =
       typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) || null : null;
-    const updatedAt =
-      typeof obj.updatedAt === 'string' && !Number.isNaN(Date.parse(obj.updatedAt))
-        ? obj.updatedAt
-        : now;
+    const parsedMs =
+      typeof obj.updatedAt === 'string' ? Date.parse(obj.updatedAt) : Number.NaN;
+    const maxAllowedMs = Date.now() + 5 * 60 * 1000; // V5-031: clamp future clock skew (+5 min)
+    const updatedAt = Number.isNaN(parsedMs)
+      ? now
+      : new Date(Math.min(parsedMs, maxAllowedMs)).toISOString();
 
     statements.push(
       env.DB.prepare(

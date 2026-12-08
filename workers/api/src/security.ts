@@ -160,6 +160,14 @@ export async function parseJsonBody<T = Record<string, unknown>>(
   }
 }
 
+const LAST_SEEN_THROTTLE_MS = 15 * 60 * 1000;
+const lastSeenWriteCache = new Map<string, number>();
+
+/** Resets in-isolate last_seen_at throttle cache (useful in unit tests). */
+export function clearLastSeenThrottleCache(): void {
+  lastSeenWriteCache.clear();
+}
+
 export async function authenticateRequest(
   request: Request,
   env: Env
@@ -187,12 +195,23 @@ export async function authenticateRequest(
     return null;
   }
 
-  const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE user_devices SET last_seen_at = ? WHERE id = ?`
-  )
-    .bind(now, row.id)
-    .run();
+  // V5-032: Throttle user_devices.last_seen_at writes to once per 15 minutes (in-isolate + SQL guard)
+  const nowMs = Date.now();
+  const cachedAt = lastSeenWriteCache.get(row.id) ?? 0;
+  if (nowMs - cachedAt >= LAST_SEEN_THROTTLE_MS) {
+    const cutoffIso = new Date(nowMs - LAST_SEEN_THROTTLE_MS).toISOString();
+    const now = new Date(nowMs).toISOString();
+    await env.DB.prepare(
+      `UPDATE user_devices SET last_seen_at = ?
+       WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`
+    )
+      .bind(now, row.id, cutoffIso)
+      .run();
+    if (lastSeenWriteCache.size >= 512) {
+      lastSeenWriteCache.clear();
+    }
+    lastSeenWriteCache.set(row.id, nowMs);
+  }
 
   return {
     userId: row.user_id,

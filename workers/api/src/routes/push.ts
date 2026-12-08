@@ -230,12 +230,12 @@ export async function handleUpsertPushSubscription(
          id, user_id, device_id, endpoint, p256dh, auth, user_agent, created_at, fail_count
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
        ON CONFLICT(endpoint) DO UPDATE SET
-         user_id = excluded.user_id,
          device_id = excluded.device_id,
          p256dh = excluded.p256dh,
          auth = excluded.auth,
          user_agent = excluded.user_agent,
-         fail_count = 0`
+         fail_count = 0
+       WHERE push_subscriptions.user_id = excluded.user_id`
     ).bind(subId, auth.userId, auth.deviceId, endpoint, p256dh, authKey, ua, now),
     // Ensure default notification_preferences row exists and enable notifications
     env.DB.prepare(
