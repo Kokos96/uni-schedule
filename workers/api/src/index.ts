@@ -85,15 +85,18 @@ export default {
       }
 
       const clientIp = getClientIdentifier(request);
+      const isAdminRoute = path.startsWith('/api/admin/');
       const isWriteOrAuth =
         request.method !== 'GET' ||
         (path === '/api/schedule' && url.searchParams.get('force') === '1');
-      const limitBucket = `${isWriteOrAuth ? 'w' : 'r'}:${clientIp}`;
+      const limitBucket = isAdminRoute
+        ? `admin:${clientIp}`
+        : `${isWriteOrAuth ? 'w' : 'r'}:${clientIp}`;
       const limit = await checkRateLimit(
         env.DB,
         limitBucket,
-        isWriteOrAuth ? 20 : 60,
-        60
+        isAdminRoute ? 10 : isWriteOrAuth ? 20 : 60,
+        isAdminRoute ? 900 : 60
       );
 
       if (!limit.allowed) {

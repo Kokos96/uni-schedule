@@ -34,14 +34,36 @@ interface EligibleRecipientRow {
   attempt_count: number | null;
 }
 
-/** Constant-time string comparison for admin token verification. */
-function timingSafeEqualString(a: string, b: string): boolean {
-  if (a.length !== b.length || a.length === 0) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+/**
+ * Constant-time secret verification over fixed-size (minimum 256-byte) buffers.
+ * Eliminates early-return length-oracle leaks and uses native Web Crypto
+ * `crypto.subtle.timingSafeEqual` on Cloudflare Workers.
+ */
+export function timingSafeEqualSecret(supplied: string, expected: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(supplied);
+  const bBytes = encoder.encode(expected);
+  const compareLen = Math.max(256, aBytes.length, bBytes.length);
+  const aBuf = new Uint8Array(compareLen);
+  const bBuf = new Uint8Array(compareLen);
+  aBuf.set(aBytes);
+  bBuf.set(bBytes);
+
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: ArrayBufferView | ArrayBuffer, b: ArrayBufferView | ArrayBuffer) => boolean;
+  };
+  let bytesEqual: boolean;
+  if (typeof subtle.timingSafeEqual === 'function') {
+    bytesEqual = subtle.timingSafeEqual(aBuf, bBuf);
+  } else {
+    let diff = 0;
+    for (let i = 0; i < compareLen; i += 1) {
+      diff |= aBuf[i]! ^ bBuf[i]!;
+    }
+    bytesEqual = diff === 0;
   }
-  return diff === 0;
+
+  return bytesEqual && aBytes.length > 0 && aBytes.length === bBytes.length;
 }
 
 function authorizeReleaseAdmin(
@@ -60,7 +82,7 @@ function authorizeReleaseAdmin(
   const authHeader = request.headers.get('Authorization') ?? '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const supplied = match?.[1]?.trim() ?? '';
-  if (!supplied || !timingSafeEqualString(supplied, expected)) {
+  if (!supplied || !timingSafeEqualSecret(supplied, expected)) {
     return {
       ok: false,
       status: 401,
