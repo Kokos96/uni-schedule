@@ -1,8 +1,8 @@
 # UNI SCHEDULE v5.0.0 — UNIFIED DEFECT REGISTRY (`DEFECT_REGISTRY.md`)
 
-- **Updated:** `2026-12-08` (Post-Wave 1B local completion on `v5/wave1b-security-hardening`)
-- **Total Findings:** `51` (`FIXED_LOCAL`: **20** | `PARTIALLY_FIXED`: **1** | `OPEN`: **30**)
-- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **9** | `P2`: **17** | `P3`: **5**
+- **Updated:** `2026-12-08` (Post-Wave 2 local completion on `v5/wave2-backend-d1-cron`)
+- **Total Findings:** `51` (`FIXED_LOCAL`: **26** | `PARTIALLY_FIXED`: **1** | `OPEN`: **24**)
+- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **7** | `P2`: **13** | `P3`: **5**
 
 | ID | Status | Wave | Sev | Baseline | Commit | Title |
 |---|---|---|---|---|---|---|
@@ -19,7 +19,7 @@
 | **V5-011** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `14598b2` | Unvalidated external URLs rendered directly in <a href> across 5 components |
 | **V5-012** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `production (v4.4.2)` | — | Production v4.4.2 backup import lacks URL validation, prototype-pollution guard, secret exclusion & size/depth caps |
 | **V5-013** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P3` | `safe-migration-candidate (8999fbc)` | — | Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys |
-| **V5-014** | `PARTIALLY_FIXED` | Wave 1A (lockfile) + Wave 2 (dev deps) | `P2` | `both` | `389a52b` | Missing workers/api/package-lock.json & 4 dev-dependency npm audit advisories in root lockfile |
+| **V5-014** | `PARTIALLY_FIXED` | Wave 1A (lockfile) + Wave 2 (dev deps) | `P2` | `both` | `389a52b, b62e376` | Missing workers/api/package-lock.json & 4 dev-dependency npm audit advisories in root lockfile |
 | **V5-015** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P3` | `both` | `4f0cae9` | Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin |
 | **V5-016** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `a8a4497` | DATE BOMB (2027-01-01): Hardcoded single-semester bounds (2026-09-01..2026-12-31) break history backfill & builtin mode |
 | **V5-017** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `c5fee22` | Empty active window during Winter Session/Vacation causes D1 cache-miss stampede & infinite frontend refresh loop |
@@ -30,14 +30,14 @@
 | **V5-022** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
 | **V5-023** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times |
 | **V5-024** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations |
-| **V5-025** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4e16a3f, b3be8d4` | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
-| **V5-026** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | — | Cron runNotificationCron exceeds Worker subrequest limits, loses pushes permanently on failure, and runs N+1 D1 queries |
+| **V5-025** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4e16a3f, b3be8d4, 2312bb4` | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
+| **V5-026** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | `7b99159, c1329f3` | Cron runNotificationCron exceeds Worker subrequest limits, loses pushes permanently on failure, and runs N+1 D1 queries |
 | **V5-027** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P1` | `both` | `3e28782` | Zero AbortSignal.timeout() on all 5 server-side fetch() calls (LNU CGI, Web Push, Academic Monitor) |
-| **V5-028** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | — | Unbounded D1 table growth with zero TTL/retention cleanup across 4 tables (live prod DB already 7.45 MB) |
-| **V5-029** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Missing D1 indexes causing full/user-wide scans in attendance sync, academic Cron, and push Cron |
-| **V5-030** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Full-table scan of university_groups (up to 5,000 rows) on group search & unknown group lookups + no per-user device cap |
-| **V5-031** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Backend sync/concurrency gaps: academic completions lack clock-skew clamp; push subscription & prefs TOCTOU races; release cutoff freeze & dispatch batch overflow |
-| **V5-032** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Every authenticated GET triggers 2 synchronous D1 writes; silent catch{} hides 500s/Cron errors; unwired academic freshness monitor |
+| **V5-028** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | `7b99159` | Unbounded D1 table growth with zero TTL/retention cleanup across 4 tables (live prod DB already 7.45 MB) |
+| **V5-029** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `f030064` | Missing D1 indexes causing full/user-wide scans in attendance sync, academic Cron, and push Cron |
+| **V5-030** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `f030064` | Full-table scan of university_groups (up to 5,000 rows) on group search & unknown group lookups + no per-user device cap |
+| **V5-031** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `c421bb4` | Backend sync/concurrency gaps: academic completions lack clock-skew clamp; push subscription & prefs TOCTOU races; release cutoff freeze & dispatch batch overflow |
+| **V5-032** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `c421bb4` | Every authenticated GET triggers 2 synchronous D1 writes; silent catch{} hides 500s/Cron errors; unwired academic freshness monitor |
 | **V5-033** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | Settings Reset modal promises to keep selected group, but destroys universityProfile and forces builtin ФЕП-33с |
 | **V5-034** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | DeadlinesView hardcodes static ФЕП-33с scheduleData instead of active group schedule |
 | **V5-035** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | W01-B swipe-to-dismiss wasDismissedBySwipeRef exit optimization is dead under AnimatePresence (~400ms phantom exit & touch block) |
@@ -438,7 +438,7 @@
 - **Verification:** workers/api/tests/w1a06D1Concurrency.test.ts (3/3 PASS)
 
 ### V5-026 — Cron runNotificationCron exceeds Worker subrequest limits, loses pushes permanently on failure, and runs N+1 D1 queries
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `7b99159, c1329f3`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Backend / Cron / Scalability
 - **Affected Files & Lines:** `workers/api/src/push/scheduler.ts:686-687,937-962,1096-1126,1153-1187,1258-1265`, `workers/api/src/push/webPush.ts:114-142,250,292-317`
 - **Evidence:** MAX_SUBSCRIPTIONS_PER_TICK=25 only chunks batches while processing ALL rows in one tick; dedup_key is committed BEFORE sendWebPushWithRetry (permanent loss if 50/1000 subrequest cap hit); N+1 per-subscription queries (~2,000+ D1 queries at 500 subs); VAPID JWK re-imported per push; res.body never cancelled.
@@ -468,7 +468,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-028 — Unbounded D1 table growth with zero TTL/retention cleanup across 4 tables (live prod DB already 7.45 MB)
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `7b99159`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Database / Cost / Security
 - **Affected Files & Lines:** `workers/api/migrations/0001_initial.sql:88-104`, `workers/api/migrations/0002_push_notifications.sql:38-48`, `workers/api/migrations/0011_academic_calendar_session.sql:85-94`
 - **Evidence:** Zero DELETE statements exist anywhere in workers/api/src/ for `rate_limit_buckets`, `notification_logs`, `schedule_sync_logs`, or `academic_notification_deliveries`. Live read-only check shows `uni-schedule-db` is already 7.45 MB (7,815,168 bytes).
@@ -483,7 +483,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-029 — Missing D1 indexes causing full/user-wide scans in attendance sync, academic Cron, and push Cron
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `f030064`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Database / Performance
 - **Affected Files & Lines:** `workers/api/src/routes/attendance.ts:80-82,224-227`, `workers/api/src/push/scheduler.ts:952-958,998-1003`, `workers/api/migrations/0003_attendance_sync.sql:14-15`, `workers/api/migrations/0011_academic_calendar_session.sql:38-45`
 - **Evidence:** attendance_records lacks index on `(user_id, server_updated_at)`; academic_events cron query omits `scope_type = 'group'` so SQLite cannot use `idx_academic_events_group_date(university_id, scope_type, group_id, event_date)`; push_subscriptions lacks `(fail_count, created_at)` index.
@@ -498,7 +498,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-030 — Full-table scan of university_groups (up to 5,000 rows) on group search & unknown group lookups + no per-user device cap
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `f030064`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Database / Abuse Resistance
 - **Affected Files & Lines:** `workers/api/src/routes/universities.ts:280-335,518-535,936-953`, `workers/api/src/routes/authDevices.ts:88-122`
 - **Evidence:** handleGetGroups fetches all rows in university_groups with no Cache-Control; unknown group typos in /api/schedule fall back to selecting ALL university_groups rows (~300k D1 row reads/min at 60 req/min); handleLinkDevice imposes no max active devices per user.
@@ -513,7 +513,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-031 — Backend sync/concurrency gaps: academic completions lack clock-skew clamp; push subscription & prefs TOCTOU races; release cutoff freeze & dispatch batch overflow
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `c421bb4`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Backend / Concurrency
 - **Affected Files & Lines:** `workers/api/src/routes/academic.ts:392-405`, `workers/api/src/routes/push.ts:218-256,332-558`, `workers/api/src/routes/releases.ts:12,208-230,355-378,502-547`
 - **Evidence:** (1) academic.ts:392 stores raw updatedAt without UTC normalization/clamping (future date permanently locks LWW). (2) push.ts:218-256 checks endpoint ownership in separate SELECT before ON CONFLICT DO UPDATE without `WHERE user_id = excluded.user_id`. (3) push.ts:332-558 overwrites all 19 preference columns on partial PUT. (4) releases.ts:225 freezes eligibility_cutoff_at across unpublish/republish; default dispatch batch=50 overflows 50-subrequest Free limit on 410 failover.
@@ -528,7 +528,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-032 — Every authenticated GET triggers 2 synchronous D1 writes; silent catch{} hides 500s/Cron errors; unwired academic freshness monitor
-- **Status:** `OPEN` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 2 (V5.07 Backend/D1) | **Commit:** `N/A` | **Commit:** `c421bb4`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Backend / Observability / Cost
 - **Affected Files & Lines:** `workers/api/src/security.ts:179-184,200-210`, `workers/api/src/index.ts:365-373`, `workers/api/src/push/scheduler.ts:1253-1255`, `workers/api/src/routes/academic.ts:432-509`, `workers/api/src/push/scheduler.ts:857-898`
 - **Evidence:** authenticateRequest updates `user_devices.last_seen_at` synchronously on every GET (+ rate_limit write = 2 writes/GET). index.ts:365 & scheduler.ts:1253 swallow errors with bare `catch {}` and zero console.error. checkAcademicSourcesFreshness & evaluateAcademicChangeNotificationsForUser have 0 call sites.

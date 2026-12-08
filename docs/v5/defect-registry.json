@@ -5,7 +5,8 @@
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
     "auditDocsHead": "v5/mega-audit-docs",
-    "wave1bHead": "v5/wave1b-security-hardening"
+    "wave1bHead": "v5/wave1b-security-hardening",
+    "wave2Head": "v5/wave2-backend-d1-cron"
   },
   "summary": {
     "totalFindings": 51,
@@ -23,13 +24,13 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "FIXED_LOCAL": 20,
-      "OPEN": 30,
+      "FIXED_LOCAL": 26,
+      "OPEN": 24,
       "PARTIALLY_FIXED": 1
     },
     "remainingOpenOrPartialBySeverity": {
-      "P1": 9,
-      "P2": 17,
+      "P1": 7,
+      "P2": 13,
       "P3": 5
     }
   },
@@ -435,7 +436,8 @@
       "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (lockfile) + Wave 2 (dev deps)",
       "commitSha": "389a52b",
-      "verification": "workers/api/package-lock.json generated; 4 root dev advisories open"
+      "verification": "Root advisories reduced 4->2 (source-map-js & postcss-selector-parser fixed); 0 runtime advisories; vite 5->8 & workers-types 4->5 deferred to Wave 4",
+      "commit": "389a52b, b62e376"
     },
     {
       "id": "V5-015",
@@ -732,8 +734,8 @@
       "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "4e16a3f",
-      "verification": "workers/api/tests/w1a06D1Concurrency.test.ts (4/4 PASS) + api.test.ts (11/11 PASS)",
-      "commit": "4e16a3f, b3be8d4"
+      "verification": "workers/api/tests/w2FollowupRealD1.test.ts (Real SQLite 3) + w1a06D1Concurrency.test.ts (5/5 PASS)",
+      "commit": "4e16a3f, b3be8d4, 2312bb4"
     },
     {
       "id": "V5-026",
@@ -759,10 +761,11 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap.",
       "rollback": "wrangler rollback to previous Worker version.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2CronAndRetention.test.ts (3/3 PASS) + loadSimulation.test.ts (1/1 PASS) + wave2-benchmark.ts (-90.5% D1 reads @ 1000 subs)",
+      "commit": "7b99159, c1329f3"
     },
     {
       "id": "V5-027",
@@ -816,10 +819,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Daily cleanup deletes expired rows without touching history_backfill markers; verified on local D1 test.",
       "rollback": "Disable cleanup branch in Cron.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2CronAndRetention.test.ts (Real SQLite 3 TTL prune preserving history_backfill:%)",
+      "commit": "7b99159"
     },
     {
       "id": "V5-029",
@@ -844,10 +848,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "EXPLAIN QUERY PLAN confirms index seeks on all 3 queries; staging D1 migration succeeds.",
       "rollback": "Drop indexes (zero data impact).",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (Real SQLite 3 EXPLAIN QUERY PLAN PASS)",
+      "commit": "f030064"
     },
     {
       "id": "V5-030",
@@ -872,10 +877,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unknown group lookup is O(1) indexed; device link #11 returns 429/400.",
       "rollback": "Revert route changes.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (indexed group_name_norm + 10-device cap PASS)",
+      "commit": "f030064"
     },
     {
       "id": "V5-031",
@@ -899,10 +905,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset.",
       "rollback": "Revert route handlers.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts + releases.test.ts (7/7 PASS)",
+      "commit": "c421bb4"
     },
     {
       "id": "V5-032",
@@ -928,10 +935,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs.",
       "rollback": "Revert security/index logging edits.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts (0 writes on 10 GETs + sanitized 500 log PASS)",
+      "commit": "c421bb4"
     },
     {
       "id": "V5-033",

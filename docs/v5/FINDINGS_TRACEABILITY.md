@@ -33,13 +33,13 @@
 | **V5-023** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `OPEN` | None | Timezone unit tests verify 00:30 Kyiv window and 23:55/midnight boundary. |
 | **V5-024** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `OPEN` | None | Multi-day event on middle day is counted as upcoming/active and inside session interval. |
 | **V5-025** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Concurrent refresh integration test leaves exact 1x lesson set in D1. |
-| **V5-026** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | V5-007, V5-027 | Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap. |
+| **V5-026** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-007, V5-027 | Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap. |
 | **V5-027** | `P1` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | Timeout unit tests confirm stale-cache fallback triggers within 8s and slow push aborts within 5s. |
-| **V5-028** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | V5-029 | Daily cleanup deletes expired rows without touching history_backfill markers; verified on local D1 test. |
-| **V5-029** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | None | EXPLAIN QUERY PLAN confirms index seeks on all 3 queries; staging D1 migration succeeds. |
-| **V5-030** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | V5-029 | Unknown group lookup is O(1) indexed; device link #11 returns 429/400. |
-| **V5-031** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | None | Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset. |
-| **V5-032** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `OPEN` | None | Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs. |
+| **V5-028** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-029 | Daily cleanup deletes expired rows without touching history_backfill markers; verified on local D1 test. |
+| **V5-029** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | EXPLAIN QUERY PLAN confirms index seeks on all 3 queries; staging D1 migration succeeds. |
+| **V5-030** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-029 | Unknown group lookup is O(1) indexed; device link #11 returns 429/400. |
+| **V5-031** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset. |
+| **V5-032** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs. |
 | **V5-033** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `OPEN` | None | Unit test confirms resetSettings() preserves live universityProfile while resetting theme/subgroup/department defaults. |
 | **V5-034** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `OPEN` | None | Deadlines subject picker lists subjects from active live group; verified by unit test. |
 | **V5-035** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `OPEN` | None | Swipe-dismiss immediately releases pointer events and exits in <=16ms without replaying spring exit. |

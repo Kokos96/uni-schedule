@@ -1,24 +1,25 @@
-# UNI SCHEDULE v5.0.0 — INFRASTRUCTURE & LIVE STATE REPORT (`V5.04`)
+# UNI SCHEDULE v5.0.0 — INFRASTRUCTURE RESOURCE & COST ANALYSIS (`INFRASTRUCTURE_REPORT.md`)
 
-## 1. Local Config vs Live Infrastructure Verification Matrix
+- **Date:** `2026-12-08`
+- **Important Distinction:** Clearly separates **Actual Observed**, **Local Simulation**, **Estimated Future Usage**, **Official Provider Quota**, and **Unknown/Unverified**. Zero paid resources were created or modified.
 
-| Component | Local Config | Live State (Read-Only Verified `2026-12-07`) | Verification Status |
-|---|---|---|---|
-| **Vercel Production** | `vercel.json` (cache headers + SPA rewrite) | `https://uni-schedule-opal.vercel.app` (`Ready`, `v4.4.2`, `SW v39`, `dpl_5W74j4uhhYTKmkEZgcDsBe1C8C66`, latest deploy `19s`) | **VERIFIED** |
-| **Vercel Env Vars** | `.env.example` (`VITE_API_BASE_URL`) | `VITE_API_BASE_URL` configured for Production & Preview (values not read) | **VERIFIED** |
-| **Vercel Security Headers** | Missing in `vercel.json` | Only `strict-transport-security` emitted; `CSP`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` absent | **VERIFIED (`V5-008`)** |
-| **Cloudflare Worker Prod** | `workers/api/wrangler.toml` (`uni-schedule-api`, Cron `*/5 * * * *`, `REQUIRE_TOKEN_PEPPER="true"`) | Deployed (`c9ac5eea` / `0c62c58a`, `2026-11-26`); 5 secrets present (`RELEASE_ADMIN_TOKEN`, `TOKEN_PEPPER`, `VAPID_*`); `wrangler 4.48.0` | **VERIFIED** |
-| **Cloudflare Worker Staging** | `uni-schedule-staging`, Cron `[]` | D1 `uni-schedule-staging-db` (`0.99 MB`, 11/11 migrations applied) | **VERIFIED (D1)** / Worker runtime health `NOT VERIFIED` |
-| **Cloudflare D1 Prod** | 11 SQL migrations (`0001`–`0011`) | `uni-schedule-db` (`7.45 MB`, 11/11 migrations applied) | **VERIFIED** |
-| **Cloudflare Live Logs/Billing** | — | Not queried | **NOT VERIFIED** (requires dashboard/paid analytics check) |
-| **GitHub Repo** | `origin` -> `Kokos96/uni-schedule` | Public repo, default branch `main`, `0` open issues, `pushed_at: 2026-12-07T19:28:01Z`, `v4.4.2` release `published` | **VERIFIED** |
-| **GitHub Branch Protection** | No `.github/workflows/` | `gh` CLI absent in WSL; unauthenticated API cannot read protection rules | **NOT VERIFIED** |
-| **WSL Local Workspace** | `/home/kostia/projects/rozklad` | System `/usr/bin/node` = `v18.19.1` vs `nvm` = `v22.23.5` (`V5-004`); 21 local branches; 22 untracked local files | **VERIFIED** |
+## 1. Official Provider Quotas (Free vs Paid Reference)
+- **Cloudflare Workers Free:** `100,000` requests/day, `10 ms` CPU/invocation, **`50` subrequests/invocation** (includes `fetch()` calls).
+- **Cloudflare Workers Paid (\$5/mo):** `10,000,000` requests/mo included, up to `30s` CPU/invocation, **`1,000` subrequests/invocation**.
+- **Cloudflare D1 Free:** `5,000,000` rows read/day, `100,000` rows written/day, `500 MB` storage/DB.
+- **Cloudflare D1 Paid (with Workers Paid):** `25,000,000,000` rows read/mo, `50,000,000` rows written/mo, `5 GB` included storage.
+- **Vercel Hobby (Free):** `100 GB` Fast Data Transfer/mo, static CDN asset delivery.
 
-## 2. Key Infrastructure & Cost Risks
+## 2. Actual Observed vs Simulated & Estimated Usage
 
-1. **Cloudflare Free/Paid Limits vs Cron Fanout (`V5-026`):** `runNotificationCron` fires `288 times/day` and scales linearly in subrequests & D1 queries with active subscriptions. At >50 active due pushes on Free plan (or >500–1,000 on Paid), subrequest limits trigger permanent push loss.
-2. **D1 Write & Read Quota Pressure (`V5-028`, `V5-030`, `V5-032`):** 2 D1 writes per authenticated `GET`, full-table scans on invalid `?group=...` lookups (~300k rows/min at 60 req/min), and zero TTL pruning on 4 growing tables (`uni-schedule-db` already `7.45 MB`).
-3. **Production Worker Deployment Lag (`V5-003`):** Live Worker was last uploaded `2026-11-26` (`v4.4.0.1`), which is expected for frontend-only Winter releases (`v4.4.1`/`v4.4.2`) but means `/api/releases/latest` on the Worker reflects its deployed catalog/D1 overrides until the next Worker deploy.
-4. **Missing CI Gate (`V5-002`):** Vercel Git integration builds frontend on push, but zero automated checks run unit tests, backend typecheck/tests, or lint before merge to `main`.
-5. **Backup & Recovery Readiness:** Disaster Recovery procedures are documented in [BASELINE_REPORT.md](./BASELINE_REPORT.md), with D1 Time Travel and Vercel Instant Rollback available — **not yet live-restored/drilled** (staging restore drill planned in Gate G5).
+| Resource | Actual Observed (Live) | Local Simulation (Wave 2) | Estimated @ 500 Active Users/Day | Estimated @ 2,500 Active Users/Day |
+|---|---|---|---|---|
+| **D1 Storage** | Prod `7.45 MB`, Staging `0.99 MB` | Bounded via daily TTL (`V5-028`) | `< 15 MB` (pruned) | `< 45 MB` (pruned) |
+| **Worker Requests/day** | *Unverified (not queried)* | `288` Cron ticks/day (`*/5`) | `~8,000–15,000/day` (well inside Free `100k`) | `~40,000–75,000/day` (approaching Free `100k`) |
+| **D1 Writes/day (Auth GETs)** | *Unverified* | `-50%` (`1` write/GET vs `2`) | `~10,000/day` (10% of Free `100k`) | `~50,000/day` (50% of Free `100k`) |
+| **Cron Subrequests/burst** | *Unverified* | Capped by `MAX_PUSH_SUBREQUESTS_PER_TICK` | `500` pushes -> needs `13` ticks on Free (`40/tick`) or `1` tick on Paid (`900/tick`) | Needs **Workers Paid** or **Cloudflare Queues** above ~`1,000` simultaneous push subscribers |
+| **Vercel Bandwidth** | *Unverified* | `~250 kB` cold load (gz), `~0 kB` SW cache hit | `< 3 GB/mo` | `< 15 GB/mo` |
+
+## 3. Scaling Bottleneck Thresholds
+1. **First Free-Tier Bottleneck (`~40–50` simultaneous morning push subscribers):** Cloudflare Workers Free caps subrequests at `50/invocation`. Wave 2's `MAX_PUSH_SUBREQUESTS_PER_TICK=40` prevents silent push loss by spreading delivery across consecutive 5-minute ticks; above ~`150–200` simultaneous push subscribers, upgrading to **Workers Paid (\$5/mo, `1,000` subrequests/tick)** or **Cloudflare Queues** is recommended.
+2. **Second Free-Tier Bottleneck (`~2,500+` daily active users):** D1 Free `100,000` rows written/day (dominated by `rate_limit_buckets` + `notification_logs` writes). Wave 2's 15-min `last_seen_at` throttle doubled headroom.
