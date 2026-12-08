@@ -69,7 +69,20 @@ export default {
     const path = url.pathname;
 
     try {
-      if (path === '/api/health' && request.method === 'GET') {
+      if (path === '/api/health') {
+        if (request.method !== 'GET') {
+          return jsonResponse(
+            {
+              error: {
+                code: 'METHOD_NOT_ALLOWED',
+                message: 'Метод не підтримується для цього маршруту.',
+              },
+            },
+            405,
+            corsHeaders,
+            { Allow: 'GET' }
+          );
+        }
         try {
           const ping = await env.DB.prepare('SELECT 1 AS ok').first<{ ok: number }>();
           if (ping?.ok !== 1) {
