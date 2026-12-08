@@ -90,36 +90,65 @@ async function hkdfExpand(
   return new Uint8Array(bits);
 }
 
+const vapidSigningKeyCache = new Map<string, Promise<CryptoKey>>();
+const vapidJwtCache = new Map<string, { jwt: string; expSeconds: number }>();
+
+/** Resets in-memory VAPID key/JWT caches (useful in unit tests). */
+export function clearVapidCaches(): void {
+  vapidSigningKeyCache.clear();
+  vapidJwtCache.clear();
+}
+
+async function getOrImportVapidSigningKey(vapid: VapidConfig): Promise<CryptoKey> {
+  const cacheKey = `${vapid.publicKey}:${vapid.privateKey}`;
+  let cached = vapidSigningKeyCache.get(cacheKey);
+  if (!cached) {
+    const pubBytes = base64UrlToBytes(vapid.publicKey);
+    if (pubBytes.length !== 65 || pubBytes[0] !== 0x04) {
+      throw new Error('Invalid VAPID public key format (expected 65-byte uncompressed P-256)');
+    }
+    const privBytes = base64UrlToBytes(vapid.privateKey);
+    if (privBytes.length !== 32) {
+      throw new Error('Invalid VAPID private key format (expected 32-byte P-256 scalar)');
+    }
+
+    const x = bytesToBase64Url(pubBytes.slice(1, 33));
+    const y = bytesToBase64Url(pubBytes.slice(33, 65));
+    const d = bytesToBase64Url(privBytes);
+
+    if (vapidSigningKeyCache.size >= 4) {
+      vapidSigningKeyCache.clear();
+    }
+    cached = crypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x, y, d },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign']
+    );
+    vapidSigningKeyCache.set(cacheKey, cached);
+  }
+  return cached;
+}
+
 /**
  * Generates an ES256 VAPID JWT signed with the private P-256 key.
+ * Caches imported signing key and per-origin JWT (valid 12h, refreshed 5m before expiry) (V5-026).
  */
 export async function createVapidJwt(
   endpoint: string,
   vapid: VapidConfig,
   nowSeconds: number = Math.floor(Date.now() / 1000)
 ): Promise<string> {
-  const pubBytes = base64UrlToBytes(vapid.publicKey);
-  if (pubBytes.length !== 65 || pubBytes[0] !== 0x04) {
-    throw new Error('Invalid VAPID public key format (expected 65-byte uncompressed P-256)');
-  }
-  const privBytes = base64UrlToBytes(vapid.privateKey);
-  if (privBytes.length !== 32) {
-    throw new Error('Invalid VAPID private key format (expected 32-byte P-256 scalar)');
-  }
-
-  const x = bytesToBase64Url(pubBytes.slice(1, 33));
-  const y = bytesToBase64Url(pubBytes.slice(33, 65));
-  const d = bytesToBase64Url(privBytes);
-
-  const signingKey = await crypto.subtle.importKey(
-    'jwk',
-    { kty: 'EC', crv: 'P-256', x, y, d },
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['sign']
-  );
-
   const origin = new URL(endpoint).origin;
+  const jwtCacheKey = `${vapid.publicKey}:${vapid.subject}:${origin}`;
+  const cachedJwt = vapidJwtCache.get(jwtCacheKey);
+  if (cachedJwt && nowSeconds + 300 < cachedJwt.expSeconds) {
+    return cachedJwt.jwt;
+  }
+
+  const signingKey = await getOrImportVapidSigningKey(vapid);
+  const expSeconds = nowSeconds + 12 * 3600;
   const encoder = new TextEncoder();
   const headerB64 = bytesToBase64Url(
     encoder.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))
@@ -128,7 +157,7 @@ export async function createVapidJwt(
     encoder.encode(
       JSON.stringify({
         aud: origin,
-        exp: nowSeconds + 12 * 3600,
+        exp: expSeconds,
         sub: vapid.subject,
       })
     )
@@ -142,7 +171,12 @@ export async function createVapidJwt(
   );
 
   const sigB64 = bytesToBase64Url(new Uint8Array(sigBuf));
-  return `${signingInput}.${sigB64}`;
+  const jwt = `${signingInput}.${sigB64}`;
+  if (vapidJwtCache.size >= 16) {
+    vapidJwtCache.clear();
+  }
+  vapidJwtCache.set(jwtCacheKey, { jwt, expSeconds });
+  return jwt;
 }
 
 /**

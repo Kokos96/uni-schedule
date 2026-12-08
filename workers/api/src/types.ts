@@ -9,6 +9,7 @@ export interface Env {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   RELEASE_ADMIN_TOKEN?: string;
+  MAX_PUSH_SUBREQUESTS_PER_TICK?: string;
 }
 
 export interface AuthContext {

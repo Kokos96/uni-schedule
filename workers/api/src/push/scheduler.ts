@@ -904,23 +904,74 @@ export function evaluateAcademicChangeNotificationsForUser(
   return candidates;
 }
 
+/**
+ * Daily D1 operational table TTL retention cleanup (V5-028).
+ * Strictly preserves `history_backfill:%` markers in `schedule_sync_logs`.
+ */
+export async function pruneOperationalTables(
+  db: D1Database,
+  nowUtc: Date = new Date()
+): Promise<{
+  rateLimitBucketsDeleted: number;
+  notificationLogsDeleted: number;
+  scheduleSyncLogsDeleted: number;
+  academicDeliveriesDeleted: number;
+}> {
+  const nowSec = Math.floor(nowUtc.getTime() / 1000);
+  const rateLimitCutoffSec = nowSec - 3600; // 1 hour past reset_at
+  const notifCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
+  const syncLogCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
+  const academicCutoffIso = new Date(nowUtc.getTime() - 180 * 86400 * 1000).toISOString();
+
+  const [r1, r2, r3, r4] = await Promise.all([
+    db
+      .prepare(`DELETE FROM rate_limit_buckets WHERE reset_at < ?`)
+      .bind(rateLimitCutoffSec)
+      .run(),
+    db
+      .prepare(`DELETE FROM notification_logs WHERE sent_at < ?`)
+      .bind(notifCutoffIso)
+      .run(),
+    db
+      .prepare(
+        `DELETE FROM schedule_sync_logs
+         WHERE synced_at < ?
+           AND (error_message IS NULL OR error_message NOT LIKE 'history_backfill:%')`
+      )
+      .bind(syncLogCutoffIso)
+      .run(),
+    db
+      .prepare(`DELETE FROM academic_notification_deliveries WHERE sent_at < ?`)
+      .bind(academicCutoffIso)
+      .run(),
+  ]);
+
+  return {
+    rateLimitBucketsDeleted: r1.meta?.changes ?? 0,
+    notificationLogsDeleted: r2.meta?.changes ?? 0,
+    scheduleSyncLogsDeleted: r3.meta?.changes ?? 0,
+    academicDeliveriesDeleted: r4.meta?.changes ?? 0,
+  };
+}
+
 export async function runNotificationCron(
   env: Env,
   nowUtc: Date = new Date()
-): Promise<CronRunStats> {
+): Promise<CronRunStats & { deferredByBudget?: number }> {
   const startedMs = Date.now();
   const scheduledAtIso = nowUtc.toISOString();
   const cronStartedAtIso = new Date(startedMs).toISOString();
   let rttSumMs = 0;
   let rttCount = 0;
 
-  const stats: CronRunStats = {
+  const stats: CronRunStats & { deferredByBudget?: number } = {
     checkedSubscriptions: 0,
     attempted: 0,
     sent: 0,
     deduplicated: 0,
     expiredDeleted: 0,
     failed: 0,
+    deferredByBudget: 0,
     latency: {
       scheduledAt: scheduledAtIso,
       cronStartedAt: cronStartedAtIso,
@@ -931,9 +982,29 @@ export async function runNotificationCron(
     },
   };
 
+  // V5-028: Run daily D1 retention cleanup once per day at 03:00-03:04 Europe/Kyiv
+  const kyivNow = getLocalDateTimeParts(nowUtc, 'Europe/Kyiv');
+  if (kyivNow.minutesOfDay >= 180 && kyivNow.minutesOfDay < 185) {
+    try {
+      await pruneOperationalTables(env.DB, nowUtc);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: 'cron_retention_prune_error',
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown prune error',
+        })
+      );
+    }
+  }
+
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
     return stats;
   }
+
+  const parsedBudget = Number(env.MAX_PUSH_SUBREQUESTS_PER_TICK);
+  const maxPushSubrequests =
+    Number.isFinite(parsedBudget) && parsedBudget > 0 ? Math.floor(parsedBudget) : 900;
+  let pushSubrequestsUsed = 0;
 
   const vapid: VapidConfig = {
     publicKey: env.VAPID_PUBLIC_KEY,
@@ -990,7 +1061,11 @@ export async function runNotificationCron(
     status?: string;
   }>>>();
 
-  const processSubscription = async (row: ActiveSubscriptionRow) => {
+  const processSubscription = async (
+    row: ActiveSubscriptionRow,
+    batchProfileMap: Map<string, { source_mode?: string; revision?: number }>,
+    pendingSuccessSubIds: Array<{ subId: string; nowIso: string }>
+  ) => {
     try {
       const local = getLocalDateTimeParts(nowUtc, row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
@@ -1175,11 +1250,7 @@ export async function runNotificationCron(
       ];
 
       if (candidates.length > 0 && typeof row.revision === 'number') {
-        const currentProfile = await env.DB.prepare(
-          `SELECT source_mode, revision FROM student_profiles WHERE user_id = ?`
-        )
-          .bind(row.user_id)
-          .first<{ source_mode?: string; revision?: number }>();
+        const currentProfile = batchProfileMap.get(row.user_id);
         if (
           currentProfile &&
           (currentProfile.source_mode !== 'live' || currentProfile.revision !== row.revision)
@@ -1189,6 +1260,13 @@ export async function runNotificationCron(
       }
 
       for (const candidate of candidates) {
+        // V5-026: Enforce subrequest budget BEFORE inserting dedup_key so deferred notifications
+        // are NEVER permanently lost and will be delivered cleanly on the next Cron tick!
+        if (pushSubrequestsUsed >= maxPushSubrequests) {
+          stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
+          break;
+        }
+
         stats.attempted += 1;
         const logId = crypto.randomUUID();
         const nowIso = nowUtc.toISOString();
@@ -1215,6 +1293,7 @@ export async function runNotificationCron(
           continue;
         }
 
+        pushSubrequestsUsed += 1;
         const sendRes = await sendWebPushWithRetry(
           {
             endpoint: row.endpoint,
@@ -1231,11 +1310,7 @@ export async function runNotificationCron(
 
         if (sendRes.ok) {
           stats.sent += 1;
-          await env.DB.prepare(
-            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
-          )
-            .bind(nowIso, row.sub_id)
-            .run();
+          pendingSuccessSubIds.push({ subId: row.sub_id, nowIso });
           if (candidate.academicMeta) {
             await env.DB.prepare(
               `INSERT OR IGNORE INTO academic_notification_deliveries (
@@ -1274,17 +1349,63 @@ export async function runNotificationCron(
           ]);
         }
       }
-    } catch {
+    } catch (err) {
       stats.failed += 1;
+      console.error(
+        JSON.stringify({
+          event: 'cron_subscription_error',
+          subId: row.sub_id,
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown error',
+        })
+      );
     }
   };
 
   for (let i = 0; i < rows.length; i += MAX_SUBSCRIPTIONS_PER_TICK) {
+    if (pushSubrequestsUsed >= maxPushSubrequests) {
+      stats.deferredByBudget = (stats.deferredByBudget ?? 0) + (rows.length - i);
+      break;
+    }
     const batch = rows.slice(i, i + MAX_SUBSCRIPTIONS_PER_TICK);
+    // V5-026: 1 batched profile revision query per 25-subscriber batch (instead of 25 separate queries)
+    const batchProfileMap = new Map<string, { source_mode?: string; revision?: number }>();
+    const uniqueUserIds = Array.from(new Set(batch.map((r) => r.user_id)));
+    if (uniqueUserIds.length > 0) {
+      const placeholders = uniqueUserIds.map(() => '?').join(', ');
+      const profRes = await env.DB.prepare(
+        `SELECT user_id, source_mode, revision FROM student_profiles WHERE user_id IN (${placeholders})`
+      )
+        .bind(...uniqueUserIds)
+        .all<{ user_id: string; source_mode?: string; revision?: number }>()
+        .catch(() => ({ results: [] as Array<{ user_id: string; source_mode?: string; revision?: number }> }));
+      for (const p of profRes.results ?? []) {
+        batchProfileMap.set(p.user_id, { source_mode: p.source_mode, revision: p.revision });
+      }
+    }
+
+    const pendingSuccessSubIds: Array<{ subId: string; nowIso: string }> = [];
     for (let j = 0; j < batch.length; j += MAX_CONCURRENT_DELIVERIES) {
       await Promise.allSettled(
-        batch.slice(j, j + MAX_CONCURRENT_DELIVERIES).map((row) => processSubscription(row))
+        batch
+          .slice(j, j + MAX_CONCURRENT_DELIVERIES)
+          .map((row) => processSubscription(row, batchProfileMap, pendingSuccessSubIds))
       );
+    }
+
+    // Flush successful subscription timestamps in a single D1 batch per chunk
+    if (pendingSuccessSubIds.length > 0) {
+      const updateStmts = pendingSuccessSubIds.map(({ subId, nowIso }) =>
+        env.DB.prepare(
+          `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
+        ).bind(nowIso, subId)
+      );
+      if (typeof env.DB.batch === 'function') {
+        await env.DB.batch(updateStmts);
+      } else {
+        for (const stmt of updateStmts) {
+          await stmt.run();
+        }
+      }
     }
   }
 
