@@ -899,7 +899,7 @@ describe('workers/api Stage 3 endpoints', () => {
     }
 
     // Push subscription rejects endpoint > 2048 and non-object keys
-    const longEndpoint = `https://push.test/${'a'.repeat(2040)}`;
+    const longEndpoint = `https://fcm.googleapis.com/fcm/send/${'a'.repeat(2040)}`;
     const badLongSub = await worker.fetch(
       new Request('https://api.test/api/push/subscriptions', {
         method: 'POST',
@@ -914,7 +914,7 @@ describe('workers/api Stage 3 endpoints', () => {
       new Request('https://api.test/api/push/subscriptions', {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({ endpoint: 'https://push.test/ok', keys: ['bad'] }),
+        body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/ok', keys: ['bad'] }),
       }),
       env
     );

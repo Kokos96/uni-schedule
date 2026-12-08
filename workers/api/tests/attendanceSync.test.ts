@@ -423,7 +423,7 @@ describe('workers/api Stage 5 Attendance Sync & Accurate Summaries', () => {
       sub_id: 's1',
       user_id: 'u1',
       device_id: 'd1',
-      endpoint: 'https://push.test/1',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/1',
       p256dh: 'p',
       auth: 'a',
       university_id: 'lnu',

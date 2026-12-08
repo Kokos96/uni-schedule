@@ -232,12 +232,71 @@ export async function encryptWebPushPayload(
   return concatBytes(header, ciphertext);
 }
 
+export const WEB_PUSH_TIMEOUT_MS = 5000;
+
+/**
+ * Explicit allowlist of standard Web Push service origins (W1B-01 / V5-007).
+ * Replaces denylist validation to prevent outbound Worker SSRF and VAPID JWT leakage.
+ */
+const TRUSTED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'web.push.apple.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'push-api.cloud.huawei.com',
+]);
+
+const TRUSTED_PUSH_HOST_SUFFIXES = [
+  '.push.apple.com',
+  '.push.services.mozilla.com',
+  '.notify.windows.com',
+  '.push.opera.com',
+  '.push.samsungosp.com',
+];
+
+export function isTrustedPushEndpointUrl(input: string | URL): boolean {
+  let parsed: URL;
+  try {
+    parsed = typeof input === 'string' ? new URL(input) : input;
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password || parsed.port) return false;
+  if (!parsed.pathname || parsed.pathname === '/') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (!host || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return false;
+  }
+  if (TRUSTED_PUSH_EXACT_HOSTS.has(host)) {
+    return true;
+  }
+  return TRUSTED_PUSH_HOST_SUFFIXES.some(
+    (suffix) => host.endsWith(suffix) && host.length > suffix.length
+  );
+}
+
 export async function sendWebPushOnce(
   subscription: PushSubscriptionKeys,
   payload: PushPayload,
   vapid: VapidConfig
 ): Promise<PushSendResult> {
   const startedAt = Date.now();
+  // Defense-in-depth: never sign VAPID JWT or transmit payload to an untrusted endpoint
+  if (!isTrustedPushEndpointUrl(subscription.endpoint)) {
+    return {
+      ok: false,
+      status: 400,
+      expired: true,
+      retryable: false,
+      rttMs: 0,
+      providerResponseAt: new Date().toISOString(),
+      errorMessage: 'Untrusted push endpoint rejected',
+    };
+  }
+
   try {
     const [jwt, encryptedBody] = await Promise.all([
       createVapidJwt(subscription.endpoint, vapid),
@@ -249,6 +308,8 @@ export async function sendWebPushOnce(
 
     const res = await fetch(subscription.endpoint, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(WEB_PUSH_TIMEOUT_MS),
       headers: {
         Authorization: `vapid t=${jwt}, k=${vapid.publicKey}`,
         'Content-Encoding': 'aes128gcm',
@@ -260,6 +321,8 @@ export async function sendWebPushOnce(
     });
     const rttMs = Date.now() - startedAt;
     const providerResponseAt = new Date().toISOString();
+    // Always release underlying connection body in Cloudflare Workers
+    await res.body?.cancel().catch(() => {});
 
     if (res.status >= 200 && res.status < 300) {
       return { ok: true, status: res.status, expired: false, retryable: false, rttMs, providerResponseAt };

@@ -1,4 +1,4 @@
-import { base64UrlToBytes } from '../push/webPush';
+import { base64UrlToBytes, isTrustedPushEndpointUrl } from '../push/webPush';
 import { errorResponse, jsonResponse, parseJsonBody } from '../security';
 import type { AuthContext, Env } from '../types';
 
@@ -7,17 +7,7 @@ const VALID_BEFORE_END_MINUTES = new Set([5, 10, 15]);
 const HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function isSafePushEndpointUrl(parsed: URL): boolean {
-  if (parsed.protocol !== 'https:') return false;
-  if (parsed.username || parsed.password || parsed.port) return false;
-  const host = parsed.hostname.toLowerCase();
-  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.localhost')) {
-    return false;
-  }
-  // Reject IPv4 and IPv6 literals
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
-    return false;
-  }
-  return host.includes('.');
+  return isTrustedPushEndpointUrl(parsed);
 }
 
 interface PreferenceRow {

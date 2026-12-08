@@ -11,7 +11,7 @@ function makeMockFridayDb(subscriberCount: number) {
     sub_id: `sub-${idx}`,
     user_id: `u-${idx}`,
     device_id: `d-${idx}`,
-    endpoint: `https://push.example/sub-${idx}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/sub-${idx}`,
     p256dh: 'dummy',
     auth: 'dummy',
     university_id: 'lnu',
