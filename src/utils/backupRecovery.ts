@@ -275,14 +275,17 @@ export function recoverInterruptedImportIfNeeded(): StartupRecoveryResult {
       }
     }
     const restored = restoreStorageSnapshot(filteredSnapshot);
-    try {
-      window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
-    } catch {
-      // ignore
+    // W4 Follow-up: Only remove recovery journal after confirming restore succeeded 100%
+    if (restored.ok) {
+      try {
+        window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
+      } catch {
+        // ignore
+      }
     }
     return {
-      recovered: Object.keys(filteredSnapshot).length > 0,
-      restoredKeys: Object.keys(filteredSnapshot),
+      recovered: restored.ok && Object.keys(filteredSnapshot).length > 0,
+      restoredKeys: restored.ok ? Object.keys(filteredSnapshot) : [],
       errors: restored.errors,
     };
   } catch {

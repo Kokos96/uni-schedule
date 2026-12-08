@@ -121,6 +121,24 @@ describe('Wave 3 Group C (V5-012, V5-013, V5-044..V5-048): Safe Migration Stabil
     const consumed = consumeStartupRecoveryResult();
     assert.equal(consumed?.recovered, true);
     assert.equal(consumeStartupRecoveryResult(), null);
+
+    // W4 Follow-up: Recovery journal MUST NOT be deleted if restoreStorageSnapshot fails (e.g. quota error)
+    const { store: tightStore } = installMockLocalStorage(20);
+    tightStore.set(
+      IMPORT_RECOVERY_JOURNAL_KEY,
+      JSON.stringify({
+        startedAt: '2026-12-08T12:00:00.000Z',
+        snapshot: { uni_schedule_notes_v1: 'X'.repeat(50) },
+      })
+    );
+    const failedRec = runStartupRecoveryOnce();
+    assert.equal(failedRec.recovered, false);
+    assert.ok(failedRec.errors.length > 0);
+    assert.equal(
+      tightStore.has(IMPORT_RECOVERY_JOURNAL_KEY),
+      true,
+      'Recovery journal MUST remain intact when restore fails so next launch can retry'
+    );
   });
 
   it('V5-044: dated local attendance record wins over undated legacy v1 incoming record during Merge', () => {
