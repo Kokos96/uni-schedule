@@ -24,6 +24,14 @@ import {
 
 const LNU_TIMETABLE_URL = 'https://dekanat.lnu.edu.ua/cgi-bin/timetable.cgi';
 const DEFAULT_MEMORY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+export const LNU_FETCH_TIMEOUT_MS = 8_000;
+
+function createFetchTimeoutSignal(ms: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  return undefined;
+}
 
 const LNU_DEFAULT_FACULTIES: Faculty[] = [
   { id: '1021', name: 'Педагогічний фаховий коледж Львівського національного університету імені Івана Франка' },
@@ -160,8 +168,13 @@ export class LnuAdapter implements UniversityAdapter {
     }
 
     try {
-      const res = await fetch(this.endpointUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(this.endpointUrl, {
+        signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        await res.body?.cancel?.().catch(() => {});
+        throw new Error(`HTTP ${res.status}`);
+      }
       const html = decodeCp1251(await res.arrayBuffer());
       const parsed = parseLnuFacultiesHtml(html);
       if (parsed.length > 0) {
@@ -236,8 +249,11 @@ export class LnuAdapter implements UniversityAdapter {
       Date.now() - this.cachedGroups.fetchedAt < ttlMs;
 
     if (!isMemoryCacheFresh) {
-      const res = await fetch(`${this.endpointUrl}?n=701&lev=142`);
+      const res = await fetch(`${this.endpointUrl}?n=701&lev=142`, {
+        signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
+      });
       if (!res.ok) {
+        await res.body?.cancel?.().catch(() => {});
         throw new Error(`Сервер ЛНУ повернув помилку HTTP ${res.status}`);
       }
       const text = decodeCp1251(await res.arrayBuffer());
@@ -349,9 +365,11 @@ export class LnuAdapter implements UniversityAdapter {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body,
+      signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
     });
 
     if (!res.ok) {
+      await res.body?.cancel?.().catch(() => {});
       throw new Error(`Сервер ЛНУ повернув помилку HTTP ${res.status}`);
     }
 

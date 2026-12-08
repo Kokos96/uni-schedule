@@ -464,7 +464,12 @@ export async function checkAcademicSourcesFreshness(
       if (row.etag) headers['If-None-Match'] = row.etag;
       if (row.last_modified) headers['If-Modified-Since'] = row.last_modified;
 
-      const resp = await fetchImpl(row.source_url, { method: 'HEAD', headers });
+      const resp = await fetchImpl(row.source_url, {
+        method: 'HEAD',
+        headers,
+        signal: AbortSignal.timeout(5_000),
+      });
+      await resp.body?.cancel?.().catch(() => {});
       if (resp.status === 304) {
         await env.DB.prepare(
           `UPDATE academic_sources SET last_checked_at = ? WHERE id = ?`
