@@ -13,6 +13,7 @@ import {
 } from '../../data/releases';
 import { MetaChip } from '../ui/Badge';
 import { ModalDrawer } from '../ui/ModalDrawer';
+import { normalizeExternalUrl } from '../../utils/url';
 
 export interface WhatsNewModalProps {
   open: boolean;
@@ -135,17 +136,22 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
                 <span>Історія оновлень</span>
               </button>
             )}
-            {release.githubReleaseUrl && (
-              <a
-                href={release.githubReleaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line bg-surface-elevated px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-amber/40 hover:text-amber-fg"
-              >
-                <span>GitHub</span>
-                <ArrowUpRight weight="regular" className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            )}
+            {(() => {
+              const safeGithubUrl = release.githubReleaseUrl
+                ? normalizeExternalUrl(release.githubReleaseUrl)
+                : null;
+              return safeGithubUrl ? (
+                <a
+                  href={safeGithubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-line bg-surface-elevated px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-amber/40 hover:text-amber-fg"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight weight="regular" className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null;
+            })()}
           </div>
 
           <button

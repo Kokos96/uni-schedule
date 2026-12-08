@@ -14,6 +14,7 @@ import type {
   FacultyAcademicSource,
 } from '../../utils/academicCalendar';
 import { formatShortDateUa } from '../../utils/date';
+import { normalizeExternalUrl } from '../../utils/url';
 import { GlassCard } from '../ui/GlassCard';
 import { MetaChip } from '../ui/Badge';
 
@@ -193,17 +194,20 @@ export const SessionOverviewCard: React.FC<SessionOverviewCardProps> = ({
                   : 'Офіційний розклад сесії ще не опублікований'}
             </p>
             {coverageNote && <p>{coverageNote}</p>}
-            {sourceUrl && (
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-terracotta hover:underline font-medium"
-              >
-                Перевірити офіційну сторінку факультету
-                <ArrowRight size={12} />
-              </a>
-            )}
+            {(() => {
+              const safeSourceUrl = sourceUrl ? normalizeExternalUrl(sourceUrl) : null;
+              return safeSourceUrl ? (
+                <a
+                  href={safeSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-terracotta hover:underline font-medium"
+                >
+                  Перевірити офіційну сторінку факультету
+                  <ArrowRight size={12} />
+                </a>
+              ) : null;
+            })()}
           </div>
         </div>
       )}

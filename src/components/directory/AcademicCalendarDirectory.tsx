@@ -14,6 +14,7 @@ import {
   type AcademicEvent,
 } from '../../utils/academicCalendar';
 import { formatShortDateUa } from '../../utils/date';
+import { normalizeExternalUrl } from '../../utils/url';
 import { AcademicEventDrawer } from '../schedule/AcademicEventDrawer';
 
 interface Props {
@@ -204,11 +205,19 @@ export const AcademicCalendarDirectory: React.FC<Props> = ({ calendar, profile, 
       <div className="space-y-3 text-xs text-ink-secondary">
         <p className="flex items-start gap-2"><ShieldCheck size={16} className="shrink-0 text-amber-fg" aria-hidden="true" /><span>{coverage?.detail || 'Повноту академічного календаря для цього профілю ще не підтверджено.'}</span></p>
         {calendar.facultySource && <p>Факультет: {calendar.facultySource.facultyName}. Перевірено: {calendar.facultySource.lastCheckedAt.slice(0, 10)}. Статус джерел: {calendar.facultySource.coverageStatus}.</p>}
-        {sources.length ? <ul className="space-y-2">{sources.map(([url, source]) => <li key={url} className="rounded-xl border border-line bg-surface-elevated/55 p-3">
-          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1 font-semibold text-amber-fg hover:underline">
-            <span className="break-words">{source.title}</span><ArrowSquareOut size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-          </a><span className="mt-1 block">Остання перевірка: {source.checked.slice(0, 10)}</span>
-        </li>)}</ul> : <p>Посилань на підтверджені академічні документи для цього профілю поки немає.</p>}
+        {sources.length ? <ul className="space-y-2">{sources.map(([url, source]) => {
+          const safeUrl = normalizeExternalUrl(url);
+          return <li key={url} className="rounded-xl border border-line bg-surface-elevated/55 p-3">
+            {safeUrl ? (
+              <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1 font-semibold text-amber-fg hover:underline">
+                <span className="break-words">{source.title}</span><ArrowSquareOut size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="font-semibold text-ink break-words">{source.title}</span>
+            )}
+            <span className="mt-1 block">Остання перевірка: {source.checked.slice(0, 10)}</span>
+          </li>;
+        })}</ul> : <p>Посилань на підтверджені академічні документи для цього профілю поки немає.</p>}
       </div>
     </Expandable>
 
