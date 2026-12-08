@@ -231,9 +231,3 @@ export function useScrollDockProgress({
 
   return { progress: smoothProgress, dockState };
 }
-
-/** Backward-compatible boolean helper. */
-export function useScrollCompact(options?: { resetKey?: string | number }): boolean {
-  const { dockState } = useScrollDockProgress({ resetKey: options?.resetKey });
-  return dockState === 'compact';
-}

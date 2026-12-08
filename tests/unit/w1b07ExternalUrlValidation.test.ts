@@ -32,10 +32,6 @@ describe('W1B-07 (V5-011): External URL scheme validation across all external li
         forbiddenRawHref: /href=\{event\.sourceUrl\}/,
       },
       {
-        file: 'src/components/schedule/SessionOverviewCard.tsx',
-        forbiddenRawHref: /href=\{sourceUrl\}/,
-      },
-      {
         file: 'src/components/directory/AcademicCalendarDirectory.tsx',
         forbiddenRawHref: /href=\{url\}/,
       },

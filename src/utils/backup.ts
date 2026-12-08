@@ -18,6 +18,7 @@ import {
 import { DeadlineItem, DeadlinePriority, LessonNote } from '../types/notes';
 import type { AcademicEventCompletion } from './academicCalendar';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '../services/pushClient';
+import { INSTALLED_APP_VERSION } from '../data/releases';
 import { formatIsoDate, isValidIsoDate, isValidTimeString } from './date';
 import { normalizeSelectedParallelGroups } from './parallelGroups';
 import type {
@@ -27,7 +28,8 @@ import type {
   SnowfallIntensity,
 } from './seasonalTheme';
 
-export const BACKUP_APP_VERSION = '4.4.2';
+// V5-003: Single source of truth derived from INSTALLED_APP_VERSION
+export const BACKUP_APP_VERSION = INSTALLED_APP_VERSION;
 export const BACKUP_SCHEMA_VERSION = 3;
 
 /** Security & memory limits verified against realistic large backups. */

@@ -35,6 +35,7 @@ import {
   handleGetScheduleHistory,
   handleListUniversities,
 } from './routes/universities';
+import { INSTALLED_APP_VERSION } from '../../../src/data/releases';
 import { runNotificationCron } from './push/scheduler';
 import {
   authenticateRequest,
@@ -78,7 +79,7 @@ export default {
           return errorResponse('DB_UNAVAILABLE', 'База даних недоступна', 503, corsHeaders);
         }
         return jsonResponse(
-          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.4.0.1' },
+          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: INSTALLED_APP_VERSION },
           200,
           corsHeaders
         );
@@ -130,13 +131,6 @@ export default {
       }
 
       const routes: RouteDef[] = [
-        {
-          pattern: '/api/health',
-          methods: ['GET'],
-          authRequired: false,
-          handler: ({ corsHeaders: ch }) =>
-            jsonResponse({ ok: true, service: 'uni-schedule-api', stage: 3 }, 200, ch),
-        },
         {
           pattern: '/api/push/vapid-public-key',
           methods: ['GET'],

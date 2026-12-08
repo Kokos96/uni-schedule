@@ -208,7 +208,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
 
   const handleShareJson = async () => {
     const { filename, json } = createSerializedBackup();
-    const file = new File([json], filename, { type: 'application/json;charset=utf-8' });
+    const file = new File([json], filename, { type: 'application/json' });
 
     if (canShareBackupFile(file)) {
       try {
