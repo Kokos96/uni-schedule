@@ -1260,12 +1260,13 @@ export async function runNotificationCron(
       }
 
       for (const candidate of candidates) {
-        // V5-026: Enforce subrequest budget BEFORE inserting dedup_key so deferred notifications
-        // are NEVER permanently lost and will be delivered cleanly on the next Cron tick!
+        // V5-026: Reserve subrequest budget SYNCHRONOUSLY before awaiting D1/fetch so concurrent
+        // Promise.allSettled workers never overshoot MAX_PUSH_SUBREQUESTS_PER_TICK.
         if (pushSubrequestsUsed >= maxPushSubrequests) {
           stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
           break;
         }
+        pushSubrequestsUsed += 1;
 
         stats.attempted += 1;
         const logId = crypto.randomUUID();
@@ -1289,11 +1290,11 @@ export async function runNotificationCron(
           .run();
 
         if (!claimRes.meta.changes) {
+          pushSubrequestsUsed -= 1; // Release reserved slot when already deduplicated
           stats.deduplicated += 1;
           continue;
         }
 
-        pushSubrequestsUsed += 1;
         const sendRes = await sendWebPushWithRetry(
           {
             endpoint: row.endpoint,
