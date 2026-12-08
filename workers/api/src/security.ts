@@ -54,7 +54,13 @@ export async function hashSyncToken(
 
 export function getAllowedOrigins(env: Env): string[] {
   const raw = env.ALLOWED_ORIGINS?.trim();
-  if (!raw) return DEFAULT_ALLOWED_ORIGINS;
+  if (!raw) {
+    // Fail closed when production hardening is enabled so localhost is never implicitly trusted (V5-015).
+    if (env.REQUIRE_TOKEN_PEPPER === 'true') {
+      return [];
+    }
+    return DEFAULT_ALLOWED_ORIGINS;
+  }
   return raw
     .split(',')
     .map((s) => s.trim())
@@ -101,6 +107,7 @@ export function jsonResponse(
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
       ...(hasExplicitCacheControl ? {} : { 'Cache-Control': 'no-store' }),
       ...corsHeaders,
       ...extraHeaders,

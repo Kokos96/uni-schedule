@@ -106,7 +106,15 @@ export function captureViewportSnapshot(label = 'manual') {
               hasWaiting: Boolean(reg.waiting),
               waitingState: reg.waiting?.state ?? null,
               activeState: reg.active?.state ?? null,
-              controllerScript: navigator.serviceWorker?.controller?.scriptURL ?? null,
+              controllerScript: (() => {
+                const raw = navigator.serviceWorker?.controller?.scriptURL;
+                if (!raw) return null;
+                try {
+                  return new URL(raw).pathname;
+                } catch {
+                  return null;
+                }
+              })(),
             }
           : null,
         lifecycle: diag,
