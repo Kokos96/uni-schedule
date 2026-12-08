@@ -18,6 +18,7 @@ interface EntryRow {
 /** Transactional in-memory SQLite-like D1 mock for testing concurrent schedule writes. */
 class TransactionalScheduleMockD1 {
   rows = new Map<string, EntryRow>();
+  groupLastSyncedAt = new Map<string, string>();
   metadataUpdatedCount = 0;
   failOnStatementIndex: number | null = null;
 
@@ -41,6 +42,7 @@ class TransactionalScheduleMockD1 {
     const snapshot = new Map<string, EntryRow>();
     for (const [k, v] of this.rows.entries()) snapshot.set(k, { ...v });
     const prevMeta = this.metadataUpdatedCount;
+    const prevSynced = new Map(this.groupLastSyncedAt);
 
     try {
       for (let i = 0; i < stmts.length; i += 1) {
@@ -57,6 +59,12 @@ class TransactionalScheduleMockD1 {
           const lesson_date = a[3] === null ? null : String(a[3]);
           const subject = String(a[8]);
           const updated_at = String(a[16]);
+          const guardGroup = String(a[21]);
+          const guardNow = String(a[22]);
+          const curSynced = this.groupLastSyncedAt.get(guardGroup);
+          if (curSynced && curSynced > guardNow) {
+            continue; // WHERE NOT EXISTS (last_synced_at > nowIso)
+          }
           const existing = this.rows.get(id);
           if (!existing || updated_at >= existing.updated_at) {
             this.rows.set(id, { id, group_id, lesson_id, lesson_date, subject, updated_at });
@@ -64,8 +72,14 @@ class TransactionalScheduleMockD1 {
         } else if (norm.startsWith('DELETE FROM schedule_entries')) {
           const groupId = String(a[0]);
           const cutoff = String(a[1]);
-          const from = a[2] ? String(a[2]) : null;
-          const to = a[3] ? String(a[3]) : null;
+          const guardGroup = String(a[2]);
+          const guardNow = String(a[3]);
+          const curSynced = this.groupLastSyncedAt.get(guardGroup);
+          if (curSynced && curSynced > guardNow) {
+            continue;
+          }
+          const from = a[4] ? String(a[4]) : null;
+          const to = a[5] ? String(a[5]) : null;
           for (const [k, row] of this.rows.entries()) {
             if (row.group_id !== groupId) continue;
             if (!(row.updated_at < cutoff)) continue;
@@ -75,13 +89,20 @@ class TransactionalScheduleMockD1 {
             this.rows.delete(k);
           }
         } else if (norm.startsWith('UPDATE university_groups')) {
-          this.metadataUpdatedCount += 1;
+          const nowArg = String(a[0]);
+          const gKey = String(a[1]);
+          const cur = this.groupLastSyncedAt.get(gKey);
+          if (!cur || nowArg >= cur) {
+            this.groupLastSyncedAt.set(gKey, nowArg);
+            this.metadataUpdatedCount += 1;
+          }
         }
       }
       return [];
     } catch (err) {
       // Atomic rollback!
       this.rows = snapshot;
+      this.groupLastSyncedAt = prevSynced;
       this.metadataUpdatedCount = prevMeta;
       throw err;
     }
@@ -154,24 +175,56 @@ describe('W1A-06 (V5-025): Concurrent D1 Schedule Writes & Atomic Replacement', 
       isDatedRefresh: true,
       coveredFrom: '2026-12-05',
       coveredTo: '2026-12-20',
-      publishMetadataStmt: pub as unknown as D1PreparedStatement,
+      publishMetadataStmt: db.prepare('UPDATE university_groups SET last_synced_at = ? WHERE id = ?').bind('2026-12-08T10:00:05.000Z', 'lnu:ФЕП-33с') as unknown as D1PreparedStatement,
     });
 
-    // Stale refresh (T1 < T2) arrives late with old subject and without l3
+    // Stale refresh (T1 < T2) arrives late with old subject AND a removed row l_removed that is absent from T2!
     await persistScheduleWindowAtomically({
       db: db as unknown as D1Database,
       groupKey: 'lnu:ФЕП-33с',
-      lessons: [makeLesson('l1', '2026-12-08', 'Алгоритми (стара T1)')],
+      lessons: [
+        makeLesson('l1', '2026-12-08', 'Алгоритми (стара T1)'),
+        makeLesson('l_removed', '2026-12-09', 'Видалена пара зі старого T1'),
+      ],
       nowIso: '2026-12-08T10:00:01.000Z',
       isDatedRefresh: true,
       coveredFrom: '2026-12-05',
       coveredTo: '2026-12-20',
-      publishMetadataStmt: pub as unknown as D1PreparedStatement,
+      publishMetadataStmt: db.prepare('UPDATE university_groups SET last_synced_at = ? WHERE id = ?').bind('2026-12-08T10:00:01.000Z', 'lnu:ФЕП-33с') as unknown as D1PreparedStatement,
     });
 
-    assert.equal(db.rows.size, 2, 'Stale T1 refresh must NOT delete T2 lesson l3');
+    assert.equal(db.rows.size, 2, 'Stale T1 refresh must NOT delete T2 lesson l3 AND must NOT resurrect l_removed');
     const l1Key = buildDeterministicScheduleEntryId('lnu:ФЕП-33с', makeLesson('l1', '2026-12-08', ''));
     assert.equal(db.rows.get(l1Key)?.subject, 'Алгоритми (оновлено T2)', 'Stale T1 must NOT overwrite newer T2 row');
+  });
+
+  it('sweeps legacy random-UUID rows inside refreshed window and handles >400-lesson windows cleanly', async () => {
+    const db = new TransactionalScheduleMockD1();
+    db.rows.set('legacy-random-uuid-1234', {
+      id: 'legacy-random-uuid-1234',
+      group_id: 'lnu:ФЕП-33с',
+      lesson_id: 'l-old',
+      lesson_date: '2026-12-08',
+      subject: 'Legacy UUID',
+      updated_at: '2026-12-01T00:00:00.000Z',
+    });
+
+    const largeWindow = Array.from({ length: 420 }, (_, i) =>
+      makeLesson(`big-${i}`, '2026-12-08', `Пара ${i}`)
+    );
+    const res = await persistScheduleWindowAtomically({
+      db: db as unknown as D1Database,
+      groupKey: 'lnu:ФЕП-33с',
+      lessons: largeWindow,
+      nowIso: '2026-12-08T11:00:00.000Z',
+      isDatedRefresh: true,
+      coveredFrom: '2026-12-05',
+      coveredTo: '2026-12-20',
+      publishMetadataStmt: db.prepare('UPDATE university_groups SET last_synced_at = ? WHERE id = ?').bind('2026-12-08T11:00:00.000Z', 'lnu:ФЕП-33с') as unknown as D1PreparedStatement,
+    });
+    assert.equal(res.singleBatch, false);
+    assert.equal(db.rows.size, 420, 'Legacy UUID row must be swept and all 420 new rows persisted');
+    assert.equal(db.rows.has('legacy-random-uuid-1234'), false);
   });
 
   it('rolls back atomically on partial write failure without losing prior valid snapshot', async () => {

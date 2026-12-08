@@ -64,6 +64,10 @@ export async function persistScheduleWindowAtomically(
 
   const deduped = deduplicateScheduleLessonsForStorage(groupKey, lessons);
 
+  // Monotonic unique write token ensures strict ordering even when two Worker instances
+  // refresh the same group within the exact same millisecond (T1 === T2).
+  const writeToken = `${nowIso}#${crypto.randomUUID().slice(0, 8)}`;
+
   const upsertStmts: D1PreparedStatement[] = deduped.map(({ rowId, lesson }) =>
     db
       .prepare(
@@ -72,7 +76,12 @@ export async function persistScheduleWindowAtomically(
            start_time, end_time, subject, lesson_type, teacher, room,
            building, subgroup, is_elective, status, updated_at,
            elective_key, track_number, week_type, group_label
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         )
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM university_groups
+           WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
+         )
          ON CONFLICT(id) DO UPDATE SET
            lesson_date = excluded.lesson_date,
            day_of_week = excluded.day_of_week,
@@ -111,30 +120,41 @@ export async function persistScheduleWindowAtomically(
         lesson.subgroup ?? null,
         lesson.isElective ? 1 : 0,
         lesson.status ?? 'active',
-        nowIso,
+        writeToken,
         lesson.electiveKey ?? null,
         lesson.trackNumber ?? null,
         lesson.weekType ?? null,
-        lesson.groupLabel ?? null
+        lesson.groupLabel ?? null,
+        groupKey,
+        nowIso
       )
   );
 
-  // Strict `< nowIso` guarantees a stale refresh finishing after a newer refresh NEVER deletes newer rows.
+  // Strict `< writeToken` guarantees a stale refresh finishing after a newer refresh NEVER deletes
+  // newer rows, while sweeping out both older deterministic rows AND legacy UUID rows in-window.
   const deleteStaleStmt =
     isDatedRefresh && coveredFrom && coveredTo
       ? db
           .prepare(
             `DELETE FROM schedule_entries
              WHERE group_id = ? AND updated_at < ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM university_groups
+                 WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
+               )
                AND (lesson_date IS NULL OR (lesson_date >= ? AND lesson_date <= ?))`
           )
-          .bind(groupKey, nowIso, coveredFrom, coveredTo)
+          .bind(groupKey, writeToken, groupKey, nowIso, coveredFrom, coveredTo)
       : db
           .prepare(
             `DELETE FROM schedule_entries
-             WHERE group_id = ? AND updated_at < ?`
+             WHERE group_id = ? AND updated_at < ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM university_groups
+                 WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
+               )`
           )
-          .bind(groupKey, nowIso);
+          .bind(groupKey, writeToken, groupKey, nowIso);
 
   if (upsertStmts.length <= SINGLE_BATCH_LIMIT) {
     // Single implicit D1 transaction: upsert -> delete strictly older rows -> publish metadata

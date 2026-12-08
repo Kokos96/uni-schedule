@@ -76,17 +76,15 @@ export const useAttendance = (): UseAttendanceResult => {
     void syncAttendanceWithServer(snapshot)
       .then((res) => {
         if (res.synced) {
-          // W1A-09 (V5-041): Merge against LATEST React state (not the pre-flight snapshot)
+          // W1A-09 (V5-041): Merge against LATEST React state (pure updater, StrictMode-safe)
           // so rapid toggles or backup imports while sync was in flight are never wiped.
-          setRecords((latest) => {
-            const merged = mergeAttendanceWithRemote(
+          setRecords((latest) =>
+            mergeAttendanceWithRemote(
               latest,
               res.remoteRecords,
               res.remainingQueue
-            );
-            recordsRef.current = merged;
-            return merged;
-          });
+            )
+          );
         }
       })
       .catch(() => {
