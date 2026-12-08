@@ -1,16 +1,19 @@
-# UNI SCHEDULE v5.0.0 — PHYSICAL iOS ACCEPTANCE CHECKLIST (GATE G5)
+# Uni Schedule v5.0.0 — Physical iPhone / Android / Desktop Acceptance Checklist
 
-> **CRITICAL:** Chromium/Playwright E2E is **NOT** a substitute for physical iPhone acceptance. Safe Migration remains **`BLOCKED FOR PRODUCTION`** until every item below is physically verified on iPhone Safari + Standalone Home-Screen PWA.
+- **Updated:** 2026-12-08
+- **Safe Migration Status:** **`BLOCKED FOR PRODUCTION`** until every P0/P1 item below passes on physical hardware (Chromium/WebKit emulation is NOT physical iPhone acceptance).
 
-## 1. Safe Migration & Backup v3 (Physical iPhone)
-- [ ] Export Backup v3 JSON via **Завантажити JSON** on physical iOS Safari & Standalone PWA (verifies `V5-043` 10s deferred `URL.revokeObjectURL`).
-- [ ] Export Backup v3 JSON via **iOS Share Sheet** (`navigator.share`) and **Копіювати JSON** fallback.
-- [ ] Install fresh Home-Screen PWA icon (NEW), import exported JSON via file picker & paste (`Replace` and `Merge`), verify full restoration of group, attendance, notes, deadlines, academic completions, and push prefs.
-- [ ] Confirm **zero flash** of `"Параметри сповіщень відновлено з резервної копії"` on normal Push users (`V5-047`), and confirm it appears ONLY after backup import until re-subscribed.
-- [ ] On H01 restricted-viewport icon (if available), confirm `ViewportMigrationCard` stays mounted across rapid taps/focus and recovers after keyboard dismiss (`V5-046`).
+## 1. Safe Migration / Backup v3 (iPhone Safari + Installed PWA + Android Chrome + Desktop)
+- [ ] Export Backup v3 from OLD installation (verify file download / Web Share Sheet on iOS Safari & Standalone PWA; verify **zero** tokens/secrets in JSON).
+- [ ] Import **Replace** on fresh NEW installation: verify profile, attendance, academic completions, notes, deadlines, settings, electives, tracks, and notification preferences — **AND verify old optional settings do NOT leak after `V5-048` fix**.
+- [ ] Import **Merge** with legacy v1 undated attendance: verify dated local attendance wins (**after `V5-044` fix**).
+- [ ] Simulate interrupted import & recovery journal rollback (both happy path and failed-rollback safe mode **after `V5-052` fix**).
+- [ ] Verify offline import -> reconnect -> sync convergence without duplicate/resurrected records.
+- [ ] Verify "Clear All" wipes attendance, notes, deadlines, AND academic completions in UI & backend (**after `V5-037` fix**).
+- [ ] Verify push re-enrollment banner appears ONLY when prefs enabled + not subscribed + restored from backup.
 
-## 2. PWA Update, Offline & Native Gestures (Physical iPhone)
-- [ ] Fresh install -> offline cold launch -> verify `/manifest.json`, `/icons/*`, and all 5 lazy tabs load offline (`V5-042`).
-- [ ] Forward update (`SW39 -> SW40` on staging) via Update Banner tap -> zero reload loops, `localStorage` preserved (`V5-039`).
-- [ ] Swipe-to-dismiss on `ModalDrawer` and `PremiumSelect`: instant touch release (`<=16ms`, `V5-035`), zero phantom touch block, native feel preserved.
-- [ ] Visual confirmation: Graphite Glass, Christmas Signature Edition, Final Winter Polish splash, and `44x44px` close button (`V5-038`) intact.
+## 2. Native Gestures, Visual & PWA Acceptance (Physical iPhone)
+- [ ] Direct-manipulation swipe-to-dismiss on all bottom sheets (no scroll conflict, no ghost click).
+- [ ] Winter splash (`ChristmasMagicSplash`), Desktop B (`>=700px`), classic light/dark theme switching, and reduced motion.
+- [ ] Cold offline launch in Airplane Mode (all 5 tabs + Backup v3 accessible offline).
+- [ ] SW update banner safe-area positioning (Dynamic Island / notch) and explicit user-triggered update without unsolicited reload.

@@ -9,14 +9,16 @@
     "wave2Head": "v5/wave2-backend-d1-cron",
     "wave3Head": "v5/wave3-ux-parser-safe-migration",
     "safeMigrationSubBranch": "v5/wave3-safe-migration-sub",
-    "wave4Head": "v5/wave4-perf-cleanup-qa"
+    "wave4Head": "v5/wave4-perf-cleanup-qa",
+    "wave5Head": "v5/wave5-independent-reaudit",
+    "toolchainCandidateHead": "cff096ac6915c18e6c29803548697cd9d254e390"
   },
   "summary": {
-    "totalFindings": 51,
+    "totalFindings": 64,
     "bySeverity": {
-      "P1": 22,
-      "P2": 23,
-      "P3": 6
+      "P1": 24,
+      "P2": 28,
+      "P3": 12
     },
     "byConfidence": {
       "High": 51
@@ -27,15 +29,19 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "FIXED_LOCAL": 50,
-      "PARTIALLY_FIXED": 1
+      "PARTIALLY_FIXED": 22,
+      "VERIFIED_FIXED_LOCAL": 28,
+      "REOPENED": 1,
+      "OPEN": 13
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
-      "P1": 0,
-      "P2": 1,
-      "P3": 0
-    }
+      "P1": 9,
+      "P2": 18,
+      "P3": 9
+    },
+    "originalFindings": 51,
+    "newWave5Findings": 13
   },
   "findings": [
     {
@@ -62,10 +68,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All 34/34 backend tests PASS independent of future RELEASES_CATALOG version additions.",
       "rollback": "Revert test/catalog commit; zero runtime D1 schema changes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "62cb111",
-      "verification": "workers/api/tests/releases.test.ts (4/4 PASS)"
+      "verification": "workers/api/tests/releases.test.ts (4/4 PASS)",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Backend releases.test.ts catalog isolation is fixed, but 4.4.0 & 4.4.0.1 remain publicationStatus:'draft' in src/data/releases.ts:85-101."
     },
     {
       "id": "V5-002",
@@ -92,10 +100,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "PR CI workflow runs green on Node 22 covering frontend + backend tests and builds.",
       "rollback": "Disable or revert workflow file.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "389a52b",
-      "verification": ".github/workflows/ci.yml + lint:static (137 files, 0 violations)"
+      "verification": ".github/workflows/ci.yml + lint:static (137 files, 0 violations)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "CI workflow (.github/workflows/ci.yml), static-quality-gate, workers/api lockfile & test scripts verified."
     },
     {
       "id": "V5-003",
@@ -120,11 +130,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Single source of truth for version verified by unit test; /api/health matches deployed Worker version.",
       "rollback": "Revert version constant wiring.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (b8d6932): Unified BACKUP_APP_VERSION = INSTALLED_APP_VERSION (src/utils/backup.ts), workers/api/package.json version = 4.4.2, and GET /api/health returning INSTALLED_APP_VERSION. Guarded by tests/unit/w4CleanupVersionHygiene.test.ts."
+      "wave4Note": "Wave 4 (b8d6932): Unified BACKUP_APP_VERSION = INSTALLED_APP_VERSION (src/utils/backup.ts), workers/api/package.json version = 4.4.2, and GET /api/health returning INSTALLED_APP_VERSION. Guarded by tests/unit/w4CleanupVersionHygiene.test.ts.",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "Unified 4.4.2 across package.json, workers/api/package.json, releaseMeta.ts, backup.ts, and /api/health."
     },
     {
       "id": "V5-004",
@@ -148,10 +160,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "`npm ci && npm run test:unit` succeeds offline deterministically on Node 22.",
       "rollback": "Revert package.json/.nvmrc changes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "5eaf9cf",
-      "verification": ".nvmrc (22) + engines in both package.json"
+      "verification": ".nvmrc (22) + engines in both package.json",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": ".nvmrc (22) & engines added, but tsx is undeclared in devDependencies (invoked via unpinned npx tsx) and engines >=20 contradicts node:sqlite (>=22.13)."
     },
     {
       "id": "V5-005",
@@ -177,11 +191,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Main entry chunk < 400 kB raw (< 125 kB gzip) with zero visual/motion regressions.",
       "rollback": "Revert lazy-loading/chunking changes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB raw and <125 kB gz targets met) via genuine lazy loading of FirstLaunchOnboarding, WhatsNewModal, UpdateHistoryModal, releases catalog, university adapter registry (lnuAdapter/lnuParser), DesktopWinterFrame, SnowfallLayer, CozyWinterScene, AcademicSessionSheet (+ ModalDrawer & useBottomSheetSwipe), AcademicEventDrawer, HistoricalAttendanceSection, and Gear->GearSix deduplication. Guarded by tests/unit/w4BundleSplitGuard.test.ts."
+      "wave4Note": "Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB raw and <125 kB gz targets met) via genuine lazy loading of FirstLaunchOnboarding, WhatsNewModal, UpdateHistoryModal, releases catalog, university adapter registry (lnuAdapter/lnuParser), DesktopWinterFrame, SnowfallLayer, CozyWinterScene, AcademicSessionSheet (+ ModalDrawer & useBottomSheetSwipe), AcademicEventDrawer, HistoricalAttendanceSection, and Gear->GearSix deduplication. Guarded by tests/unit/w4BundleSplitGuard.test.ts.",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion."
     },
     {
       "id": "V5-006",
@@ -207,11 +223,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Safe Migration adds <= 3 kB to the eager entry chunk.",
       "rollback": "Revert import split.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (8c82efe): Eliminated eager startup coupling to SettingsView/backup.ts/NotificationsSettingsSection by extracting src/constants/events.ts (PUSH_PREFS_UPDATED_EVENT) and src/utils/backupMerge.ts (pure merge helpers) and updating App.tsx + 4 hooks (useAttendance, useNotes, useDeadlines, useAcademicCalendar). Synchronous runStartupRecoveryOnce() in src/main.tsx preserved before React mount (V5-045)."
+      "wave4Note": "Wave 4 (8c82efe): Eliminated eager startup coupling to SettingsView/backup.ts/NotificationsSettingsSection by extracting src/constants/events.ts (PUSH_PREFS_UPDATED_EVENT) and src/utils/backupMerge.ts (pure merge helpers) and updating App.tsx + 4 hooks (useAttendance, useNotes, useDeadlines, useAcademicCalendar). Synchronous runStartupRecoveryOnce() in src/main.tsx preserved before React mount (V5-045).",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "App.tsx uses type-only backup imports, constants/events.ts, and lazy SettingsView; main.tsx imports only backupRecovery.ts."
     },
     {
       "id": "V5-007",
@@ -237,11 +255,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Non-allowlisted push endpoints rejected with 400; redirects fail closed; unit tests cover FCM/Apple/Mozilla/WNS.",
       "rollback": "Revert allowlist change if a valid browser push host is missed (log rejected hostnames in staging first).",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b01PushSecurity.test.ts (4/4 PASS)",
-      "commit": "4152a00"
+      "commit": "4152a00",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "webPush.ts:275-359 & push.ts:179-186 enforce explicit HTTPS allowlist, redirect:'error', 5s timeout, body cancel."
     },
     {
       "id": "V5-008",
@@ -265,12 +285,14 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "All 6 security headers verified on live preview/prod; zero CSP console violations across all tabs, Google Fonts, Worker API, and SW registration.",
       "rollback": "Revert vercel.json headers.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "tests/unit/w1b02SecurityHeaders.test.ts (1/1 PASS) + Playwright CSP E2E (0 violations across 5 tabs)",
       "commit": "f800a31",
-      "wave4Note": "Wave 1B + Wave 4 (c9882ae): Removed 'unsafe-inline' from vercel.json Content-Security-Policy script-src via deterministic SHA-256 hashes of all 3 inline scripts (theme-bootstrap, index.html SW registration, public/offline.html). Verified 0 securitypolicyviolation events in Playwright E2E across all 5 tabs and /offline.html, guarded by tests/unit/w4CspScriptHashGuard.test.ts. style-src 'unsafe-inline' intentionally retained for Framer Motion."
+      "wave4Note": "Wave 1B + Wave 4 (c9882ae): Removed 'unsafe-inline' from vercel.json Content-Security-Policy script-src via deterministic SHA-256 hashes of all 3 inline scripts (theme-bootstrap, index.html SW registration, public/offline.html). Verified 0 securitypolicyviolation events in Playwright E2E across all 5 tabs and /offline.html, guarded by tests/unit/w4CspScriptHashGuard.test.ts. style-src 'unsafe-inline' intentionally retained for Framer Motion.",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "vercel.json:7-30 security headers + hash-pinned script-src (0 unsafe-inline); all 3 built-artifact SHA-256 hashes verified byte-for-byte + 0 Playwright CSP violations."
     },
     {
       "id": "V5-009",
@@ -295,11 +317,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All auth/private API responses include `Cache-Control: no-store` verified by backend tests.",
       "rollback": "Revert security.ts default header.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b05CachePolicy.test.ts (2/2 PASS)",
-      "commit": "074b172"
+      "commit": "074b172",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "security.ts:96-116 defaults to Cache-Control: no-store on private/auth endpoints; public catalog explicitly opts into max-age=300."
     },
     {
       "id": "V5-010",
@@ -322,11 +346,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Admin auth uses native timingSafeEqual and dedicated rate-limit bucket verified in releases.test.ts.",
       "rollback": "Revert releases.ts / index.ts auth helper.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b06AdminHardening.test.ts (2/2 PASS) + releases.test.ts (4/4 PASS)",
-      "commit": "e7697ca"
+      "commit": "e7697ca",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Constant-time comparison & admin rate limit fixed, but 503 ADMIN_DISABLED config oracle remains at workers/api/src/routes/releases.ts:74-81."
     },
     {
       "id": "V5-011",
@@ -352,11 +378,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All external `<a href>` bindings pass through normalizeExternalUrl(); unit test rejects javascript:/data: URLs.",
       "rollback": "Revert component edits.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "tests/unit/w1b07ExternalUrlValidation.test.ts (2/2 PASS)",
-      "commit": "14598b2"
+      "commit": "14598b2",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "url.ts:5-24 normalizeExternalUrl enforced across all 6 dynamic href sites; 0 DOM injection sinks in src/."
     },
     {
       "id": "V5-012",
@@ -383,11 +411,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "18/18 Backup v3 security unit tests PASS in production build.",
       "rollback": "Revert to v4.4.2 tag.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "h01SafeMigration.test.ts (18/18 PASS) + w3_safe_migration_e2e.py (2-context E2E PASS)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "backup.ts enforces 2 MiB byte cap, depth 12, record caps, reviver secret/proto rejection, isSafeHttpUrl, and secret-free export."
     },
     {
       "id": "V5-013",
@@ -413,11 +443,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit tests reject `__proto__` eventId and ignore non-portable keys in recovery journal.",
       "rollback": "Revert helper checks.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (rejects __proto__ eventId & filters recovery journal to PORTABLE_STORAGE_KEYS)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "backup.ts:583-587 rejects __proto__ eventId values; backupRecovery.ts:217,270-276 restricts snapshot keys to PORTABLE_STORAGE_KEYS."
     },
     {
       "id": "V5-014",
@@ -447,7 +479,9 @@
       "commitSha": "389a52b",
       "verification": "Root advisories reduced 4->2 (source-map-js & postcss-selector-parser fixed); 0 runtime advisories; vite 5->8 & workers-types 4->5 deferred to Wave 4",
       "commit": "389a52b, b62e376",
-      "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval."
+      "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval.",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/0 advisories (wrangler@4.171.1 passes 72/72; vite@8 requires manualChunks function migration)."
     },
     {
       "id": "V5-015",
@@ -472,11 +506,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "controllerScript contains pathname only; Worker CORS fails closed without explicit ALLOWED_ORIGINS.",
       "rollback": "Revert helper changes.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b08CorsAndPrivacy.test.ts (3/3 PASS)",
-      "commit": "4f0cae9"
+      "commit": "4f0cae9",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "security.ts:59-61 fails closed on empty ALLOWED_ORIGINS with REQUIRE_TOKEN_PEPPER=true; Referrer-Policy: no-referrer; pathname-only diagnostics."
     },
     {
       "id": "V5-016",
@@ -502,10 +538,12 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Unit + API tests pass for dates in Dec 2026, Jan 2027 (winter session), and Feb–Jun 2027 (Spring semester).",
       "rollback": "Revert semester resolver commit.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "a8a4497",
-      "verification": "tests/unit/w1a01AcademicDateBomb.test.ts (4/4 PASS)"
+      "verification": "tests/unit/w1a01AcademicDateBomb.test.ts (4/4 PASS)",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Backend & getAllowedHistoryBounds handle 2027, but frontend useScheduleSource.ts:600-607 still passes CURRENT_ACADEMIC_SEMESTER (endDate:'2026-12-31'), blocking >=2027-01-01 on-demand backfill."
     },
     {
       "id": "V5-017",
@@ -529,10 +567,12 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Empty valid LNU window caches cleanly, advances covered_to, shows 'free_day', and makes 0 repeat upstream requests within TTL.",
       "rollback": "Revert handleGetSchedule empty-window handling.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "c5fee22",
-      "verification": "workers/api/tests/w1a02WinterCache.test.ts (1/1 PASS)"
+      "verification": "workers/api/tests/w1a02WinterCache.test.ts (1/1 PASS)",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Backend caches empty windows, but frontend useScheduleSource.ts:410 calls writeCachedSchedule(received) without {allowEmptySlice:true}, so scheduleCache.ts:203 discards valid empty Winter Session windows when prior lessons exist."
     },
     {
       "id": "V5-018",
@@ -557,10 +597,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test verifies cancelled LNU lessons are excluded from active countdowns/attendance and match backend Push behavior.",
       "rollback": "Revert Lesson.status propagation.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "2fe9b36",
-      "verification": "tests/unit/w1a03CancelledLessons.test.ts (1/1 PASS)"
+      "verification": "tests/unit/w1a03CancelledLessons.test.ts (1/1 PASS)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "lnuParser.ts:281-283,313 + scheduleNormalizer.ts:193,250-252 + schedule.ts:138-143 filter cancelled lessons consistently with backend."
     },
     {
       "id": "V5-019",
@@ -583,10 +625,12 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Unit tests verify exact parity between frontend filterLessons and backend daily + Friday Push summaries.",
       "rollback": "Revert scheduler.ts query/filter changes.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "836b9c1",
-      "verification": "workers/api/tests/w1a04PushParity.test.ts (3/3 PASS)"
+      "verification": "workers/api/tests/w1a04PushParity.test.ts (3/3 PASS)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "scheduler.ts:2-7,247-262,1158-1185 shares parallelGroups logic and filters Friday weekly summary through filterLessonsForPush()."
     },
     {
       "id": "V5-020",
@@ -610,10 +654,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Saving Latin-homoglyph groupId resolves to canonical group across schedule, academic calendar, and Push Cron.",
       "rollback": "Revert profile/academic canonicalization.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "4c4085a, 96121c3",
-      "verification": "workers/api/tests/w1a05GroupCanonicalization.test.ts (4/4 PASS)"
+      "verification": "workers/api/tests/w1a05GroupCanonicalization.test.ts (4/4 PASS)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "groupCanonicalization.ts:15-87 wired into profile.ts, academic.ts, and scheduler.ts."
     },
     {
       "id": "V5-021",
@@ -635,11 +681,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Untrusted facultyId query param never mutates university_groups.faculty_id (verified by backend test).",
       "rollback": "Revert 1-line change.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b04CatalogIntegrity.test.ts (1/1 PASS)",
-      "commit": "ea2283c"
+      "commit": "ea2283c",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "universities.ts:1039-1050 derives verifiedFacultyId exclusively from validation.verified?.facultyId."
     },
     {
       "id": "V5-022",
@@ -662,11 +710,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "New parser unit tests pass for all 4 edge cases alongside all existing LNU fixtures.",
       "rollback": "Revert parser changes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts + lnuParser.test.ts (19/19 PASS)",
-      "commit": "7aecb09"
+      "commit": "7aecb09",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "4 of 5 parser sub-issues fixed, but lnuParser.ts:258-262 still drops metadata spans preceding p_name/wish_gr_2 and splits mixed p_name+wish_gr_2 blocks."
     },
     {
       "id": "V5-023",
@@ -691,11 +741,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Timezone unit tests verify 00:30 Kyiv window and 23:55/midnight boundary.",
       "rollback": "Revert timezone helper.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts (Kyiv rolling window & 23:56..23:59 midnight wrap PASS)",
-      "commit": "7aecb09"
+      "commit": "7aecb09",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "Kyiv timezone rolling window in lnuAdapter.ts:338-343 & universities.ts:625-626; modulo-1440 midnight wrap in scheduler.ts:74-82."
     },
     {
       "id": "V5-024",
@@ -717,11 +769,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Multi-day event on middle day is counted as upcoming/active and inside session interval.",
       "rollback": "Revert academicCalendar.ts.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts (multi-day endDate session interval & summary PASS)",
-      "commit": "7aecb09"
+      "commit": "7aecb09",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "academicCalendar.ts:472-521 applies getEffectiveEventEndDate() consistently across interval & summary helpers."
     },
     {
       "id": "V5-025",
@@ -744,11 +798,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Concurrent refresh integration test leaves exact 1x lesson set in D1.",
       "rollback": "Revert universities.ts + D1 rollback if migration added.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "4e16a3f",
       "verification": "workers/api/tests/w2FollowupRealD1.test.ts (Real SQLite 3) + w1a06D1Concurrency.test.ts (5/5 PASS)",
-      "commit": "4e16a3f, b3be8d4, 2312bb4"
+      "commit": "4e16a3f, b3be8d4, 2312bb4",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "persistScheduleWindowAtomically fixed normal path, but publishMetadataStmt (universities.ts:840-859) lacks last_synced_at<=? guard, empty-window path (686-717) runs unguarded DELETE, and handleGetScheduleHistory (1139-1214) still uses random UUIDs."
     },
     {
       "id": "V5-026",
@@ -774,11 +830,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap.",
       "rollback": "wrangler rollback to previous Worker version.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (3/3 PASS) + loadSimulation.test.ts (1/1 PASS) + wave2-benchmark.ts (-90.5% D1 reads @ 1000 subs)",
-      "commit": "7b99159, c1329f3, 715004b"
+      "commit": "7b99159, c1329f3, 715004b",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Batched queries & VAPID cache fixed, but: (1) real */5 Cron drops deferred tail subscribers at diff=5 (scheduler.ts:74-82); (2) retries (up to 3x fetch) overshoot 1,000 subrequest cap; (3) failed notification_logs dedup_key blocks retries."
     },
     {
       "id": "V5-027",
@@ -802,11 +860,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Timeout unit tests confirm stale-cache fallback triggers within 8s and slow push aborts within 5s.",
       "rollback": "Revert signal parameter.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b03NetworkTimeouts.test.ts (2/2 PASS)",
-      "commit": "3e28782"
+      "commit": "3e28782",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "All 5 backend fetch() calls enforce AbortSignal.timeout (5000-8000ms) and body cancellation."
     },
     {
       "id": "V5-028",
@@ -832,11 +892,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Daily cleanup deletes expired rows without touching history_backfill markers; verified on local D1 test.",
       "rollback": "Disable cleanup branch in Cron.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (Real SQLite 3 TTL prune preserving history_backfill:%)",
-      "commit": "7b99159"
+      "commit": "7b99159",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "pruneOperationalTables() (scheduler.ts:913-957) runs daily 03:00-03:04 Kyiv using 0012 TTL indexes while preserving history_backfill:% and user data."
     },
     {
       "id": "V5-029",
@@ -861,11 +923,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "EXPLAIN QUERY PLAN confirms index seeks on all 3 queries; staging D1 migration succeeds.",
       "rollback": "Drop indexes (zero data impact).",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (Real SQLite 3 EXPLAIN QUERY PLAN PASS)",
-      "commit": "f030064"
+      "commit": "f030064",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "Real SQLite EXPLAIN QUERY PLAN confirms index SEARCH on 0011/0012 indexes (minor: partial index could avoid temp B-tree on push_subscriptions)."
     },
     {
       "id": "V5-030",
@@ -890,11 +954,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unknown group lookup is O(1) indexed; device link #11 returns 429/400.",
       "rollback": "Revert route changes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (indexed group_name_norm + 10-device cap PASS)",
-      "commit": "f030064"
+      "commit": "f030064",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "10-device cap implemented, but university_groups.group_name_norm (0012:26-29) has no backfill and zero writers — making the index dead and forcing fallback scans."
     },
     {
       "id": "V5-031",
@@ -918,11 +984,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset.",
       "rollback": "Revert route handlers.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts + releases.test.ts (7/7 PASS)",
-      "commit": "c421bb4"
+      "commit": "c421bb4",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Clock-skew clamp & release dispatch cap fixed, but push.ts:227-256 ignores meta.changes===0 on conflict race (returning 201 subscribed:true) and push.ts:322-548 prefs upsert is non-atomic RMW."
     },
     {
       "id": "V5-032",
@@ -948,11 +1016,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs.",
       "rollback": "Revert security/index logging edits.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts (0 writes on 10 GETs + sanitized 500 log PASS)",
-      "commit": "c421bb4"
+      "commit": "c421bb4",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "last_seen_at throttle & structured error logging fixed, but checkAcademicSourcesFreshness (academic.ts:430) is still never wired into Cron or index.ts."
     },
     {
       "id": "V5-033",
@@ -976,11 +1046,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test confirms resetSettings() preserves live universityProfile while resetting theme/subgroup/department defaults.",
       "rollback": "Revert useSettings.ts.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (buildResetSettings preserves live universityProfile)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "useSettings.ts:27-36,343-350 buildResetSettings preserves universityProfile, scheduleSourceMode, electives, track, parallelGroups."
     },
     {
       "id": "V5-034",
@@ -1003,11 +1075,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Deadlines subject picker lists subjects from active live group; verified by unit test.",
       "rollback": "Revert DeadlinesView prop.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (DeadlinesView uses active live schedule)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "DeadlinesView.tsx:36,64,79-83 & App.tsx:1082 bind active scheduleSource.schedule."
     },
     {
       "id": "V5-035",
@@ -1031,11 +1105,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Swipe-dismiss immediately releases pointer events and exits in <=16ms without replaying spring exit.",
       "rollback": "Revert ModalDrawer/PremiumSelect exit prop.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (AnimatePresence custom functional swipe exit + pointer-events-none)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "ModalDrawer.tsx:186-225 uses custom swipe ref for 0.01s exit & pointerEvents:'none'."
     },
     {
       "id": "V5-036",
@@ -1058,11 +1134,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Escape closes only inner PremiumSelect; Tab stays trapped inside mobile PremiumSelect dialog.",
       "rollback": "Revert overlay stack.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (LIFO overlayStack Escape routing + mobile PremiumSelect focus trap)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "ModalDrawer.tsx & PremiumSelect.tsx coordinate via overlayStack.ts LIFO stack + mobile sheet Tab trap."
     },
     {
       "id": "V5-037",
@@ -1086,11 +1164,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty.",
       "rollback": "Revert handleClearAll/clearRecords.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Attendance Clear All enqueues tombstones, but App.tsx:812-822 only removes localStorage key for academic completions instead of calling academicCalendar.replaceCompletions({}), leaving stale UI and server resurrection."
     },
     {
       "id": "V5-038",
@@ -1120,11 +1200,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All 5 items verified via unit/component tests and Playwright mobile/desktop checks.",
       "rollback": "Revert individual UI commits.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (SidebarNav modes, Arrow-key overlay guard, 44px close button)",
-      "commit": "2cd3586"
+      "commit": "2cd3586",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Touch targets & ARIA fixed, but 4 core hooks still return unmemoized fresh objects every render and App.tsx:544-548 / useAcademicCalendar.ts still perform side effects inside state updaters."
     },
     {
       "id": "V5-039",
@@ -1147,10 +1229,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test verifies user-confirmed applyUpdate() reloads even when `hadControllerAtMount === false`.",
       "rollback": "Revert useOnlineStatus.ts.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "47abda0",
-      "verification": "tests/unit/w1a07PwaUpdateLifecycle.test.ts (4/4 PASS)"
+      "verification": "tests/unit/w1a07PwaUpdateLifecycle.test.ts (4/4 PASS)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "useOnlineStatus.ts:61-74,146-150 evaluates userRequestedUpdate before !hadControllerAtMount."
     },
     {
       "id": "V5-040",
@@ -1174,10 +1258,12 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Syncing 1,200 queued attendance mutations succeeds in 5 chunks with 0 queue leftovers.",
       "rollback": "Revert attendanceSync.ts.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "5e1b773",
-      "verification": "tests/unit/w1a08AttendanceQueue.test.ts (3/3 PASS)"
+      "verification": "tests/unit/w1a08AttendanceQueue.test.ts (3/3 PASS)",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "attendanceSync.ts:147-231,305-379 quarantines invalid mutations and chunks valid batches (250 items / 96 KiB)."
     },
     {
       "id": "V5-041",
@@ -1202,11 +1288,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Unit test with concurrent toggles + mock async sync proves zero reverted records.",
       "rollback": "Revert useAttendance.ts / attendanceSync.ts.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "710b356",
       "verification": "tests/unit/w1a09StaleAttendanceRace.test.ts (2/2 PASS)",
-      "commit": "710b356, b3be8d4"
+      "commit": "710b356, b3be8d4",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "useAttendance.ts:74-88,220,251 merges remoteRecords + remainingQueue against latest inside pure setRecords updater."
     },
     {
       "id": "V5-042",
@@ -1228,11 +1316,13 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Offline E2E verifies /manifest.json, /icons/icon-192.png, and all lazy tabs load 200 offline immediately after fresh install.",
       "rollback": "Increment SW revision with reverted fetch handler.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts (SHELL_CACHE alignment for /manifest.json & /icons/*)",
-      "commit": "7aecb09"
+      "commit": "7aecb09",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Manifest/icons moved to SHELL_CACHE, but CACHE_VERSION remains v39 and handleNavigation (sw.js:139-156) still overwrites active SHELL_CACHE HTML from network."
     },
     {
       "id": "V5-043",
@@ -1254,11 +1344,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "JSON download succeeds reliably on physical iOS Safari & standalone PWA.",
       "rollback": "Revert 1-line timer.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts (10s deferred URL.revokeObjectURL for iOS WebKit)",
-      "commit": "7aecb09, e3849c1"
+      "commit": "7aecb09, e3849c1",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "BackupSection.tsx:202 defers URL.revokeObjectURL by 10_000 ms."
     },
     {
       "id": "V5-044",
@@ -1280,11 +1372,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test confirms dated local record wins over undated incoming v1 record.",
       "rollback": "Revert condition.",
-      "status": "FIXED_LOCAL",
+      "status": "REOPENED",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (dated local attendance wins over undated v1)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "REOPENED",
+      "wave5Note": "Live Merge STILL overwrites dated local attendance with undated v1 records: App.tsx:760 -> useAttendance.ts:232-239 stamps updatedAt: r.updatedAt ?? nowIso BEFORE deduplicateAttendanceRecords()."
     },
     {
       "id": "V5-045",
@@ -1310,11 +1404,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "E2E test with pre-seeded recovery journal proves UI immediately renders pre-import snapshot and survives subsequent sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3_safe_migration_e2e.py Context C (synchronous main.tsx pre-hydration crash recovery PASS)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Synchronous happy-path recovery before createRoot() is fixed, but failed rollback (restored.ok===false) silently boots app on partially wiped storage and triggers sync (see V5-052)."
     },
     {
       "id": "V5-046",
@@ -1337,11 +1433,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit + Playwright tests confirm card stays mounted across rapid taps/focus events and recovers after keyboard close.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (ViewportMigrationCard stays mounted across rapid taps <500ms)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Rapid-tap self-unmount fixed, but iPad is still matched via isIosDevice() and setTimeout(recordSample, 600) polls indefinitely while hidden/focused."
     },
     {
       "id": "V5-047",
@@ -1363,11 +1461,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Normal Push users see 0 flash of backup banner on Settings navigation; imported users see it until re-subscribed.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "FIXED_LOCAL",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (isCheckingSubscription + explicit backup-restored flag)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5Note": "NotificationsSettingsSection.tsx:38-101,192 & App.tsx:741-747 gate push-restored banner strictly behind writeResult.ok & !isSubscribed."
     },
     {
       "id": "V5-048",
@@ -1392,11 +1492,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit tests cover quota-swap rollback, clean Replace without field leaks, and immediate seenReleaseIds state sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (pre-clear quota rollback, clean Replace settings, seenReleaseIds sync)",
-      "commit": "e3849c1"
+      "commit": "e3849c1",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "Quota-safe rollback & seenReleaseIds sync fixed, but Replace mode still leaks old optional settings via App.tsx:764 -> useSettings.ts:327-339 spread { ...prev, ...newSettings }."
     },
     {
       "id": "V5-049",
@@ -1425,11 +1527,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Typecheck, all unit/API tests, and build pass after pruning.",
       "rollback": "Revert cleanup PR.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollCompact() wrapper (kept active useScrollDockProgress), and unreachable duplicate /api/health routes[] entry (preserving 405 Method Not Allowed with Allow: GET). Explicitly preserved src/utils/cn.ts, clsx, and tailwind-merge (actively imported across 18 UI components — correcting earlier MEGA AUDIT false positive)."
+      "wave4Note": "Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollCompact() wrapper (kept active useScrollDockProgress), and unreachable duplicate /api/health routes[] entry (preserving 405 Method Not Allowed with Allow: GET). Explicitly preserved src/utils/cn.ts, clsx, and tailwind-merge (actively imported across 18 UI components — correcting earlier MEGA AUDIT false positive).",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "SessionOverviewCard, useScrollCompact wrapper, duplicate /api/health & Gear icon removed (cn.ts preserved); minor dead code remains (SegmentedControl layoutId, useTheme _isChristmas, hybrid25-dome-reveal, src/utils/releaseTracking.ts 0 src callers)."
     },
     {
       "id": "V5-050",
@@ -1455,11 +1559,13 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Build marker bump does not break behavioral tests; docs/TESTING.md reflects real commands.",
       "rollback": "Revert test refactor.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual workarounds. Verified 266/266 frontend + 72/72 backend = 338/338 PASS."
+      "wave4Note": "Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual workarounds. Verified 266/266 frontend + 72/72 backend = 338/338 PASS.",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "docs/TESTING.md updated, but brittle source-regex tests remain (h01UpdateBannerLifecycle.test.ts:51 hardcodes v4.4.2 meta build string)."
     },
     {
       "id": "V5-051",
@@ -1488,11 +1594,261 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Each sub-item verified by targeted unit test.",
       "rollback": "Revert individual small fixes.",
-      "status": "FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
-      "wave4Note": "Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/json', and added Latin y->у / Y->У homoglyph normalization in src/utils/attendanceResolution.ts."
+      "wave4Note": "Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/json', and added Latin y->у / Y->У homoglyph normalization in src/utils/attendanceResolution.ts.",
+      "wave5Verdict": "PARTIALLY_FIXED",
+      "wave5Note": "offline.html, Share MIME, and y->у homoglyph fixed; minor residuals remain (sw.js:86-90 CHECK_OFFLINE_READY count, BackupSection importError behind modal, security.ts:144 UTF-16 length check, useDeadlines overdueCount midnight memo)."
+    },
+    {
+      "id": "V5-052",
+      "title": "Failed startup crash-recovery rollback boots app on partially wiped localStorage, allows sync/writes, and drops recovery errors",
+      "domain": "Safe Migration / Data Integrity",
+      "severity": "P1",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "src/utils/backupRecovery.ts:96-114,231-237,277-290",
+        "src/main.tsx:10-27",
+        "src/App.tsx:605-612"
+      ],
+      "evidence": "restoreStorageSnapshot deletes all keys before setItem; if setItem throws (e.g. QuotaExceededError while journal still occupies quota), recoverInterruptedImportIfNeeded retains journal and returns recovered:false, runStartupRecoveryOnce drops errors, main.tsx boots unconditionally, and background sync fires on partially wiped data.",
+      "reproduction": "Seed valid uni_schedule_import_recovery_v1, throw QuotaExceededError on 2nd setItem during reload -> app boots with missing keys, 0 error UI, sync fires, journal stays.",
+      "root_cause": "No safe-mode gate or error surface when startup rollback fails, plus deleting all keys before verifying quota headroom.",
+      "remediation": "Expose recoveryFailed state from runStartupRecoveryOnce(); block background sync & destructive writes when rollback fails; render dedicated Recovery Safe-Mode banner/retry UI.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent PWA/Safe Migration re-audit."
+    },
+    {
+      "id": "V5-053",
+      "title": "Unpinned, undeclared `tsx` invoked via `npx tsx --test` in package scripts and GitHub Actions CI",
+      "domain": "CI / Supply Chain",
+      "severity": "P1",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "package.json:15-16",
+        "workers/api/package.json:12",
+        ".github/workflows/ci.yml:32,36,51,54"
+      ],
+      "evidence": "tsx is absent from devDependencies in both package.json files; npm run test:unit and test:api execute `npx tsx --test`, fetching unpinned tsx@latest over the network on every clean CI run.",
+      "reproduction": "Inspect package.json & workers/api/package.json devDependencies; run npm run test:unit offline in a clean node_modules.",
+      "root_cause": "Relying on implicit npx download instead of pinned devDependency.",
+      "remediation": "Add pinned `tsx` to devDependencies in package.json (and workers/api/package.json) and invoke `tsx --test` directly.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Build/CI & Backend audits."
+    },
+    {
+      "id": "V5-054",
+      "title": "Lazy `releases` chunk race breaks early manual 'What's New' click and permanently swallows cold-start `?view=release` deep links",
+      "domain": "Frontend / UX",
+      "severity": "P2",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "src/App.tsx:221-264,305-332,362-372"
+      ],
+      "evidence": "If launchPhase==='done' before lazy import('./data/releases') resolves with empty cache, target is null yet App.tsx:326-330 clears pendingDeepLink and strips URL query.",
+      "reproduction": "Cold-load /?view=release&version=4.4.2 with empty localStorage and throttled releases-*.js chunk -> deep link discarded.",
+      "root_cause": "Wave 4 lazy-loading of ./data/releases without waiting for builtinReleasesCatalog hydration before consuming pendingDeepLink.",
+      "remediation": "Defer pendingDeepLink consumption until releases catalog is hydrated (or await import('./data/releases') on demand in handleOpenWhatsNewManual & deep-link effect).",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit."
+    },
+    {
+      "id": "V5-055",
+      "title": "Concurrent `syncAttendanceWithServer()` calls while sync is in flight launch parallel `runAttendanceSync()` executions",
+      "domain": "Frontend / Sync",
+      "severity": "P2",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "src/services/attendanceSync.ts:254-275"
+      ],
+      "evidence": "When activeAttendanceSyncPromise is non-null, multiple callers attach separate .then(() => runAttendanceSync(...)) chains without coalescing into a single follow-up promise.",
+      "reproduction": "Throttle /api/attendance/sync and trigger 3 rapid toggles -> 2 parallel runAttendanceSync calls run simultaneously when request #1 settles.",
+      "root_cause": "Missing single-flight follow-up queue flag / promise reassignment.",
+      "remediation": "Track a single pendingSyncOptions / follow-up promise so at most 1 follow-up sync runs after the in-flight request completes.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Corroborated independently by both Frontend and PWA/Sync auditors."
+    },
+    {
+      "id": "V5-056",
+      "title": "`engines.node` (`>=20.0.0 <23.0.0`) contradicts `node:sqlite` requirement (Node >= 22.13+ unflagged)",
+      "domain": "Build / QA",
+      "severity": "P2",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "package.json:6-8",
+        "workers/api/package.json:6-8",
+        "workers/api/tests/helpers/realSqliteD1.ts:3"
+      ],
+      "evidence": "realSqliteD1.ts imports built-in `node:sqlite` (absent in Node 20.x), causing ERR_UNKNOWN_BUILTIN_MODULE on Node 20 despite engines.node >=20.0.0.",
+      "reproduction": "Run npm run test:api on Node 20.x.",
+      "root_cause": "engines.node not tightened when Wave 2 introduced node:sqlite test harness.",
+      "remediation": "Update engines.node in both package.json files to `>=22.13.0 <23.0.0`.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
+    },
+    {
+      "id": "V5-057",
+      "title": "`scripts/static-quality-gate.mjs` excludes `public/sw.js` and misses multi-line SQL template interpolation",
+      "domain": "Build / Security QA",
+      "severity": "P2",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "scripts/static-quality-gate.mjs:11,23,45-55"
+      ],
+      "evidence": "SCAN_DIRS omits public/sw.js; SQL_INTERP_RE matches single lines only, missing multi-line template literals.",
+      "reproduction": "Place `${x}` on the line after `SELECT * FROM t` -> static-quality-gate exits 0.",
+      "root_cause": "Line-by-line regex scanning and incomplete file list.",
+      "remediation": "Include public/sw.js and scan multi-line template literals for SQL interpolation.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
+    },
+    {
+      "id": "V5-058",
+      "title": "Broad `catch {}` blocks in `workers/api/src/routes/academic.ts` swallow genuine D1 outages as `200 OK []`",
+      "domain": "Backend / Reliability",
+      "severity": "P2",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "workers/api/src/routes/academic.ts:246-260,290-292,323-325"
+      ],
+      "evidence": "handleGetAcademicCalendar, handleGetAcademicSources, and handleGetAcademicCompletions catch all DB errors and return HTTP 200 with empty arrays.",
+      "reproduction": "Simulate D1 error in academic route -> client receives 200 [] instead of 503.",
+      "root_cause": "Overly broad fallback catch intended only for missing-table tolerance.",
+      "remediation": "Distinguish 'no such table' from transient D1 failures and return 503 with structured logging on real DB outages.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Backend/D1 audit."
+    },
+    {
+      "id": "V5-059",
+      "title": "`ChristmasMagicSplash.tsx` non-reactive `window.innerWidth >= 1024` check breaks resize and blocks 700..1023px tablets",
+      "domain": "Frontend / Seasonal UX",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "src/components/seasonal/ChristmasMagicSplash.tsx:290-294",
+        "src/components/seasonal/DesktopWinterFrame.tsx:3"
+      ],
+      "evidence": "Inline render check `window.innerWidth >= 1024` has no resize listener and contradicts DesktopWinterFrame's own `(min-width:700px) and (min-aspect-ratio:3/4)` query.",
+      "reproduction": "Open splash at 800x600 or resize 412px -> 1280px -> DesktopWinterFrame never mounts.",
+      "root_cause": "Wave 4 lazy-load guard used static >=1024 check instead of shared matchMedia hook.",
+      "remediation": "Use matchMedia('(min-width:700px) and (min-aspect-ratio:3/4)') via useSyncExternalStore before lazy-mounting DesktopWinterFrame.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit."
+    },
+    {
+      "id": "V5-060",
+      "title": "`src/App.tsx` remains a 1,219-LOC God Component with unmemoized hook return objects",
+      "domain": "Architecture / Maintainability",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "src/App.tsx:1-1219",
+        "src/hooks/useScheduleSource.ts:706-742",
+        "src/hooks/useAcademicCalendar.ts:366-379"
+      ],
+      "evidence": "App.tsx orchestrates 12+ hooks, 185-LOC applyBackupImport, release hydration, attendance resolution, and all 5 views; unmemoized hook return objects invalidate downstream memos every render.",
+      "reproduction": "Inspect src/App.tsx LOC and return objects of useScheduleSource, useAcademicCalendar, useAttendance, useSettings.",
+      "root_cause": "Wave 4 focused on bundle code-splitting without extracting App.tsx orchestration hooks.",
+      "remediation": "Extract useBackupImportController & useReleaseCatalog hooks and wrap core hook return objects in useMemo (post-audit refactor).",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Architecture review."
+    },
+    {
+      "id": "V5-061",
+      "title": "Broad `connect-src https://*.workers.dev` wildcard in `vercel.json` CSP",
+      "domain": "Security / CSP",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "vercel.json:29"
+      ],
+      "evidence": "connect-src allows any *.workers.dev subdomain rather than pinning the exact production API Worker origin.",
+      "reproduction": "Inspect vercel.json line 29.",
+      "root_cause": "Generic wildcard used during multi-environment setup.",
+      "remediation": "Pin connect-src to the exact production Worker origin (or custom API domain) when finalizing production config.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Security re-audit."
+    },
+    {
+      "id": "V5-062",
+      "title": "Unvalidated `row.source_url` outbound `HEAD` fetch with redirects enabled in `checkAcademicSourcesFreshness()`",
+      "domain": "Security / Defense-in-Depth",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "workers/api/src/routes/academic.ts:469-473"
+      ],
+      "evidence": "HEAD fetch lacks https:/domain allowlist check and redirect:'error' (low risk while operator-seeded, defense-in-depth gap).",
+      "reproduction": "Inspect academic.ts:469-473.",
+      "root_cause": "Missing URL allowlist & redirect:'error' on freshness probe.",
+      "remediation": "Validate https: + trusted LNU domain allowlist and pass redirect:'error' before wiring freshness cron.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Security re-audit."
+    },
+    {
+      "id": "V5-063",
+      "title": "Non-atomic TOCTOU on `MAX_ACTIVE_DEVICES_PER_USER` (`10`) and revoked-device subscriptions visible in `GET /api/push/subscriptions`",
+      "domain": "Security / Backend",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "wave4-candidate",
+      "files": [
+        "workers/api/src/routes/authDevices.ts:101-129",
+        "workers/api/src/routes/push.ts:102-107"
+      ],
+      "evidence": "Separate SELECT COUNT(*) and INSERT allow concurrent link requests to exceed 10; GET /api/push/subscriptions does not filter out revoked devices.",
+      "reproduction": "Inspect authDevices.ts:101-129 and push.ts:102-107.",
+      "root_cause": "Check-then-insert pattern and missing revoked_at IS NULL join on list endpoint.",
+      "remediation": "Use atomic conditional INSERT ... SELECT ... WHERE COUNT(*) < ? and filter revoked devices in GET /api/push/subscriptions.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Corroborated by Security and Backend auditors."
+    },
+    {
+      "id": "V5-064",
+      "title": "Build/config hygiene: `tsconfig.json` excludes tests/scripts, stale test-build meta tag, legacy staging preview URLs, `.dev.vars.example` drift",
+      "domain": "Build / Configuration Hygiene",
+      "severity": "P3",
+      "confidence": "High",
+      "baseline": "both",
+      "files": [
+        "tsconfig.json:20",
+        "workers/api/tsconfig.json:15",
+        "index.html:11",
+        "workers/api/wrangler.toml:27",
+        "workers/api/.dev.vars.example:4"
+      ],
+      "evidence": "Tests/scripts excluded from tsc; index.html:11 has stale v4.4.2 test-build meta; wrangler.toml:27 has 3 legacy preview URLs; .dev.vars.example marks TOKEN_PEPPER optional despite REQUIRE_TOKEN_PEPPER=true.",
+      "reproduction": "Inspect listed files and lines.",
+      "root_cause": "Accumulated configuration drift across v4.x releases.",
+      "remediation": "Clean up metadata/env docs and add tsconfig.test.json check in CI during pre-release polish.",
+      "status": "OPEN",
+      "wave5Verdict": "OPEN",
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
     }
   ],
   "updatedAt": "2026-12-08"
