@@ -4,7 +4,8 @@
   "baselines": {
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
-    "auditDocsHead": "v5/mega-audit-docs"
+    "auditDocsHead": "v5/mega-audit-docs",
+    "wave1bHead": "v5/wave1b-security-hardening"
   },
   "summary": {
     "totalFindings": 51,
@@ -22,14 +23,14 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "FIXED_LOCAL": 12,
-      "OPEN": 38,
+      "FIXED_LOCAL": 20,
+      "OPEN": 30,
       "PARTIALLY_FIXED": 1
     },
     "remainingOpenOrPartialBySeverity": {
-      "P3": 6,
-      "P2": 21,
-      "P1": 12
+      "P1": 9,
+      "P2": 17,
+      "P3": 5
     }
   },
   "findings": [
@@ -229,10 +230,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Non-allowlisted push endpoints rejected with 400; redirects fail closed; unit tests cover FCM/Apple/Mozilla/WNS.",
       "rollback": "Revert allowlist change if a valid browser push host is missed (log rejected hostnames in staging first).",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b01PushSecurity.test.ts (4/4 PASS)",
+      "commit": "4152a00"
     },
     {
       "id": "V5-008",
@@ -256,10 +258,11 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "All 6 security headers verified on live preview/prod; zero CSP console violations across all tabs, Google Fonts, Worker API, and SW registration.",
       "rollback": "Revert vercel.json headers.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "tests/unit/w1b02SecurityHeaders.test.ts (1/1 PASS) + Playwright CSP E2E (0 violations across 5 tabs)",
+      "commit": "f800a31"
     },
     {
       "id": "V5-009",
@@ -284,10 +287,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All auth/private API responses include `Cache-Control: no-store` verified by backend tests.",
       "rollback": "Revert security.ts default header.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b05CachePolicy.test.ts (2/2 PASS)",
+      "commit": "074b172"
     },
     {
       "id": "V5-010",
@@ -310,10 +314,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Admin auth uses native timingSafeEqual and dedicated rate-limit bucket verified in releases.test.ts.",
       "rollback": "Revert releases.ts / index.ts auth helper.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b06AdminHardening.test.ts (2/2 PASS) + releases.test.ts (4/4 PASS)",
+      "commit": "e7697ca"
     },
     {
       "id": "V5-011",
@@ -339,10 +344,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All external `<a href>` bindings pass through normalizeExternalUrl(); unit test rejects javascript:/data: URLs.",
       "rollback": "Revert component edits.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "tests/unit/w1b07ExternalUrlValidation.test.ts (2/2 PASS)",
+      "commit": "14598b2"
     },
     {
       "id": "V5-012",
@@ -454,10 +460,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "controllerScript contains pathname only; Worker CORS fails closed without explicit ALLOWED_ORIGINS.",
       "rollback": "Revert helper changes.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b08CorsAndPrivacy.test.ts (3/3 PASS)",
+      "commit": "4f0cae9"
     },
     {
       "id": "V5-016",
@@ -616,10 +623,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Untrusted facultyId query param never mutates university_groups.faculty_id (verified by backend test).",
       "rollback": "Revert 1-line change.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b04CatalogIntegrity.test.ts (1/1 PASS)",
+      "commit": "ea2283c"
     },
     {
       "id": "V5-022",
@@ -724,7 +732,8 @@
       "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "4e16a3f",
-      "verification": "workers/api/tests/w1a06D1Concurrency.test.ts (3/3 PASS)"
+      "verification": "workers/api/tests/w1a06D1Concurrency.test.ts (4/4 PASS) + api.test.ts (11/11 PASS)",
+      "commit": "4e16a3f, b3be8d4"
     },
     {
       "id": "V5-026",
@@ -777,10 +786,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Timeout unit tests confirm stale-cache fallback triggers within 8s and slow push aborts within 5s.",
       "rollback": "Revert signal parameter.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
-      "verification": null
+      "verification": "workers/api/tests/w1b03NetworkTimeouts.test.ts (2/2 PASS)",
+      "commit": "3e28782"
     },
     {
       "id": "V5-028",
@@ -1168,7 +1178,8 @@
       "status": "FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "710b356",
-      "verification": "tests/unit/w1a09StaleAttendanceRace.test.ts (2/2 PASS)"
+      "verification": "tests/unit/w1a09StaleAttendanceRace.test.ts (2/2 PASS)",
+      "commit": "710b356, b3be8d4"
     },
     {
       "id": "V5-042",

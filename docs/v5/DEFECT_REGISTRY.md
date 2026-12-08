@@ -1,8 +1,8 @@
 # UNI SCHEDULE v5.0.0 — UNIFIED DEFECT REGISTRY (`DEFECT_REGISTRY.md`)
 
-- **Updated:** `2026-12-08` (Post-Wave 1A local completion on `v5/wave1-data-sync-ci`)
-- **Total Findings:** `51` (`FIXED_LOCAL`: **12** | `PARTIALLY_FIXED`: **1** | `OPEN`: **38**)
-- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **12** | `P2`: **21** | `P3`: **6**
+- **Updated:** `2026-12-08` (Post-Wave 1B local completion on `v5/wave1b-security-hardening`)
+- **Total Findings:** `51` (`FIXED_LOCAL`: **20** | `PARTIALLY_FIXED`: **1** | `OPEN`: **30**)
+- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **9** | `P2`: **17** | `P3`: **5**
 
 | ID | Status | Wave | Sev | Baseline | Commit | Title |
 |---|---|---|---|---|---|---|
@@ -12,27 +12,27 @@
 | **V5-004** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P2` | `both` | `5eaf9cf` | Node.js toolchain inconsistency (WSL v18.19.1 vs nvm v22.23.5, no engines/.nvmrc) & undeclared tsx devDependency |
 | **V5-005** | `OPEN` | Wave 4 (V5.09-V5.10) | `P2` | `both` | — | Main frontend bundle bloat (527.65 kB on prod) & LazyMotion bypass across 12 components |
 | **V5-006** | `OPEN` | Wave 4 (V5.09-V5.10) | `P2` | `safe-migration-candidate (8999fbc)` | — | Safe Migration candidate adds +42.46 kB to eager entry chunk via static App.tsx imports |
-| **V5-007** | `OPEN` | Wave 1B (V5.07 Security) | `P1` | `both` | — | Blind SSRF, VAPID JWT exposure & cron starvation via denylist-only Web Push endpoint validation and unbounded fetch |
-| **V5-008** | `OPEN` | Wave 1B (V5.07 Security) | `P1` | `both` | — | Missing HTTP security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy) on Vercel frontend |
-| **V5-009** | `OPEN` | Wave 1B (V5.07 Security) | `P2` | `both` | — | Missing Cache-Control: no-store on token-issuing and authenticated private Worker API endpoints |
-| **V5-010** | `OPEN` | Wave 1B (V5.07 Security) | `P2` | `both` | — | Admin auth uses non-native JS comparison with length leak, 503 config oracle, and no dedicated admin rate-limit |
-| **V5-011** | `OPEN` | Wave 1B (V5.07 Security) | `P2` | `both` | — | Unvalidated external URLs rendered directly in <a href> across 5 components |
+| **V5-007** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P1` | `both` | `4152a00` | Blind SSRF, VAPID JWT exposure & cron starvation via denylist-only Web Push endpoint validation and unbounded fetch |
+| **V5-008** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P1` | `both` | `f800a31` | Missing HTTP security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy) on Vercel frontend |
+| **V5-009** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `074b172` | Missing Cache-Control: no-store on token-issuing and authenticated private Worker API endpoints |
+| **V5-010** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `e7697ca` | Admin auth uses non-native JS comparison with length leak, 503 config oracle, and no dedicated admin rate-limit |
+| **V5-011** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `14598b2` | Unvalidated external URLs rendered directly in <a href> across 5 components |
 | **V5-012** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `production (v4.4.2)` | — | Production v4.4.2 backup import lacks URL validation, prototype-pollution guard, secret exclusion & size/depth caps |
 | **V5-013** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P3` | `safe-migration-candidate (8999fbc)` | — | Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys |
 | **V5-014** | `PARTIALLY_FIXED` | Wave 1A (lockfile) + Wave 2 (dev deps) | `P2` | `both` | `389a52b` | Missing workers/api/package-lock.json & 4 dev-dependency npm audit advisories in root lockfile |
-| **V5-015** | `OPEN` | Wave 1B (V5.07 Security) | `P3` | `both` | — | Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin |
+| **V5-015** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P3` | `both` | `4f0cae9` | Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin |
 | **V5-016** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `a8a4497` | DATE BOMB (2027-01-01): Hardcoded single-semester bounds (2026-09-01..2026-12-31) break history backfill & builtin mode |
 | **V5-017** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `c5fee22` | Empty active window during Winter Session/Vacation causes D1 cache-miss stampede & infinite frontend refresh loop |
 | **V5-018** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `2fe9b36` | Cancelled LNU lessons are suppressed in backend Push but silently rendered as active classes on frontend |
 | **V5-019** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `836b9c1` | Frontend/Backend parity drift in parallel-subgroup & Friday weekly summary filtering |
 | **V5-020** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4c4085a, 96121c3` | Missing homoglyph canonicalization in PUT /api/profile, GET /api/academic/calendar & Push Cron |
-| **V5-021** | `OPEN` | Wave 1B (V5.07 Security) | `P2` | `both` | — | Untrusted facultyId in handleGetScheduleHistory can poison shared university_groups.faculty_id in D1 |
+| **V5-021** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `ea2283c` | Untrusted facultyId in handleGetScheduleHistory can poison shared university_groups.faculty_id in D1 |
 | **V5-022** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
 | **V5-023** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times |
 | **V5-024** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations |
-| **V5-025** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4e16a3f` | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
+| **V5-025** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4e16a3f, b3be8d4` | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
 | **V5-026** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | — | Cron runNotificationCron exceeds Worker subrequest limits, loses pushes permanently on failure, and runs N+1 D1 queries |
-| **V5-027** | `OPEN` | Wave 1B (V5.07 Security) | `P1` | `both` | — | Zero AbortSignal.timeout() on all 5 server-side fetch() calls (LNU CGI, Web Push, Academic Monitor) |
+| **V5-027** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P1` | `both` | `3e28782` | Zero AbortSignal.timeout() on all 5 server-side fetch() calls (LNU CGI, Web Push, Academic Monitor) |
 | **V5-028** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | — | Unbounded D1 table growth with zero TTL/retention cleanup across 4 tables (live prod DB already 7.45 MB) |
 | **V5-029** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Missing D1 indexes causing full/user-wide scans in attendance sync, academic Cron, and push Cron |
 | **V5-030** | `OPEN` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | — | Full-table scan of university_groups (up to 5,000 rows) on group search & unknown group lookups + no per-user device cap |
@@ -46,7 +46,7 @@
 | **V5-038** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Frontend UX/a11y/arch P2 issues: SidebarNav hardcoded ФЕП-33с badge, ArrowKey leak behind modals, unmemoized hook returns, impure state updaters, <44px touch targets |
 | **V5-039** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `47abda0` | Update Banner deadlock on first-visit sessions (hadControllerAtMount blocks user-confirmed reload) |
 | **V5-040** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `5e1b773` | Unchunked attendance sync permanently poisons queue when >500 mutations or lessonId >128 chars |
-| **V5-041** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `710b356` | Stale recordsRef.current passed synchronously to syncAttendanceWithServer can wipe newly toggled/imported attendance |
+| **V5-041** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `710b356, b3be8d4` | Stale recordsRef.current passed synchronously to syncAttendanceWithServer can wipe newly toggled/imported attendance |
 | **V5-042** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | SW cache bucket mismatch (/manifest.json & /icons/* precached in SHELL_CACHE, fetched from ASSET_CACHE) & network-first HTML split-brain |
 | **V5-043** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Synchronous URL.revokeObjectURL() right after link.click() breaks JSON download on iOS Safari / WebKit |
 | **V5-044** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `both` | — | Legacy v1 undated backup records overwrite newer dated local attendance records during Merge |
@@ -153,7 +153,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-007 — Blind SSRF, VAPID JWT exposure & cron starvation via denylist-only Web Push endpoint validation and unbounded fetch
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `4152a00`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Backend
 - **Affected Files & Lines:** `workers/api/src/routes/push.ts:9-21,189-196`, `workers/api/src/push/webPush.ts:250-260`, `workers/api/src/push/scheduler.ts:1194-1202`
 - **Evidence:** isSafePushEndpointUrl() uses a denylist (allows any public HTTPS domain with a dot). sendWebPushOnce() calls fetch() with VAPID Authorization header, default `redirect: 'follow'`, and no AbortSignal timeout.
@@ -168,7 +168,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-008 — Missing HTTP security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy) on Vercel frontend
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `f800a31`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Infrastructure
 - **Affected Files & Lines:** `vercel.json:3-57`, `index.html:30-83`, `src/services/apiClient.ts:4,63`
 - **Evidence:** Live curl -I https://uni-schedule-opal.vercel.app/ confirms only HSTS is emitted; CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy are absent while syncToken is stored in localStorage.
@@ -183,7 +183,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-009 — Missing Cache-Control: no-store on token-issuing and authenticated private Worker API endpoints
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `074b172`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Backend
 - **Affected Files & Lines:** `workers/api/src/security.ts:90-105`, `workers/api/src/routes/authDevices.ts:44-53,112-121,145-153`, `workers/api/src/routes/attendance.ts:100-107`, `workers/api/src/routes/push.ts:146,312-318`
 - **Evidence:** jsonResponse() sets no default Cache-Control. Token-issuing routes (/api/auth/register, /api/devices/link, /api/devices/rotate) and private routes omit Cache-Control: no-store.
@@ -198,7 +198,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-010 — Admin auth uses non-native JS comparison with length leak, 503 config oracle, and no dedicated admin rate-limit
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `e7697ca`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Backend
 - **Affected Files & Lines:** `workers/api/src/routes/releases.ts:38-72`, `workers/api/src/index.ts:88-97`
 - **Evidence:** timingSafeEqualString() returns false immediately on `a.length !== b.length` and uses a JS loop instead of `crypto.subtle.timingSafeEqual`. authorizeReleaseAdmin() returns 503 ADMIN_DISABLED before auth check. Admin routes share the 20 req/min generic write bucket.
@@ -213,7 +213,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-011 — Unvalidated external URLs rendered directly in <a href> across 5 components
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `14598b2`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Frontend
 - **Affected Files & Lines:** `src/components/schedule/AcademicEventDrawer.tsx:148-153`, `src/components/schedule/SessionOverviewCard.tsx:196-200`, `src/components/directory/AcademicCalendarDirectory.tsx:207-208`, `src/components/releases/WhatsNewModal.tsx:138-142`, `src/components/releases/UpdateHistoryModal.tsx:62-66`
 - **Evidence:** Unlike LessonNoteTab and DeadlineCard (which use normalizeExternalUrl()), these 5 components bind `sourceUrl` and `githubReleaseUrl` directly to `<a href={...}>` without protocol validation.
@@ -273,7 +273,7 @@
 - **Verification:** workers/api/package-lock.json generated; 4 root dev advisories open
 
 ### V5-015 — Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `4f0cae9`
 - **Severity:** `P3` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Cybersecurity / Privacy
 - **Affected Files & Lines:** `workers/api/src/security.ts:3-7,90-105`, `workers/api/wrangler.toml:4`, `src/diagnostics/diagnosticReport.ts:56`, `src/diagnostics/viewportSnapshot.ts:109`
 - **Evidence:** DEFAULT_ALLOWED_ORIGINS falls back to localhost if ALLOWED_ORIGINS is omitted; workers_dev=true exposes workers.dev; diagnosticReport claims 'no URLs' while viewportSnapshot emits full `controllerScript` URL.
@@ -363,7 +363,7 @@
 - **Verification:** workers/api/tests/w1a05GroupCanonicalization.test.ts (4/4 PASS)
 
 ### V5-021 — Untrusted facultyId in handleGetScheduleHistory can poison shared university_groups.faculty_id in D1
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `ea2283c`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Academic Integrity / Security
 - **Affected Files & Lines:** `workers/api/src/routes/universities.ts:969,1051,1118-1125`
 - **Evidence:** Unlike handleGetSchedule (line 554, which refuses untrusted facultyId), handleGetScheduleHistory:969 falls back to raw query param `facultyId` and writes it to shared `university_groups.faculty_id`.
@@ -453,7 +453,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-027 — Zero AbortSignal.timeout() on all 5 server-side fetch() calls (LNU CGI, Web Push, Academic Monitor)
-- **Status:** `OPEN` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 1B (V5.07 Security) | **Commit:** `N/A` | **Commit:** `3e28782`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Backend / Reliability
 - **Affected Files & Lines:** `src/integrations/universities/lnu/lnuAdapter.ts:163,239,346`, `workers/api/src/push/webPush.ts:250`, `workers/api/src/routes/academic.ts:471`
 - **Evidence:** All 5 outbound server-side fetch() calls lack AbortSignal.timeout(). A hanging LNU server bypasses stale-cache fallback; a hanging push endpoint stalls sequential release dispatch leaving deliveries stuck in `pending` forever.
