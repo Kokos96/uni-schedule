@@ -1,6 +1,6 @@
 {
   "schema": "uni-schedule-v5-defect-registry/1.0",
-  "generatedAt": "2026-12-07",
+  "generatedAt": "2026-12-08",
   "baselines": {
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
@@ -8,7 +8,8 @@
     "wave1bHead": "v5/wave1b-security-hardening",
     "wave2Head": "v5/wave2-backend-d1-cron",
     "wave3Head": "v5/wave3-ux-parser-safe-migration",
-    "safeMigrationSubBranch": "v5/wave3-safe-migration-sub"
+    "safeMigrationSubBranch": "v5/wave3-safe-migration-sub",
+    "wave4Head": "v5/wave4-perf-cleanup-qa"
   },
   "summary": {
     "totalFindings": 51,
@@ -26,14 +27,14 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "FIXED_LOCAL": 44,
-      "OPEN": 6,
+      "FIXED_LOCAL": 50,
       "PARTIALLY_FIXED": 1
     },
     "remainingOpenOrPartialBySeverity": {
+      "P0": 0,
       "P1": 0,
-      "P2": 3,
-      "P3": 4
+      "P2": 1,
+      "P3": 0
     }
   },
   "findings": [
@@ -119,10 +120,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Single source of truth for version verified by unit test; /api/health matches deployed Worker version.",
       "rollback": "Revert version constant wiring.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (b8d6932): Unified BACKUP_APP_VERSION = INSTALLED_APP_VERSION (src/utils/backup.ts), workers/api/package.json version = 4.4.2, and GET /api/health returning INSTALLED_APP_VERSION. Guarded by tests/unit/w4CleanupVersionHygiene.test.ts."
     },
     {
       "id": "V5-004",
@@ -175,10 +177,11 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Main entry chunk < 400 kB raw (< 125 kB gzip) with zero visual/motion regressions.",
       "rollback": "Revert lazy-loading/chunking changes.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB raw and <125 kB gz targets met) via genuine lazy loading of FirstLaunchOnboarding, WhatsNewModal, UpdateHistoryModal, releases catalog, university adapter registry (lnuAdapter/lnuParser), DesktopWinterFrame, SnowfallLayer, CozyWinterScene, AcademicSessionSheet (+ ModalDrawer & useBottomSheetSwipe), AcademicEventDrawer, HistoricalAttendanceSection, and Gear->GearSix deduplication. Guarded by tests/unit/w4BundleSplitGuard.test.ts."
     },
     {
       "id": "V5-006",
@@ -204,10 +207,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Safe Migration adds <= 3 kB to the eager entry chunk.",
       "rollback": "Revert import split.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (8c82efe): Eliminated eager startup coupling to SettingsView/backup.ts/NotificationsSettingsSection by extracting src/constants/events.ts (PUSH_PREFS_UPDATED_EVENT) and src/utils/backupMerge.ts (pure merge helpers) and updating App.tsx + 4 hooks (useAttendance, useNotes, useDeadlines, useAcademicCalendar). Synchronous runStartupRecoveryOnce() in src/main.tsx preserved before React mount (V5-045)."
     },
     {
       "id": "V5-007",
@@ -265,7 +269,8 @@
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "tests/unit/w1b02SecurityHeaders.test.ts (1/1 PASS) + Playwright CSP E2E (0 violations across 5 tabs)",
-      "commit": "f800a31"
+      "commit": "f800a31",
+      "wave4Note": "Wave 1B + Wave 4 (c9882ae): Removed 'unsafe-inline' from vercel.json Content-Security-Policy script-src via deterministic SHA-256 hashes of all 3 inline scripts (theme-bootstrap, index.html SW registration, public/offline.html). Verified 0 securitypolicyviolation events in Playwright E2E across all 5 tabs and /offline.html, guarded by tests/unit/w4CspScriptHashGuard.test.ts. style-src 'unsafe-inline' intentionally retained for Framer Motion."
     },
     {
       "id": "V5-009",
@@ -441,7 +446,8 @@
       "assignedWave": "Wave 1A (lockfile) + Wave 2 (dev deps)",
       "commitSha": "389a52b",
       "verification": "Root advisories reduced 4->2 (source-map-js & postcss-selector-parser fixed); 0 runtime advisories; vite 5->8 & workers-types 4->5 deferred to Wave 4",
-      "commit": "389a52b, b62e376"
+      "commit": "389a52b, b62e376",
+      "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval."
     },
     {
       "id": "V5-015",
@@ -1419,10 +1425,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Typecheck, all unit/API tests, and build pass after pruning.",
       "rollback": "Revert cleanup PR.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollCompact() wrapper (kept active useScrollDockProgress), and unreachable duplicate /api/health routes[] entry (preserving 405 Method Not Allowed with Allow: GET). Explicitly preserved src/utils/cn.ts, clsx, and tailwind-merge (actively imported across 18 UI components — correcting earlier MEGA AUDIT false positive)."
     },
     {
       "id": "V5-050",
@@ -1448,10 +1455,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Build marker bump does not break behavioral tests; docs/TESTING.md reflects real commands.",
       "rollback": "Revert test refactor.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual workarounds. Verified 266/266 frontend + 72/72 backend = 338/338 PASS."
     },
     {
       "id": "V5-051",
@@ -1480,10 +1488,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Each sub-item verified by targeted unit test.",
       "rollback": "Revert individual small fixes.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
-      "verification": null
+      "verification": null,
+      "wave4Note": "Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/json', and added Latin y->у / Y->У homoglyph normalization in src/utils/attendanceResolution.ts."
     }
   ],
   "updatedAt": "2026-12-08"

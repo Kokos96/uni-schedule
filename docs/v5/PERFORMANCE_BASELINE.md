@@ -1,23 +1,11 @@
-# UNI SCHEDULE v5.0.0 — PERFORMANCE BASELINE (`PERFORMANCE_BASELINE.md`)
+# Uni Schedule v5.0.0 — Performance Baseline (Updated Post-Wave 4)
 
-- **Date:** `2026-12-08`
-- **Environment:** WSL2 Ubuntu (`Node v22.23.5`, `22` vCPU, `7.5 GB` RAM, `node:sqlite` real SQLite 3)
-
-## 1. Frontend Build Baseline (Unchanged by Wave 2)
-- Main JS chunk (`dist/assets/index-Dookvehs.js`): `532.28 kB` raw / `159.04 kB` gzip *(optimization deferred to Wave 4 / `V5-005`)*.
-- Main CSS (`dist/assets/index-BVJ2vTOc.css`): `81.35 kB` raw / `16.15 kB` gzip.
-- Build duration: `7.17s`–`8.42s`.
-
-## 2. Backend & D1 BEFORE vs AFTER Summary
-
-| Metric | BEFORE (Wave 1B) | AFTER (Wave 2) | Change |
-|---|---:|---:|---|
-| D1 writes per 100 auth `GET /api/profile` | `200` (`2.0/req`) | **`100` (`1.0/req`)** | **`-50.0%`** |
-| Cron D1 reads @ 500 subscribers | `561` | **`81`** | **`-85.6%`** |
-| Cron D1 reads @ 1,000 subscribers | `1,061` | **`101`** | **`-90.5%`** |
-| Cron `UPDATE push_subscriptions` round-trips @ 1,000 subs | `1,000` individual | **`40` `db.batch()`** | **`25x` fewer round-trips** |
-| VAPID JWK imports per Cron tick @ 1,000 subs | `1,000` | **`1` (cached)** | **`1000x` reduction** |
-| VAPID ES256 signs per Cron tick @ 1,000 FCM subs | `1,000` | **`1` per origin (cached)** | **`1000x` reduction** |
-| `attendance_records` incremental pull query plan | `TEMP B-TREE FOR ORDER BY` | **`idx_attendance_user_server_updated`** | Index-only order |
-| `push_subscriptions` active scan query plan | `SCAN push_subscriptions` | **`idx_push_subs_active_created`** | Index seek |
-| `rate_limit_buckets` / `notification_logs` prune plan | Full `SCAN` | **Index seeks (`0012`)** | Full scan eliminated |
+- **Updated:** 2026-12-08
+- **Frontend Entry Bundle:** `395.56 kB` raw / `115.28 kB` gzip (down from `578.07 kB` / `171.36 kB` gz in v4.4.2).
+- **Frontend Entry CSS:** `74.48 kB` raw / `14.98 kB` gzip.
+- **Backend D1/Cron (Real SQLite 3 Benchmark `wave2-benchmark.ts`):**
+  - `100` subscribers: `93.41 ms`, `265` D1 statements (`4` batches), `100/100` sent, `0` failed.
+  - `500` subscribers: `461.87 ms`, `1,081` D1 statements (`20` batches), `500/500` sent, `0` failed.
+  - `1,000` subscribers: `910.70 ms`, `2,101` D1 statements (`40` batches), `1,000/1,000` sent, `0` failed.
+  - `2,500` subscribers: `3,165.23 ms`, `5,161` D1 statements (`100` batches), `2,500/2,500` sent, `0` failed.
+  - `5,000` subscribers: `3,248.07 ms`, `10,261` D1 statements (`200` batches), `5,000/5,000` sent, `0` failed.

@@ -1,61 +1,58 @@
-# UNI SCHEDULE v5.0.0 — FINDINGS TRACEABILITY MATRIX (ALL 51 IDs)
+# Uni Schedule v5.0.0 — Findings Traceability Matrix (Post-Wave 4)
 
-- **Reconciliation Check:** `51 / 51` findings (`V5-001`..`V5-051`) verified present and explicitly assigned to an implementation wave. Zero IDs omitted.
-- **Explicitly Reconciled IDs (previously unmentioned in executive summary):**
-  - **`V5-015` (P3, `both` -> `Wave 1B / V5.07 Security`):** Permissive localhost CORS fallback (`security.ts:3-7`), `workers_dev = true`, and diagnostics `'no URLs'` claim including full `controllerScript` origin (`viewportSnapshot.ts:109`).
-  - **`V5-021` (P2, `both` -> `Wave 1B / V5.07 Security`):** Untrusted `facultyId` query param in `handleGetScheduleHistory` (`universities.ts:969,1051,1125`) can poison shared `university_groups.faculty_id` in D1.
-  - **`V5-044` (P2, `both` -> `Wave 3 / V5.08 Safe Migration`):** Legacy v1 undated backup records overwrite newer dated local attendance records during Merge (`backup.ts:1164-1174`).
+- **Updated:** 2026-12-08
+- **Status Tally:** `50/51 FIXED_LOCAL`, `1/51 PARTIALLY_FIXED` (`V5-014`), `0 OPEN`
 
-| ID | Sev | Conf | Baseline | Assigned Wave | Status | Dependencies | Acceptance Criteria (Summary) |
-|---|---|---|---|---|---|---|---|
-| **V5-001** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | V5-002 | All 34/34 backend tests PASS independent of future RELEASES_CATALOG version additions. |
-| **V5-002** | `P2` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | V5-001, V5-004 | PR CI workflow runs green on Node 22 covering frontend + backend tests and builds. |
-| **V5-003** | `P3` | High | `both` | Wave 4 (V5.09-V5.10) | `OPEN` | None | Single source of truth for version verified by unit test; /api/health matches deployed Worker version. |
-| **V5-004** | `P2` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | `npm ci && npm run test:unit` succeeds offline deterministically on Node 22. |
-| **V5-005** | `P2` | High | `both` | Wave 4 (V5.09-V5.10) | `OPEN` | V5-006 | Main entry chunk < 400 kB raw (< 125 kB gzip) with zero visual/motion regressions. |
-| **V5-006** | `P2` | High | `safe-migration-candidate (8999fbc)` | Wave 4 (V5.09-V5.10) | `OPEN` | V5-005 | Safe Migration adds <= 3 kB to the eager entry chunk. |
-| **V5-007** | `P1` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | V5-019 | Non-allowlisted push endpoints rejected with 400; redirects fail closed; unit tests cover FCM/Apple/Mozilla/WNS. |
-| **V5-008** | `P1` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | All 6 security headers verified on live preview/prod; zero CSP console violations across all tabs, Google Fonts, Worker API, and SW registration. |
-| **V5-009** | `P2` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | All auth/private API responses include `Cache-Control: no-store` verified by backend tests. |
-| **V5-010** | `P2` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | Admin auth uses native timingSafeEqual and dedicated rate-limit bucket verified in releases.test.ts. |
-| **V5-011** | `P2` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | All external `<a href>` bindings pass through normalizeExternalUrl(); unit test rejects javascript:/data: URLs. |
-| **V5-012** | `P2` | High | `production (v4.4.2)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | V5-032, V5-033, V5-034, V5-013 | 18/18 Backup v3 security unit tests PASS in production build. |
-| **V5-013** | `P3` | High | `safe-migration-candidate (8999fbc)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | V5-032 | Unit tests reject `__proto__` eventId and ignore non-portable keys in recovery journal. |
-| **V5-014** | `P2` | High | `both` | Wave 1A (lockfile) + Wave 2 (dev deps) | `PARTIALLY_FIXED` | V5-002 | Both root and workers/api have committed lockfiles and 0 high/critical runtime advisories. |
-| **V5-015** | `P3` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | controllerScript contains pathname only; Worker CORS fails closed without explicit ALLOWED_ORIGINS. |
-| **V5-016** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Unit + API tests pass for dates in Dec 2026, Jan 2027 (winter session), and Feb–Jun 2027 (Spring semester). |
-| **V5-017** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Empty valid LNU window caches cleanly, advances covered_to, shows 'free_day', and makes 0 repeat upstream requests within TTL. |
-| **V5-018** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Unit test verifies cancelled LNU lessons are excluded from active countdowns/attendance and match backend Push behavior. |
-| **V5-019** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Unit tests verify exact parity between frontend filterLessons and backend daily + Friday Push summaries. |
-| **V5-020** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Saving Latin-homoglyph groupId resolves to canonical group across schedule, academic calendar, and Push Cron. |
-| **V5-021** | `P2` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | Untrusted facultyId query param never mutates university_groups.faculty_id (verified by backend test). |
-| **V5-022** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | New parser unit tests pass for all 4 edge cases alongside all existing LNU fixtures. |
-| **V5-023** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Timezone unit tests verify 00:30 Kyiv window and 23:55/midnight boundary. |
-| **V5-024** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Multi-day event on middle day is counted as upcoming/active and inside session interval. |
-| **V5-025** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Concurrent refresh integration test leaves exact 1x lesson set in D1. |
-| **V5-026** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-007, V5-027 | Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap. |
-| **V5-027** | `P1` | High | `both` | Wave 1B (V5.07 Security) | `FIXED_LOCAL` | None | Timeout unit tests confirm stale-cache fallback triggers within 8s and slow push aborts within 5s. |
-| **V5-028** | `P1` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-029 | Daily cleanup deletes expired rows without touching history_backfill markers; verified on local D1 test. |
-| **V5-029** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | EXPLAIN QUERY PLAN confirms index seeks on all 3 queries; staging D1 migration succeeds. |
-| **V5-030** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | V5-029 | Unknown group lookup is O(1) indexed; device link #11 returns 429/400. |
-| **V5-031** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset. |
-| **V5-032** | `P2` | High | `both` | Wave 2 (V5.07 Backend/D1) | `FIXED_LOCAL` | None | Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs. |
-| **V5-033** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Unit test confirms resetSettings() preserves live universityProfile while resetting theme/subgroup/department defaults. |
-| **V5-034** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Deadlines subject picker lists subjects from active live group; verified by unit test. |
-| **V5-035** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Swipe-dismiss immediately releases pointer events and exits in <=16ms without replaying spring exit. |
-| **V5-036** | `P1` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Escape closes only inner PremiumSelect; Tab stays trapped inside mobile PremiumSelect dialog. |
-| **V5-037** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty. |
-| **V5-038** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | All 5 items verified via unit/component tests and Playwright mobile/desktop checks. |
-| **V5-039** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Unit test verifies user-confirmed applyUpdate() reloads even when `hadControllerAtMount === false`. |
-| **V5-040** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | None | Syncing 1,200 queued attendance mutations succeeds in 5 chunks with 0 queue leftovers. |
-| **V5-041** | `P1` | High | `both` | Wave 1A (V5.06) | `FIXED_LOCAL` | V5-040 | Unit test with concurrent toggles + mock async sync proves zero reverted records. |
-| **V5-042** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | Offline E2E verifies /manifest.json, /icons/icon-192.png, and all lazy tabs load 200 offline immediately after fresh install. |
-| **V5-043** | `P2` | High | `both` | Wave 3 (V5.08 UX/Parser) | `FIXED_LOCAL` | None | JSON download succeeds reliably on physical iOS Safari & standalone PWA. |
-| **V5-044** | `P2` | High | `both` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | None | Unit test confirms dated local record wins over undated incoming v1 record. |
-| **V5-045** | `P1` | High | `safe-migration-candidate (8999fbc)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | V5-013 | E2E test with pre-seeded recovery journal proves UI immediately renders pre-import snapshot and survives subsequent sync. |
-| **V5-046** | `P1` | High | `safe-migration-candidate (8999fbc)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | None | Unit + Playwright tests confirm card stays mounted across rapid taps/focus events and recovers after keyboard close. |
-| **V5-047** | `P1` | High | `safe-migration-candidate (8999fbc)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | None | Normal Push users see 0 flash of backup banner on Settings navigation; imported users see it until re-subscribed. |
-| **V5-048** | `P2` | High | `safe-migration-candidate (8999fbc)` | Wave 3 (V5.08 Safe Migration) | `FIXED_LOCAL` | V5-045 | Unit tests cover quota-swap rollback, clean Replace without field leaks, and immediate seenReleaseIds state sync. |
-| **V5-049** | `P3` | High | `both` | Wave 4 (V5.09-V5.10) | `OPEN` | None | Typecheck, all unit/API tests, and build pass after pruning. |
-| **V5-050** | `P3` | High | `both` | Wave 4 (V5.09-V5.10) | `OPEN` | V5-002 | Build marker bump does not break behavioral tests; docs/TESTING.md reflects real commands. |
-| **V5-051** | `P3` | High | `both` | Wave 4 (V5.09-V5.10) | `OPEN` | None | Each sub-item verified by targeted unit test. |
+| ID | Severity | Status | Verification / Closure Note |
+| :--- | :---: | :---: | :--- |
+| `V5-001` | P1 | **FIXED_LOCAL** | Inject optional catalog override into resolveMergedReleases/handlers for isolated test fixtures; test GET /api/releases/:version 404->200->4 |
+| `V5-002` | P2 | **FIXED_LOCAL** | Add GitHub Actions CI workflow (Node 22, frontend typecheck/lint/test:unit/build, workers/api typecheck/tests, npm audit) and add lint + tes |
+| `V5-003` | P3 | **FIXED_LOCAL** | Wave 4 (b8d6932): Unified BACKUP_APP_VERSION = INSTALLED_APP_VERSION (src/utils/backup.ts), workers/api/package.json version = 4.4.2, and GE |
+| `V5-004` | P2 | **FIXED_LOCAL** | Add `.nvmrc` (22), `engines.node: >=20.0.0` in both package.json files, declare pinned `tsx` in devDependencies, and polyfill CustomEvent in |
+| `V5-005` | P2 | **FIXED_LOCAL** | Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB ra |
+| `V5-006` | P2 | **FIXED_LOCAL** | Wave 4 (8c82efe): Eliminated eager startup coupling to SettingsView/backup.ts/NotificationsSettingsSection by extracting src/constants/event |
+| `V5-007` | P1 | **FIXED_LOCAL** | Enforce strict suffix/host allowlist of standard Web Push endpoints (FCM, Mozilla, Apple, WNS) in both push.ts and webPush.ts; add `redirect |
+| `V5-008` | P1 | **FIXED_LOCAL** | Wave 1B + Wave 4 (c9882ae): Removed 'unsafe-inline' from vercel.json Content-Security-Policy script-src via deterministic SHA-256 hashes of  |
+| `V5-009` | P2 | **FIXED_LOCAL** | Default `Cache-Control: no-store` in jsonResponse() and explicitly opt in to `public, max-age=...` only on public catalog routes. |
+| `V5-010` | P2 | **FIXED_LOCAL** | Hash both tokens with SHA-256 and compare via `crypto.subtle.timingSafeEqual`; add strict `/api/admin/*` rate limit (e.g., 5 req / 15 min pe |
+| `V5-011` | P2 | **FIXED_LOCAL** | Sanitize all external hrefs via normalizeExternalUrl() and validate `https:` protocol on backend. |
+| `V5-012` | P2 | **FIXED_LOCAL** | Ship hardened Backup v3 parser/validator after resolving Safe Migration residual findings (V5-032..V5-036). |
+| `V5-013` | P3 | **FIXED_LOCAL** | Reject PROTOTYPE_POLLUTION_KEYS in eventId; filter recovery snapshot strictly to PORTABLE_STORAGE_KEYS with string|null values; add brief pr |
+| `V5-014` | P2 | **PARTIALLY_FIXED** | Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api de |
+| `V5-015` | P3 | **FIXED_LOCAL** | Fail closed on empty ALLOWED_ORIGINS in production; emit pathname-only (`/sw.js`) for controllerScript; add `Referrer-Policy: no-referrer` t |
+| `V5-016` | P1 | **FIXED_LOCAL** | Add `2027-spring` and dynamic `resolveAcademicSemester(isoDate)` shared across frontend and Worker; clamp history backfill upper bound to se |
+| `V5-017` | P1 | **FIXED_LOCAL** | When confirmed valid empty LNU page has valid coveredFrom/coveredTo, update last_synced_at & covered_to, delete stale rows inside [coveredFr |
+| `V5-018` | P1 | **FIXED_LOCAL** | Propagate `status?: ScheduleLessonStatus` into `Lesson`, exclude cancelled lessons from live countdown/attendance prompts, and render cancel |
+| `V5-019` | P1 | **FIXED_LOCAL** | SELECT group_label, lesson_type, pair_number in both daily and Friday queries; include lesson_type in slotKey; run filterLessonsForPush on w |
+| `V5-020` | P1 | **FIXED_LOCAL** | Create shared `resolveCanonicalGroupKey` helper used in profile.ts, academic.ts, and universities.ts; normalize existing student_profiles ro |
+| `V5-021` | P2 | **FIXED_LOCAL** | Set `const verifiedFacultyId = validation.verified?.facultyId ?? null;` at universities.ts:969. |
+| `V5-022` | P2 | **FIXED_LOCAL** | Treat `<` as text unless followed by `[a-zA-Z/!?]`; split on standalone `wish_gr_2`; widen subgroup regex and time regex (`\d{1,2}:\d{2}`). |
+| `V5-023` | P2 | **FIXED_LOCAL** | Use Europe/Kyiv local date for LNU rolling windows; cap configurable digest times to <=23:55 or handle midnight wrap in scheduler.ts. |
+| `V5-024` | P2 | **FIXED_LOCAL** | Use effectiveEnd in both functions and add unit test coverage. |
+| `V5-025` | P1 | **FIXED_LOCAL** | Add deterministic composite key / UNIQUE(group_id, lesson_id, lesson_date) with UPSERT, per-write generation UUID, and isolate-level in-flig |
+| `V5-026` | P1 | **FIXED_LOCAL** | Cache VAPID CryptoKey + per-origin JWT per tick; batch attendance/profile queries via `IN (...)`; cancel `res.body`; enforce subrequest budg |
+| `V5-027` | P1 | **FIXED_LOCAL** | Pass `AbortSignal.timeout(8000)` for LNU fetches and `AbortSignal.timeout(5000)` for Web Push and academic HEAD checks. |
+| `V5-028` | P1 | **FIXED_LOCAL** | Add daily retention cleanup in Cron (preserving `history_backfill:%` markers in schedule_sync_logs) + indexes on reset_at and sent_at. |
+| `V5-029` | P2 | **FIXED_LOCAL** | Add migration `0012_indexes_and_hygiene.sql` with composite indexes and add `AND scope_type = 'group'` to scheduler.ts:1001. |
+| `V5-030` | P2 | **FIXED_LOCAL** | Add indexed `group_name_norm` column, push SQL filters & Cache-Control: public, max-age=300 on catalog routes, and cap active devices/user ( |
+| `V5-031` | P2 | **FIXED_LOCAL** | Reuse clampClientTimestamp in academic.ts; add atomic `WHERE push_subscriptions.user_id = excluded.user_id`; use SQL COALESCE on partial pre |
+| `V5-032` | P2 | **FIXED_LOCAL** | Throttle last_seen_at updates to once per 15 min via `WHERE last_seen_at < ?`; log sanitized error name/message/route with console.error; de |
+| `V5-033` | P1 | **FIXED_LOCAL** | Preserve scheduleSourceMode, universityProfile, selectedElectives, selectedTrack, and selectedParallelGroups inside resetSettings() to match |
+| `V5-034` | P1 | **FIXED_LOCAL** | Pass active `scheduleSource.schedule` (and dated lessons) from App.tsx into DeadlinesView. |
+| `V5-035` | P1 | **FIXED_LOCAL** | Use AnimatePresence `custom` with functional `exit` variant + `pointer-events-none` on exiting overlay. |
+| `V5-036` | P1 | **FIXED_LOCAL** | Introduce a lightweight shared overlay stack (only top-most overlay handles Escape/scroll-lock) and add focus trap to mobile PremiumSelect. |
+| `V5-037` | P2 | **FIXED_LOCAL** | Clear academicCompletions in handleClearAll and either reset local sync keys/token (for local-only device wipe) or enqueue tombstones via re |
+| `V5-038` | P2 | **FIXED_LOCAL** | Fix SidebarNav mode branches; guard Arrow keys on modal/radiogroup; memoize hook return objects; move side effects out of setState updaters; |
+| `V5-039` | P1 | **FIXED_LOCAL** | Check `if (userRequestedUpdateRef.current)` before `!hadControllerAtMount` and add a 2.5s fallback reload timer if controllerchange stalls. |
+| `V5-040` | P1 | **FIXED_LOCAL** | Chunk sync requests to <=250 mutations (<96 KiB) advancing queue per chunk; align backup lessonId limit to 128 chars; quarantine permanently |
+| `V5-041` | P1 | **FIXED_LOCAL** | Merge remote records inside functional `setRecords(latest => mergeAttendanceWithRemote(latest, remote, remainingQueue))` and serialize sync  |
+| `V5-042` | P2 | **FIXED_LOCAL** | Align /manifest.json & /icons/* cache bucket in sw.js and serve precached index.html atomically per SW revision (increment SW revision). |
+| `V5-043` | P2 | **FIXED_LOCAL** | Defer `URL.revokeObjectURL(url)` with `setTimeout(..., 10000)`. |
+| `V5-044` | P2 | **FIXED_LOCAL** | Return `false` when `!Number.isNaN(currentTime) && Number.isNaN(incomingTime)`. |
+| `V5-045` | P1 | **FIXED_LOCAL** | Invoke `recoverInterruptedImportIfNeeded()` synchronously in `src/main.tsx` before `renderApp()` and pass recovery result via in-memory flag |
+| `V5-046` | P1 | **FIXED_LOCAL** | Only sample focus when isTextInputFocused() changes; schedule +600ms recheck timer on transient samples; compare against most recent sample  |
+| `V5-047` | P1 | **FIXED_LOCAL** | Track `isCheckingSubscription` state and gate backup-specific copy behind an explicit flag set only on backup import. |
+| `V5-048` | P2 | **FIXED_LOCAL** | Remove grown touched keys before restoring prevValues; construct clean settings object in replace mode; call setSeenReleaseIds(nextSeen). |
+| `V5-049` | P3 | **FIXED_LOCAL** | Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollC |
+| `V5-050` | P3 | **FIXED_LOCAL** | Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual work |
+| `V5-051` | P3 | **FIXED_LOCAL** | Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/js |
