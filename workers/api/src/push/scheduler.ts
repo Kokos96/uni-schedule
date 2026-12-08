@@ -1017,6 +1017,7 @@ export async function runNotificationCron(
           `SELECT id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
            FROM academic_events
            WHERE university_id = ?
+             AND scope_type = 'group'
              AND group_id = ?
              AND confirmation_status = 'confirmed'
              AND event_date IN (?, ?)`

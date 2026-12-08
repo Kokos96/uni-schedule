@@ -85,6 +85,8 @@ export async function handleListDevices(
   return jsonResponse({ devices }, 200, corsHeaders);
 }
 
+export const MAX_ACTIVE_DEVICES_PER_USER = 10;
+
 export async function handleLinkDevice(
   request: Request,
   auth: AuthContext,
@@ -94,6 +96,23 @@ export async function handleLinkDevice(
   const parsed = await parseJsonBody<{ deviceName?: unknown }>(request);
   if (!parsed.ok) {
     return errorResponse('BAD_REQUEST', parsed.message, 400, corsHeaders);
+  }
+
+  const activeCountRow = await env.DB.prepare(
+    `SELECT COUNT(*) AS active_count
+     FROM user_devices
+     WHERE user_id = ? AND revoked_at IS NULL`
+  )
+    .bind(auth.userId)
+    .first<{ active_count: number }>();
+
+  if ((activeCountRow?.active_count ?? 0) >= MAX_ACTIVE_DEVICES_PER_USER) {
+    return errorResponse(
+      'DEVICE_LIMIT_EXCEEDED',
+      `Досягнуто ліміту активних пристроїв (${MAX_ACTIVE_DEVICES_PER_USER}). Відкличте старий пристрій у налаштуваннях.`,
+      400,
+      corsHeaders
+    );
   }
 
   const deviceId = crypto.randomUUID();

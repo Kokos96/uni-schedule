@@ -354,7 +354,8 @@ export async function handleGetGroups(
       },
     },
     200,
-    corsHeaders
+    corsHeaders,
+    { 'Cache-Control': 'public, max-age=300' }
   );
 }
 
@@ -517,27 +518,73 @@ export async function handleGetSchedule(
   let effectiveGroupRow = groupRow;
   if (!effectiveGroupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    const dirRows = await env.DB.prepare(
-      `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
-              schedule_source_type, covered_from, covered_to
-       FROM university_groups WHERE university_id = ?`
-    ).bind(universityId).all<{
-      id: string;
-      faculty_id?: string | null;
-      group_name: string;
-      last_synced_at: string | null;
-      content_hash: string | null;
-      schedule_source_type: 'dated' | 'recurring' | null;
-      covered_from: string | null;
-      covered_to: string | null;
-    }>();
-    const homoglyphMatch = (dirRows.results ?? []).find(
-      (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
-    );
-    if (homoglyphMatch) {
-      effectiveGroupRow = homoglyphMatch;
-      resolvedGroupName = homoglyphMatch.group_name;
-      groupKey = homoglyphMatch.id;
+    // V5-030: O(1) indexed lookup via group_name_norm (migration 0012) before falling back to legacy scan
+    let indexedMatch: typeof groupRow & { group_name?: string } | null = null;
+    try {
+      indexedMatch = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                schedule_source_type, covered_from, covered_to
+         FROM university_groups
+         WHERE university_id = ? AND group_name_norm = ?
+         LIMIT 1`
+      )
+        .bind(universityId, requestedNorm)
+        .first<{
+          id: string;
+          faculty_id?: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          content_hash: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>();
+    } catch {
+      indexedMatch = null;
+    }
+
+    if (indexedMatch && indexedMatch.group_name) {
+      effectiveGroupRow = indexedMatch;
+      resolvedGroupName = indexedMatch.group_name;
+      groupKey = indexedMatch.id;
+    } else {
+      const dirRows = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                schedule_source_type, covered_from, covered_to
+         FROM university_groups WHERE university_id = ? AND group_name_norm IS NULL`
+      ).bind(universityId).all<{
+        id: string;
+        faculty_id?: string | null;
+        group_name: string;
+        last_synced_at: string | null;
+        content_hash: string | null;
+        schedule_source_type: 'dated' | 'recurring' | null;
+        covered_from: string | null;
+        covered_to: string | null;
+      }>().catch(() =>
+        env.DB.prepare(
+          `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                  schedule_source_type, covered_from, covered_to
+           FROM university_groups WHERE university_id = ?`
+        ).bind(universityId).all<{
+          id: string;
+          faculty_id?: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          content_hash: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>()
+      );
+      const homoglyphMatch = (dirRows.results ?? []).find(
+        (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+      );
+      if (homoglyphMatch) {
+        effectiveGroupRow = homoglyphMatch;
+        resolvedGroupName = homoglyphMatch.group_name;
+        groupKey = homoglyphMatch.id;
+      }
     }
   }
 
