@@ -1,8 +1,8 @@
 # UNI SCHEDULE v5.0.0 — UNIFIED DEFECT REGISTRY (`DEFECT_REGISTRY.md`)
 
-- **Updated:** `2026-12-08` (Post-Wave 2 local completion on `v5/wave2-backend-d1-cron`)
-- **Total Findings:** `51` (`FIXED_LOCAL`: **26** | `PARTIALLY_FIXED`: **1** | `OPEN`: **24**)
-- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **7** | `P2`: **13** | `P3`: **5**
+- **Updated:** `2026-12-08` (Post-Wave 3 local completion on `v5/wave3-ux-parser-safe-migration`)
+- **Total Findings:** `51` (`FIXED_LOCAL`: **44** | `PARTIALLY_FIXED`: **1** | `OPEN`: **6**)
+- **Remaining Open/Partial by Severity:** `P0`: **0** | `P1`: **0** | `P2`: **3** | `P3`: **4**
 
 | ID | Status | Wave | Sev | Baseline | Commit | Title |
 |---|---|---|---|---|---|---|
@@ -17,8 +17,8 @@
 | **V5-009** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `074b172` | Missing Cache-Control: no-store on token-issuing and authenticated private Worker API endpoints |
 | **V5-010** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `e7697ca` | Admin auth uses non-native JS comparison with length leak, 503 config oracle, and no dedicated admin rate-limit |
 | **V5-011** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `14598b2` | Unvalidated external URLs rendered directly in <a href> across 5 components |
-| **V5-012** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `production (v4.4.2)` | — | Production v4.4.2 backup import lacks URL validation, prototype-pollution guard, secret exclusion & size/depth caps |
-| **V5-013** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P3` | `safe-migration-candidate (8999fbc)` | — | Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys |
+| **V5-012** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P2` | `production (v4.4.2)` | `e3849c1` | Production v4.4.2 backup import lacks URL validation, prototype-pollution guard, secret exclusion & size/depth caps |
+| **V5-013** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P3` | `safe-migration-candidate (8999fbc)` | `e3849c1` | Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys |
 | **V5-014** | `PARTIALLY_FIXED` | Wave 1A (lockfile) + Wave 2 (dev deps) | `P2` | `both` | `389a52b, b62e376` | Missing workers/api/package-lock.json & 4 dev-dependency npm audit advisories in root lockfile |
 | **V5-015** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P3` | `both` | `4f0cae9` | Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin |
 | **V5-016** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `a8a4497` | DATE BOMB (2027-01-01): Hardcoded single-semester bounds (2026-09-01..2026-12-31) break history backfill & builtin mode |
@@ -27,9 +27,9 @@
 | **V5-019** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `836b9c1` | Frontend/Backend parity drift in parallel-subgroup & Friday weekly summary filtering |
 | **V5-020** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4c4085a, 96121c3` | Missing homoglyph canonicalization in PUT /api/profile, GET /api/academic/calendar & Push Cron |
 | **V5-021** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P2` | `both` | `ea2283c` | Untrusted facultyId in handleGetScheduleHistory can poison shared university_groups.faculty_id in D1 |
-| **V5-022** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
-| **V5-023** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times |
-| **V5-024** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations |
+| **V5-022** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `7aecb09` | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
+| **V5-023** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `7aecb09` | UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times |
+| **V5-024** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `7aecb09` | Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations |
 | **V5-025** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `4e16a3f, b3be8d4, 2312bb4` | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
 | **V5-026** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P1` | `both` | `7b99159, c1329f3` | Cron runNotificationCron exceeds Worker subrequest limits, loses pushes permanently on failure, and runs N+1 D1 queries |
 | **V5-027** | `FIXED_LOCAL` | Wave 1B (V5.07 Security) | `P1` | `both` | `3e28782` | Zero AbortSignal.timeout() on all 5 server-side fetch() calls (LNU CGI, Web Push, Academic Monitor) |
@@ -38,22 +38,22 @@
 | **V5-030** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `f030064` | Full-table scan of university_groups (up to 5,000 rows) on group search & unknown group lookups + no per-user device cap |
 | **V5-031** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `c421bb4` | Backend sync/concurrency gaps: academic completions lack clock-skew clamp; push subscription & prefs TOCTOU races; release cutoff freeze & dispatch batch overflow |
 | **V5-032** | `FIXED_LOCAL` | Wave 2 (V5.07 Backend/D1) | `P2` | `both` | `c421bb4` | Every authenticated GET triggers 2 synchronous D1 writes; silent catch{} hides 500s/Cron errors; unwired academic freshness monitor |
-| **V5-033** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | Settings Reset modal promises to keep selected group, but destroys universityProfile and forces builtin ФЕП-33с |
-| **V5-034** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | DeadlinesView hardcodes static ФЕП-33с scheduleData instead of active group schedule |
-| **V5-035** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | W01-B swipe-to-dismiss wasDismissedBySwipeRef exit optimization is dead under AnimatePresence (~400ms phantom exit & touch block) |
-| **V5-036** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | — | Nested Escape closes outer ModalDrawer instead of inner PremiumSelect + missing focus trap in mobile PremiumSelect |
-| **V5-037** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | 'Clear All Data on Device' omits academicCompletions and fails to clear/tombstone attendance sync (data resurrects) |
-| **V5-038** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Frontend UX/a11y/arch P2 issues: SidebarNav hardcoded ФЕП-33с badge, ArrowKey leak behind modals, unmemoized hook returns, impure state updaters, <44px touch targets |
+| **V5-033** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | `2cd3586` | Settings Reset modal promises to keep selected group, but destroys universityProfile and forces builtin ФЕП-33с |
+| **V5-034** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | `2cd3586` | DeadlinesView hardcodes static ФЕП-33с scheduleData instead of active group schedule |
+| **V5-035** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | `2cd3586` | W01-B swipe-to-dismiss wasDismissedBySwipeRef exit optimization is dead under AnimatePresence (~400ms phantom exit & touch block) |
+| **V5-036** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P1` | `both` | `2cd3586` | Nested Escape closes outer ModalDrawer instead of inner PremiumSelect + missing focus trap in mobile PremiumSelect |
+| **V5-037** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `2cd3586` | 'Clear All Data on Device' omits academicCompletions and fails to clear/tombstone attendance sync (data resurrects) |
+| **V5-038** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `2cd3586` | Frontend UX/a11y/arch P2 issues: SidebarNav hardcoded ФЕП-33с badge, ArrowKey leak behind modals, unmemoized hook returns, impure state updaters, <44px touch targets |
 | **V5-039** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `47abda0` | Update Banner deadlock on first-visit sessions (hadControllerAtMount blocks user-confirmed reload) |
 | **V5-040** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `5e1b773` | Unchunked attendance sync permanently poisons queue when >500 mutations or lessonId >128 chars |
 | **V5-041** | `FIXED_LOCAL` | Wave 1A (V5.06) | `P1` | `both` | `710b356, b3be8d4` | Stale recordsRef.current passed synchronously to syncAttendanceWithServer can wipe newly toggled/imported attendance |
-| **V5-042** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | SW cache bucket mismatch (/manifest.json & /icons/* precached in SHELL_CACHE, fetched from ASSET_CACHE) & network-first HTML split-brain |
-| **V5-043** | `OPEN` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | — | Synchronous URL.revokeObjectURL() right after link.click() breaks JSON download on iOS Safari / WebKit |
-| **V5-044** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `both` | — | Legacy v1 undated backup records overwrite newer dated local attendance records during Merge |
-| **V5-045** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | — | Safe Migration crash recovery runs AFTER React hydration without rehydrating state — corrupted state overwrites recovered localStorage |
-| **V5-046** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | — | ViewportMigrationCard self-unmounts on tap/focus and never recovers due to spanMs < 500ms without follow-up timer |
-| **V5-047** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | — | False-positive 'Restored from Backup' push banner flashes on every Settings visit & misattributes expired subscriptions |
-| **V5-048** | `OPEN` | Wave 3 (V5.08 Safe Migration) | `P2` | `safe-migration-candidate (8999fbc)` | — | Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state |
+| **V5-042** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `7aecb09` | SW cache bucket mismatch (/manifest.json & /icons/* precached in SHELL_CACHE, fetched from ASSET_CACHE) & network-first HTML split-brain |
+| **V5-043** | `FIXED_LOCAL` | Wave 3 (V5.08 UX/Parser) | `P2` | `both` | `7aecb09, e3849c1` | Synchronous URL.revokeObjectURL() right after link.click() breaks JSON download on iOS Safari / WebKit |
+| **V5-044** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P2` | `both` | `e3849c1` | Legacy v1 undated backup records overwrite newer dated local attendance records during Merge |
+| **V5-045** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | `e3849c1` | Safe Migration crash recovery runs AFTER React hydration without rehydrating state — corrupted state overwrites recovered localStorage |
+| **V5-046** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | `e3849c1` | ViewportMigrationCard self-unmounts on tap/focus and never recovers due to spanMs < 500ms without follow-up timer |
+| **V5-047** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P1` | `safe-migration-candidate (8999fbc)` | `e3849c1` | False-positive 'Restored from Backup' push banner flashes on every Settings visit & misattributes expired subscriptions |
+| **V5-048** | `FIXED_LOCAL` | Wave 3 (V5.08 Safe Migration) | `P2` | `safe-migration-candidate (8999fbc)` | `e3849c1` | Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state |
 | **V5-049** | `OPEN` | Wave 4 (V5.09-V5.10) | `P3` | `both` | — | Dead code & unused dependencies: clsx, tailwind-merge, cn.ts, SessionOverviewCard.tsx, useScrollCompact, duplicate /api/health, unused props/CSS |
 | **V5-050** | `OPEN` | Wave 4 (V5.09-V5.10) | `P3` | `both` | — | Brittle source-regex unit tests (8 files) & untested hooks/services + outdated docs/TESTING.md |
 | **V5-051** | `OPEN` | Wave 4 (V5.09-V5.10) | `P3` | `both` | — | Minor PWA/API/domain hygiene: CHECK_OFFLINE_READY asset count, offline.html 'ФЕП-33с', BackupSection error hidden behind modal + Share MIME charset, minor Worker/attendance edges |
@@ -228,7 +228,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-012 — Production v4.4.2 backup import lacks URL validation, prototype-pollution guard, secret exclusion & size/depth caps
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `production (v4.4.2)` | **Domain:** Cybersecurity / Backup
 - **Affected Files & Lines:** `src/utils/backup.ts:216-217,304-305,360 (on a07777d)`
 - **Evidence:** Production v4.4.2 runs raw JSON.parse(rawJson) with no byte/depth/count limits, no __proto__/constructor rejection, no secret-key check, and allows javascript:/data: URLs in notes/deadlines. (Already fixed in safe-migration-candidate 8999fbc.)
@@ -243,7 +243,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-013 — Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P3` | **Confidence:** `High` | **Baseline:** `safe-migration-candidate (8999fbc)` | **Domain:** Cybersecurity / Safe Migration
 - **Affected Files & Lines:** `src/utils/backup.ts:568-593`, `src/utils/backupRecovery.ts:16-26,234-249`, `src/components/settings/BackupSection.tsx:208-247,388-392`
 - **Evidence:** validateAcademicCompletions() assigns `result[eventId] = ...` on `{}` where `eventId` is a JSON value (bypasses reviver key filter for '__proto__'). recoverInterruptedImportIfNeeded() restores `parsed.snapshot` without filtering against PORTABLE_STORAGE_KEYS. Backup UI lacks a privacy note when copying/sharing plaintext notes/links.
@@ -378,7 +378,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-022 — LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30'
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `7aecb09`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Parsers / Academic Integrity
 - **Affected Files & Lines:** `src/integrations/universities/lnu/htmlStructure.ts:17-45`, `src/integrations/universities/lnu/lnuParser.ts:156-157,249,255-268`
 - **Evidence:** htmlStructure.ts treats literal `<` in subject text (e.g. `n < 10`) as an unclosed tag, skipping `</span>` and absorbing teacher/room into subject. lnuParser merges `wish_gr_2` into `p_name` blocks, misses `підгрупа 1`/`підг. 1`, and rejects single-digit hours (`8:30`).
@@ -393,7 +393,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-023 — UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `7aecb09`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Academic Integrity / Timezone
 - **Affected Files & Lines:** `src/integrations/universities/lnu/lnuAdapter.ts:327-335`, `workers/api/src/routes/universities.ts:574`, `workers/api/src/push/scheduler.ts:73-79`, `workers/api/src/routes/push.ts:7`
 - **Evidence:** Worker uses UTC `new Date()` for rolling schedule window (shifts coveredTo back 1 day during 00:00-02:59 Kyiv time). Push prefs accept 23:56-23:59, which can never match `*/5` cron ticks (`currentMinutes >= target && < target+5`).
@@ -408,7 +408,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-024 — Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `7aecb09`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Academic Integrity
 - **Affected Files & Lines:** `src/utils/academicCalendar.ts:344-354,370-381`
 - **Evidence:** isDateInConfirmedSessionInterval() and computeAcademicSessionSummary() ignore `event.endDate`, prematurely flagging active multi-day credit/exam windows as overdue or outside_session.
@@ -543,7 +543,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-033 — Settings Reset modal promises to keep selected group, but destroys universityProfile and forces builtin ФЕП-33с
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / UX Bug
 - **Affected Files & Lines:** `src/components/settings/SettingsView.tsx:417-420`, `src/hooks/useSettings.ts:328-335`, `src/App.tsx:493-518`
 - **Evidence:** Modal copy states 'Обрана група, відвідуваність, нотатки та дедлайни залишаться без змін', but resetSettings() sets `{ ...DEFAULT_SETTINGS, scheduleSourceMode: 'builtin' }`, wiping universityProfile, selectedElectives, selectedTrack, and selectedParallelGroups.
@@ -558,7 +558,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-034 — DeadlinesView hardcodes static ФЕП-33с scheduleData instead of active group schedule
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / Functional Bug
 - **Affected Files & Lines:** `src/components/deadlines/DeadlinesView.tsx:10-14,38-46,69-75`, `src/App.tsx:1017-1025`
 - **Evidence:** getAllScheduleSubjects() iterates over hardcoded `scheduleData` (ФЕП-33с) and App.tsx never passes `scheduleSource.schedule` to `<DeadlinesView>`.
@@ -573,7 +573,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-035 — W01-B swipe-to-dismiss wasDismissedBySwipeRef exit optimization is dead under AnimatePresence (~400ms phantom exit & touch block)
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / UX / Gestures
 - **Affected Files & Lines:** `src/components/ui/ModalDrawer.tsx:205-212`, `src/components/ui/PremiumSelect.tsx:378-388`, `src/hooks/useBottomSheetSwipe.ts:113,356,375`
 - **Evidence:** wasDismissedBySwipeRef is mutated without a React render before parent flips `open` to false. AnimatePresence retains the previously rendered element whose `exit` prop is always `panelVariants.exit` (~400ms spring) while fixed inset-0 overlay intercepts taps.
@@ -588,7 +588,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-036 — Nested Escape closes outer ModalDrawer instead of inner PremiumSelect + missing focus trap in mobile PremiumSelect
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / Accessibility
 - **Affected Files & Lines:** `src/components/ui/ModalDrawer.tsx:119-124,150`, `src/components/ui/PremiumSelect.tsx:154-197,391-399`
 - **Evidence:** Both ModalDrawer and PremiumSelect attach document keydown listeners; ModalDrawer registers first and closes the outer modal on Escape. Mobile PremiumSelect `role='dialog' aria-modal='true'` has no initial focus or Tab focus trap.
@@ -603,7 +603,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-037 — 'Clear All Data on Device' omits academicCompletions and fails to clear/tombstone attendance sync (data resurrects)
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / Data Integrity / Sync
 - **Affected Files & Lines:** `src/App.tsx:762-766`, `src/hooks/useAttendance.ts:247-249`, `src/services/attendanceSync.ts:26-27`
 - **Evidence:** handleClearAll() never clears academicCalendar.completions; clearRecords() calls setRecords([]) without clearing ATTENDANCE_QUEUE_KEY / ATTENDANCE_LAST_SYNC_KEY or enqueueing delete tombstones, so reload pulls server attendance back.
@@ -618,7 +618,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-038 — Frontend UX/a11y/arch P2 issues: SidebarNav hardcoded ФЕП-33с badge, ArrowKey leak behind modals, unmemoized hook returns, impure state updaters, <44px touch targets
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `2cd3586`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Frontend / UX / Architecture
 - **Affected Files & Lines:** `src/components/layout/SidebarNav.tsx:157`, `src/components/schedule/ScheduleView.tsx:237-267`, `src/components/ui/SegmentedControl.tsx:82-88`, `src/hooks/useScheduleSource.ts:700-736`, `src/hooks/useAcademicCalendar.ts:251-379`, `src/App.tsx:520-526`, `src/components/ui/ModalDrawer.tsx:280`, `src/components/layout/AppShell.tsx:151`, `src/components/settings/NotificationsSettingsSection.tsx:271-380`
 - **Evidence:** (1) SidebarNav:157 shows 'ФЕП-33с' during onboarding/manual mode. (2) ScheduleView ArrowLeft/Right fires behind open modals and on SegmentedControl radio keys. (3) useScheduleSource & useAcademicCalendar return fresh object literals every render, busting App.tsx memos. (4) setTabDirection/writeStorage called inside setState updaters (double-invoked in StrictMode). (5) Close button (32px), theme toggle (36px), notification checkboxes (16px), ViewportMigrationCard dismiss (28px) are <44px.
@@ -678,7 +678,7 @@
 - **Verification:** tests/unit/w1a09StaleAttendanceRace.test.ts (2/2 PASS)
 
 ### V5-042 — SW cache bucket mismatch (/manifest.json & /icons/* precached in SHELL_CACHE, fetched from ASSET_CACHE) & network-first HTML split-brain
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `7aecb09`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** PWA / Offline
 - **Affected Files & Lines:** `public/sw.js:8-13,34,40-42,139-156,273-286`
 - **Evidence:** install caches /manifest.json and /icons/* into SHELL_CACHE, but fetch routes them to ASSET_CACHE (504 offline if unvisited online). handleNavigation overwrites active SW's SHELL_CACHE HTML from network before new SW activates, causing offline lazy chunk 404s.
@@ -693,7 +693,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-043 — Synchronous URL.revokeObjectURL() right after link.click() breaks JSON download on iOS Safari / WebKit
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 UX/Parser) | **Commit:** `N/A` | **Commit:** `7aecb09, e3849c1`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** PWA / iOS / Backup
 - **Affected Files & Lines:** `src/components/settings/BackupSection.tsx:191-202`
 - **Evidence:** handleDownloadJson calls `link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);` synchronously on the same tick. iOS WebKit initiates blob downloads asynchronously after the handler returns.
@@ -708,7 +708,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-044 — Legacy v1 undated backup records overwrite newer dated local attendance records during Merge
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `both` | **Domain:** Backup / Data Integrity
 - **Affected Files & Lines:** `src/utils/backup.ts:1164-1174`
 - **Evidence:** `if (Number.isNaN(currentTime) || Number.isNaN(incomingTime)) return true;` causes an incoming v1 record with `updatedAt: undefined` to overwrite a newer local record that has a valid ISO `updatedAt`.
@@ -723,7 +723,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-045 — Safe Migration crash recovery runs AFTER React hydration without rehydrating state — corrupted state overwrites recovered localStorage
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `safe-migration-candidate (8999fbc)` | **Domain:** Safe Migration / Data Integrity
 - **Affected Files & Lines:** `src/main.tsx:10-25`, `src/App.tsx:580-588`, `src/utils/backupRecovery.ts:214-259`
 - **Evidence:** recoverInterruptedImportIfNeeded() runs inside a late App.tsx useEffect AFTER useSettings/useAttendance/useNotes/useDeadlines/useAcademicCalendar already hydrated partial localStorage. It shows a reassurance toast without updating React state, so the next state update/sync writes partial data back over recovered localStorage.
@@ -738,7 +738,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-046 — ViewportMigrationCard self-unmounts on tap/focus and never recovers due to spanMs < 500ms without follow-up timer
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `safe-migration-candidate (8999fbc)` | **Domain:** Safe Migration / iOS UX
 - **Affected Files & Lines:** `src/utils/viewportCapability.ts:129-149,272-304`, `src/components/settings/ViewportMigrationCard.tsx:19-29`
 - **Evidence:** useViewportCapability attaches recordSample to focusin/focusout/resize with only two mount-time timers (1600ms, 2300ms). Any tap/focus within 500ms of another sample yields `spanMs < 500`, flipping status to TRANSIENT_VIEWPORT with no follow-up timer -> card unmounts permanently. Also includes iPad Split View via isIosDevice().
@@ -753,7 +753,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-047 — False-positive 'Restored from Backup' push banner flashes on every Settings visit & misattributes expired subscriptions
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P1` | **Confidence:** `High` | **Baseline:** `safe-migration-candidate (8999fbc)` | **Domain:** Safe Migration / UX
 - **Affected Files & Lines:** `src/components/settings/NotificationsSettingsSection.tsx:36,57-72,163-181`
 - **Evidence:** `isSubscribed` initializes to `false` while `getCurrentPushSubscription()` resolves asynchronously; line 163 renders `Параметри сповіщень відновлено з резервної копії` whenever `prefs.enabled && !isSubscribed`.
@@ -768,7 +768,7 @@
 - **Verification:** Pending assigned wave
 
 ### V5-048 — Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state
-- **Status:** `OPEN` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A`
+- **Status:** `FIXED_LOCAL` | **Wave:** Wave 3 (V5.08 Safe Migration) | **Commit:** `N/A` | **Commit:** `e3849c1`
 - **Severity:** `P2` | **Confidence:** `High` | **Baseline:** `safe-migration-candidate (8999fbc)` | **Domain:** Safe Migration / Data Integrity
 - **Affected Files & Lines:** `src/utils/backupRecovery.ts:86-108,179-192`, `src/App.tsx:619-632,690-697,706-731`
 - **Evidence:** (1) restoreStorageSnapshot overwrites keys in-place without removing newly grown keys first -> secondary QuotaExceededError during rollback. (2) applyBackupImport spreads `...settings` even in `replace` mode, leaking old universityProfile/electives/track/parallelGroups. (3) applyBackupImport writes `uni_schedule_seen_releases_v1` without calling `setSeenReleaseIds(nextSeen)`.

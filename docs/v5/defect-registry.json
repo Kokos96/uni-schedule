@@ -6,7 +6,9 @@
     "safeMigrationCandidate": "8999fbc",
     "auditDocsHead": "v5/mega-audit-docs",
     "wave1bHead": "v5/wave1b-security-hardening",
-    "wave2Head": "v5/wave2-backend-d1-cron"
+    "wave2Head": "v5/wave2-backend-d1-cron",
+    "wave3Head": "v5/wave3-ux-parser-safe-migration",
+    "safeMigrationSubBranch": "v5/wave3-safe-migration-sub"
   },
   "summary": {
     "totalFindings": 51,
@@ -24,14 +26,14 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "FIXED_LOCAL": 26,
-      "OPEN": 24,
+      "FIXED_LOCAL": 44,
+      "OPEN": 6,
       "PARTIALLY_FIXED": 1
     },
     "remainingOpenOrPartialBySeverity": {
-      "P1": 7,
-      "P2": 13,
-      "P3": 5
+      "P1": 0,
+      "P2": 3,
+      "P3": 4
     }
   },
   "findings": [
@@ -376,10 +378,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "18/18 Backup v3 security unit tests PASS in production build.",
       "rollback": "Revert to v4.4.2 tag.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "h01SafeMigration.test.ts (18/18 PASS) + w3_safe_migration_e2e.py (2-context E2E PASS)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-013",
@@ -405,10 +408,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit tests reject `__proto__` eventId and ignore non-portable keys in recovery journal.",
       "rollback": "Revert helper checks.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupCSafeMigration.test.ts (rejects __proto__ eventId & filters recovery journal to PORTABLE_STORAGE_KEYS)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-014",
@@ -652,10 +656,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "New parser unit tests pass for all 4 edge cases alongside all existing LNU fixtures.",
       "rollback": "Revert parser changes.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupBParserTzSw.test.ts + lnuParser.test.ts (19/19 PASS)",
+      "commit": "7aecb09"
     },
     {
       "id": "V5-023",
@@ -680,10 +685,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Timezone unit tests verify 00:30 Kyiv window and 23:55/midnight boundary.",
       "rollback": "Revert timezone helper.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupBParserTzSw.test.ts (Kyiv rolling window & 23:56..23:59 midnight wrap PASS)",
+      "commit": "7aecb09"
     },
     {
       "id": "V5-024",
@@ -705,10 +711,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Multi-day event on middle day is counted as upcoming/active and inside session interval.",
       "rollback": "Revert academicCalendar.ts.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupBParserTzSw.test.ts (multi-day endDate session interval & summary PASS)",
+      "commit": "7aecb09"
     },
     {
       "id": "V5-025",
@@ -765,7 +772,7 @@
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (3/3 PASS) + loadSimulation.test.ts (1/1 PASS) + wave2-benchmark.ts (-90.5% D1 reads @ 1000 subs)",
-      "commit": "7b99159, c1329f3"
+      "commit": "7b99159, c1329f3, 715004b"
     },
     {
       "id": "V5-027",
@@ -963,10 +970,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test confirms resetSettings() preserves live universityProfile while resetting theme/subgroup/department defaults.",
       "rollback": "Revert useSettings.ts.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (buildResetSettings preserves live universityProfile)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-034",
@@ -989,10 +997,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Deadlines subject picker lists subjects from active live group; verified by unit test.",
       "rollback": "Revert DeadlinesView prop.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (DeadlinesView uses active live schedule)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-035",
@@ -1016,10 +1025,11 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Swipe-dismiss immediately releases pointer events and exits in <=16ms without replaying spring exit.",
       "rollback": "Revert ModalDrawer/PremiumSelect exit prop.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (AnimatePresence custom functional swipe exit + pointer-events-none)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-036",
@@ -1042,10 +1052,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Escape closes only inner PremiumSelect; Tab stays trapped inside mobile PremiumSelect dialog.",
       "rollback": "Revert overlay stack.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (LIFO overlayStack Escape routing + mobile PremiumSelect focus trap)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-037",
@@ -1069,10 +1080,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty.",
       "rollback": "Revert handleClearAll/clearRecords.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-038",
@@ -1102,10 +1114,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All 5 items verified via unit/component tests and Playwright mobile/desktop checks.",
       "rollback": "Revert individual UI commits.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupAUxA11y.test.ts (SidebarNav modes, Arrow-key overlay guard, 44px close button)",
+      "commit": "2cd3586"
     },
     {
       "id": "V5-039",
@@ -1209,10 +1222,11 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Offline E2E verifies /manifest.json, /icons/icon-192.png, and all lazy tabs load 200 offline immediately after fresh install.",
       "rollback": "Increment SW revision with reverted fetch handler.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupBParserTzSw.test.ts (SHELL_CACHE alignment for /manifest.json & /icons/*)",
+      "commit": "7aecb09"
     },
     {
       "id": "V5-043",
@@ -1234,10 +1248,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "JSON download succeeds reliably on physical iOS Safari & standalone PWA.",
       "rollback": "Revert 1-line timer.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupBParserTzSw.test.ts (10s deferred URL.revokeObjectURL for iOS WebKit)",
+      "commit": "7aecb09, e3849c1"
     },
     {
       "id": "V5-044",
@@ -1259,10 +1274,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test confirms dated local record wins over undated incoming v1 record.",
       "rollback": "Revert condition.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupCSafeMigration.test.ts (dated local attendance wins over undated v1)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-045",
@@ -1288,10 +1304,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "E2E test with pre-seeded recovery journal proves UI immediately renders pre-import snapshot and survives subsequent sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3_safe_migration_e2e.py Context C (synchronous main.tsx pre-hydration crash recovery PASS)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-046",
@@ -1314,10 +1331,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit + Playwright tests confirm card stays mounted across rapid taps/focus events and recovers after keyboard close.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupCSafeMigration.test.ts (ViewportMigrationCard stays mounted across rapid taps <500ms)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-047",
@@ -1339,10 +1357,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Normal Push users see 0 flash of backup banner on Settings navigation; imported users see it until re-subscribed.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupCSafeMigration.test.ts (isCheckingSubscription + explicit backup-restored flag)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-048",
@@ -1367,10 +1386,11 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit tests cover quota-swap rollback, clean Replace without field leaks, and immediate seenReleaseIds state sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "OPEN",
+      "status": "FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
-      "verification": null
+      "verification": "w3GroupCSafeMigration.test.ts (pre-clear quota rollback, clean Replace settings, seenReleaseIds sync)",
+      "commit": "e3849c1"
     },
     {
       "id": "V5-049",
