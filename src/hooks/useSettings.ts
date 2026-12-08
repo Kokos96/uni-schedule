@@ -20,6 +20,21 @@ import type { StudentSelection } from '../integrations/universities/types';
 
 const SETTINGS_KEY = 'uni_schedule_settings_v2';
 
+/**
+ * Resets display/filter preferences to defaults while preserving the user's
+ * selected university group, source mode, electives, track, and parallel groups (V5-033).
+ */
+export function buildResetSettings(prev: ResolvedUserSettings): ResolvedUserSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    scheduleSourceMode: prev.scheduleSourceMode,
+    ...(prev.universityProfile ? { universityProfile: prev.universityProfile } : {}),
+    ...(prev.selectedElectives ? { selectedElectives: prev.selectedElectives } : {}),
+    ...(prev.selectedTrack !== undefined ? { selectedTrack: prev.selectedTrack } : {}),
+    ...(prev.selectedParallelGroups ? { selectedParallelGroups: prev.selectedParallelGroups } : {}),
+  };
+}
+
 export const DEFAULT_SETTINGS: ResolvedUserSettings = {
   subgroup: 1,
   department: 'sp',
@@ -326,7 +341,7 @@ export const useSettings = (): UseSettingsResult => {
   }, []);
 
   const resetSettings = useCallback(() => {
-    const next: ResolvedUserSettings = { ...DEFAULT_SETTINGS, scheduleSourceMode: 'builtin' };
+    const next = buildResetSettings(settingsRef.current);
     settingsRef.current = next;
     const saved = writeStorage(SETTINGS_KEY, next);
     setStorageError(saved.ok ? null : (saved.error ?? 'unknown'));

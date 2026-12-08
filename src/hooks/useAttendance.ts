@@ -257,8 +257,9 @@ export const useAttendance = (): UseAttendanceResult => {
   );
 
   const clearRecords = useCallback(() => {
-    setRecords([]);
-  }, []);
+    // V5-037: Enqueue delete tombstones for existing records so cleared data does NOT resurrect on reload
+    replaceRecords([]);
+  }, [replaceRecords]);
 
   return {
     records,

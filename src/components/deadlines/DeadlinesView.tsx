@@ -6,6 +6,7 @@ import type {
   DeadlineItem,
   UpdateDeadlinePatch,
 } from '../../types/notes';
+import type { ScheduleDay } from '../../types';
 import { formatIsoDate } from '../../utils/date';
 import {
   type LessonFilterProfile,
@@ -32,17 +33,25 @@ export interface DeadlinesViewProps {
   onUpdateDeadline: (id: string, patch: UpdateDeadlinePatch) => void;
   onDeleteDeadline: (id: string) => void;
   settings?: LessonFilterProfile;
+  schedule?: ScheduleDay[];
   todayIso?: string;
 }
 
-function getAllScheduleSubjects(): string[] {
+export function getDeadlineSubjectOptions(
+  activeSchedule: ScheduleDay[],
+  settings?: LessonFilterProfile
+): string[] {
   const names = new Set<string>();
-  for (const day of scheduleData) {
+  for (const day of activeSchedule) {
     for (const lesson of day.lessons) {
       names.add(lesson.name);
     }
   }
-  return Array.from(names).sort((a, b) => a.localeCompare(b, 'uk'));
+  const all = Array.from(names).sort((a, b) => a.localeCompare(b, 'uk'));
+  if (!settings) return all;
+  const profileSubjects = getSubjectsForSettings(settings, activeSchedule);
+  const rest = all.filter((name) => !profileSubjects.includes(name));
+  return [...profileSubjects, ...rest];
 }
 
 export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
@@ -52,6 +61,7 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
   onUpdateDeadline,
   onDeleteDeadline,
   settings,
+  schedule,
   todayIso: todayIsoProp,
 }) => {
   const { toast } = useToast();
@@ -66,13 +76,11 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DeadlineItem | null>(null);
 
-  const subjectOptions = useMemo(() => {
-    const all = getAllScheduleSubjects();
-    if (!settings) return all;
-    const profileSubjects = getSubjectsForSettings(settings, scheduleData);
-    const rest = all.filter((name) => !profileSubjects.includes(name));
-    return [...profileSubjects, ...rest];
-  }, [settings]);
+  const activeSchedule = schedule ?? scheduleData;
+  const subjectOptions = useMemo(
+    () => getDeadlineSubjectOptions(activeSchedule, settings),
+    [activeSchedule, settings]
+  );
 
   const counts = useMemo(() => {
     let active = 0;

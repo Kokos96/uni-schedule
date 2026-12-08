@@ -593,6 +593,12 @@ const AppContent: React.FC = () => {
     clearRecords();
     clearNotes();
     clearDeadlines();
+    // V5-037: Also clear local academic completions so device wipe is complete
+    try {
+      window.localStorage.removeItem('uni_schedule_academic_completions_v1');
+    } catch {
+      // Ignore storage errors
+    }
   }, [clearRecords, clearNotes, clearDeadlines]);
 
   const selectedDayAvailability = scheduleSource.getDateAvailability(selectedDate);
@@ -851,6 +857,7 @@ const AppContent: React.FC = () => {
                 onUpdateDeadline={updateDeadline}
                 onDeleteDeadline={deleteDeadline}
                 settings={settings}
+                schedule={scheduleSource.schedule}
                 todayIso={todayIso}
               />
             </Suspense>

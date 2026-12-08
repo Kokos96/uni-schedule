@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from '@phosphor-icons/react';
 import { cn } from '../../utils/cn';
+import { isTopOverlay, popOverlay, pushOverlay } from '../../utils/overlayStack';
 import { useBottomSheetSwipe } from '../../hooks/useBottomSheetSwipe';
 
 export interface ModalDrawerProps {
@@ -116,7 +117,10 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
       }
     }, 10);
 
+    pushOverlay(titleId);
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isTopOverlay(titleId)) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current();
@@ -149,6 +153,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      popOverlay(titleId);
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
       if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
@@ -178,15 +183,18 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
         };
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence custom={swipe.wasDismissedBySwipeRef}>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4">
+        <motion.div
+          exit={{ pointerEvents: 'none' }}
+          className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4"
+        >
           {/* Scrim */}
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
             transition={{ duration: prefersReducedMotion ? 0.12 : 0.18 }}
             onClick={closeOnBackdrop ? onClose : undefined}
             className="fixed inset-0"
@@ -201,15 +209,20 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             />
           </motion.div>
 
-          {/* Outer Entry/Exit Wrapper (never fights inner direct-manipulation MotionValue y) */}
+          {/* Outer Entry/Exit Wrapper (V5-035: functional exit variant reads ref at exit time) */}
           <motion.div
-            initial={panelVariants.initial}
-            animate={panelVariants.animate}
-            exit={
-              swipe.wasDismissedBySwipeRef.current
-                ? { opacity: 0, transition: { duration: 0.01 } }
-                : panelVariants.exit
-            }
+            custom={swipe.wasDismissedBySwipeRef}
+            variants={{
+              initial: panelVariants.initial,
+              animate: panelVariants.animate,
+              exit: (dismissedRef: React.MutableRefObject<boolean>) =>
+                dismissedRef.current
+                  ? { opacity: 0, transition: { duration: 0.01 } }
+                  : panelVariants.exit,
+            }}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             transition={
               prefersReducedMotion
                 ? { duration: 0.12 }
@@ -277,7 +290,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                     type="button"
                     onClick={onClose}
                     aria-label="Закрити"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-ink-secondary transition-colors duration-150 hover:border-line hover:bg-surface-elevated hover:text-ink active:scale-[0.97]"
+                    className="inline-flex h-11 w-11 -mr-1.5 -mt-1.5 shrink-0 items-center justify-center rounded-xl border border-transparent text-ink-secondary transition-colors duration-150 hover:border-line hover:bg-surface-elevated hover:text-ink active:scale-[0.97]"
                   >
                     <X className="h-4 w-4" weight="bold" aria-hidden="true" />
                   </button>
@@ -298,7 +311,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
             )}
             </motion.div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>,
     document.body

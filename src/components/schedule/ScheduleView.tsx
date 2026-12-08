@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import type { CurrentPairState } from '../../hooks/useCurrentPair';
+import { hasOpenOverlay } from '../../utils/overlayStack';
 import type {
   HistoryLoadProgress,
   HistoryLoadStatus,
@@ -239,6 +240,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // V5-038: Never steal ArrowLeft/ArrowRight when any modal/select overlay is open
+      if (hasOpenOverlay()) return;
 
       const target = event.target as HTMLElement | null;
       if (target) {
@@ -247,7 +250,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           tag === 'input' ||
           tag === 'textarea' ||
           tag === 'select' ||
-          target.isContentEditable
+          target.isContentEditable ||
+          Boolean(target.closest('[role="radiogroup"], [role="dialog"], [role="listbox"]'))
         ) {
           return;
         }
