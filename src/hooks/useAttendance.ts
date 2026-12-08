@@ -7,7 +7,7 @@ import {
   toSyncStatus,
 } from '../services/attendanceSync';
 import { AttendanceRecord, AttendanceStatus } from '../types';
-import { deduplicateAttendanceRecords } from '../utils/backup';
+import { deduplicateAttendanceRecords } from '../utils/backupMerge';
 import { isValidIsoDate } from '../utils/date';
 import { readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 

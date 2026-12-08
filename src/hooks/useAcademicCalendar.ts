@@ -8,7 +8,7 @@ import {
   type AcademicSessionSummary,
   type FacultyAcademicSource,
 } from '../utils/academicCalendar';
-import { mergeAcademicCompletionsMap } from '../utils/backup';
+import { mergeAcademicCompletionsMap } from '../utils/backupMerge';
 import { readStorage, writeStorage } from '../utils/storage';
 
 const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v1';

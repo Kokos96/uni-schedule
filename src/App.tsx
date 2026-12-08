@@ -7,7 +7,6 @@ import React, {Suspense,
 import { useRouteScroll } from './hooks/useRouteScroll';
 import { AppShell } from './components/layout/AppShell';
 import { AppSplash, getInitialLaunchPhase, type LaunchPhase } from './components/layout/AppSplash';
-import { FirstLaunchOnboarding } from './components/onboarding/FirstLaunchOnboarding';
 import { BottomNav, type TabType } from './components/layout/BottomNav';
 import { OfflineBanner } from './components/layout/OfflineBanner';
 import { RootErrorBoundary } from './components/layout/RootErrorBoundary';
@@ -20,7 +19,7 @@ import { ScheduleView } from './components/schedule/ScheduleView';
 import { WeekGridSection } from './components/schedule/WeekGridSection';
 import { WeekStrip } from './components/schedule/WeekStrip';
 import type { BackupImportMeta } from './components/settings/BackupSection';
-import { PUSH_PREFS_UPDATED_EVENT } from './components/settings/NotificationsSettingsSection';
+import { PUSH_PREFS_UPDATED_EVENT } from './constants/events';
 import { ToastProvider, useToast } from './components/ui/Toast';
 import { useAcademicCalendar } from './hooks/useAcademicCalendar';
 import { useAttendance } from './hooks/useAttendance';
@@ -41,7 +40,7 @@ import {
   deduplicateAttendanceRecords,
   mergeAcademicCompletionsMap,
   mergeByIdWithTimestamp,
-} from './utils/backup';
+} from './utils/backupMerge';
 import {
   applyRecoverableStorageWrites,
   consumeStartupRecoveryResult,
@@ -64,26 +63,38 @@ import { isDateInConfirmedSessionInterval, isDateWithinCurrentSemester } from '.
 import { buildWeekGrid, lessonsMap as builtinLessonsMap } from './utils/schedule';
 import {
   INSTALLED_APP_VERSION,
-  RELEASES_CATALOG,
-  getPublishedReleases,
-  getReleaseByVersion,
+  getReleaseByVersionFromCatalog,
   type ReleaseEntry,
-} from './data/releases';
+} from './data/releaseMeta';
 import {
   computeReleaseViewState,
   markReleaseSeen,
-  mergeReleaseCatalogs,
+  mergeReleaseCatalogsCore,
   parseReleaseDeepLink,
   readCachedReleases,
   readLastInstalledVersion,
   readSeenReleaseIds,
   writeCachedReleases,
   writeLastInstalledVersion,
-} from './utils/releaseTracking';
+} from './utils/releaseStateCore';
 import { getApiBaseUrl } from './services/apiClient';
-import { WhatsNewModal } from './components/releases/WhatsNewModal';
-import { UpdateHistoryModal } from './components/releases/UpdateHistoryModal';
 import type { StorageErrorCode } from './utils/storage';
+
+const FirstLaunchOnboarding = lazy(() =>
+  import('./components/onboarding/FirstLaunchOnboarding').then((m) => ({
+    default: m.FirstLaunchOnboarding,
+  }))
+);
+const WhatsNewModal = lazy(() =>
+  import('./components/releases/WhatsNewModal').then((m) => ({
+    default: m.WhatsNewModal,
+  }))
+);
+const UpdateHistoryModal = lazy(() =>
+  import('./components/releases/UpdateHistoryModal').then((m) => ({
+    default: m.UpdateHistoryModal,
+  }))
+);
 
 const LessonNotesDrawer = lazy(() =>
   import('./components/schedule/LessonNotesDrawer').then((m) => ({
@@ -206,9 +217,10 @@ const AppContent: React.FC = () => {
   } | null>(null);
   const [hasOpenedNotesDrawer, setHasOpenedNotesDrawer] = useState(false);
 
-  // Release communication state (Stage C & D)
+  // Release communication state (Stage C & D) — full catalog loaded lazily off the critical startup path
+  const [builtinReleasesCatalog, setBuiltinReleasesCatalog] = useState<readonly ReleaseEntry[]>([]);
   const [publishedReleases, setPublishedReleases] = useState<ReleaseEntry[]>(() =>
-    mergeReleaseCatalogs(readCachedReleases(), getPublishedReleases())
+    mergeReleaseCatalogsCore(readCachedReleases(), [])
   );
   const [seenReleaseIds, setSeenReleaseIds] = useState<string[]>(() => readSeenReleaseIds());
   const [lastInstalledVersion] = useState<string | null>(() => readLastInstalledVersion());
@@ -219,21 +231,32 @@ const AppContent: React.FC = () => {
   );
   const autoWhatsNewHandledRef = useRef(false);
 
-  // Background fetch of published releases from API (graceful offline fallback)
+  // Hydrate built-in release catalog lazily + background fetch from API (graceful offline fallback)
   useEffect(() => {
-    const apiBaseUrl = getApiBaseUrl();
-    if (!apiBaseUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
     let cancelled = false;
-    void fetch(`${apiBaseUrl}/api/releases`, { cache: 'default' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { releases?: ReleaseEntry[] } | null) => {
-        if (cancelled || !data?.releases?.length) return;
-        const merged = mergeReleaseCatalogs(data.releases, getPublishedReleases());
-        writeCachedReleases(merged);
-        setPublishedReleases(merged);
+    void import('./data/releases')
+      .then(({ RELEASES_CATALOG, getPublishedReleases }) => {
+        if (cancelled) return;
+        const builtinPublished = getPublishedReleases();
+        setBuiltinReleasesCatalog(RELEASES_CATALOG);
+        setPublishedReleases((prev) => mergeReleaseCatalogsCore(prev, builtinPublished));
+
+        const apiBaseUrl = getApiBaseUrl();
+        if (!apiBaseUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+        return fetch(`${apiBaseUrl}/api/releases`, { cache: 'default' })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { releases?: ReleaseEntry[] } | null) => {
+            if (cancelled || !data?.releases?.length) return;
+            const merged = mergeReleaseCatalogsCore(data.releases, builtinPublished);
+            writeCachedReleases(merged);
+            setPublishedReleases(merged);
+          })
+          .catch(() => {
+            // Offline / API unavailable — keep cached or built-in catalog
+          });
       })
       .catch(() => {
-        // Offline / API unavailable — keep cached or built-in catalog
+        // Ignore chunk load failure while offline
       });
     return () => {
       cancelled = true;
@@ -262,13 +285,13 @@ const AppContent: React.FC = () => {
   const releaseState = useMemo(
     () =>
       computeReleaseViewState({
-        catalog: [...RELEASES_CATALOG.filter((r) => r.version === INSTALLED_APP_VERSION), ...publishedReleases],
+        catalog: [...builtinReleasesCatalog.filter((r) => r.version === INSTALLED_APP_VERSION), ...publishedReleases],
         installedVersion: INSTALLED_APP_VERSION,
         lastInstalledVersion,
         seenReleaseIds,
         isUnconfigured: settings.scheduleSourceMode === 'unconfigured',
       }),
-    [publishedReleases, lastInstalledVersion, seenReleaseIds, settings.scheduleSourceMode]
+    [builtinReleasesCatalog, publishedReleases, lastInstalledVersion, seenReleaseIds, settings.scheduleSourceMode]
   );
 
   // Record installed version once launch completes
@@ -292,7 +315,7 @@ const AppContent: React.FC = () => {
       } else {
         const target =
           (pendingDeepLink.version
-            ? getReleaseByVersion(pendingDeepLink.version, { includeDraft: false, catalog: publishedReleases })
+            ? getReleaseByVersionFromCatalog(pendingDeepLink.version, publishedReleases, false)
             : null) ??
           releaseState.latestPublishedRelease;
         if (target) {
@@ -340,13 +363,13 @@ const AppContent: React.FC = () => {
     const target =
       releaseState.installedRelease ??
       releaseState.latestPublishedRelease ??
-      RELEASES_CATALOG[0] ??
+      builtinReleasesCatalog[0] ??
       null;
     if (target) {
       setUpdateHistoryOpen(false);
       setWhatsNewRelease(target);
     }
-  }, [releaseState]);
+  }, [releaseState, builtinReleasesCatalog]);
 
   const handleOpenUpdateHistory = useCallback(() => {
     if (whatsNewRelease) {
@@ -978,18 +1001,20 @@ const AppContent: React.FC = () => {
             isHydratingRemoteProfile ? (
               <ViewSkeleton />
             ) : (
-              <FirstLaunchOnboarding
-                settings={settings}
-                onUpdate={updateSettings}
-                syncStatus={scheduleSource.syncStatus}
-                lastSyncedAt={scheduleSource.lastSyncedAt}
-                syncError={scheduleSource.syncError}
-                profileSyncStatus={profileSyncStatus}
-                profileSyncError={profileSyncError}
-                onConfirmProfileOverwrite={confirmProfileOverwrite}
-                onActivateGroupSchedule={scheduleSource.activateGroupSchedule}
-                onSyncGroupSchedule={scheduleSource.syncGroupSchedule}
-              />
+              <Suspense fallback={<ViewSkeleton />}>
+                <FirstLaunchOnboarding
+                  settings={settings}
+                  onUpdate={updateSettings}
+                  syncStatus={scheduleSource.syncStatus}
+                  lastSyncedAt={scheduleSource.lastSyncedAt}
+                  syncError={scheduleSource.syncError}
+                  profileSyncStatus={profileSyncStatus}
+                  profileSyncError={profileSyncError}
+                  onConfirmProfileOverwrite={confirmProfileOverwrite}
+                  onActivateGroupSchedule={scheduleSource.activateGroupSchedule}
+                  onSyncGroupSchedule={scheduleSource.syncGroupSchedule}
+                />
+              </Suspense>
             )
           )}
 

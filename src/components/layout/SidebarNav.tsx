@@ -7,7 +7,7 @@ import {
   ChartPieSlice,
   CheckSquare,
   Desktop,
-  Gear,
+  GearSix,
   Moon,
   Sun,
   type Icon as PhosphorIcon,
@@ -45,7 +45,7 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { id: 'deadlines', label: 'Дедлайни', Icon: CheckSquare, shortcut: '2' },
   { id: 'stats', label: 'Статистика', Icon: ChartPieSlice, shortcut: '3' },
   { id: 'directory', label: 'Довідник', Icon: AddressBook, shortcut: '4' },
-  { id: 'settings', label: 'Опції', Icon: Gear, shortcut: '5' },
+  { id: 'settings', label: 'Опції', Icon: GearSix, shortcut: '5' },
 ];
 
 const THEME_LABELS: Record<ThemeMode, { label: string; Icon: PhosphorIcon }> = {

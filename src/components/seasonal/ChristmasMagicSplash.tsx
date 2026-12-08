@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { useAppReducedMotion } from '../../lib/motion';
 import {
   DAY_NAMES_UA_SHORT,
@@ -7,8 +7,11 @@ import {
   getScheduleDayNumber,
   getWeekDates,
 } from '../../utils/date';
-import { DesktopWinterFrame } from './DesktopWinterFrame';
 import { ChristmasGarland } from './ChristmasGarland';
+
+const DesktopWinterFrame = lazy(() =>
+  import('./DesktopWinterFrame').then((m) => ({ default: m.DesktopWinterFrame }))
+);
 import { measureWindowFullViewport } from '../../utils/viewportMetrics';
 import {
   ChristmasBrandLogo,
@@ -284,7 +287,11 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
       />
 
       <div className="christmas-splash-scene">
-      <DesktopWinterFrame seasonLabel={launchCalendar.seasonLabel} />
+      {typeof window !== 'undefined' && window.innerWidth >= 1024 && (
+        <Suspense fallback={null}>
+          <DesktopWinterFrame seasonLabel={launchCalendar.seasonLabel} />
+        </Suspense>
+      )}
       {/* UPPER WINTER FRAME: Detailed Snowy Pine Branches + Wide Curved Jewel Garland */}
       <div className="christmas-splash-top pointer-events-none absolute z-10">
         <ChristmasPineBranch

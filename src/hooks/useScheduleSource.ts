@@ -1,6 +1,6 @@
 import { hasDepartmentSupportForGroup } from '../data/academicProgramRegistry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getUniversityAdapter } from '../integrations/universities/registry';
+import { isLiveUniversityId } from '../integrations/universities/meta';
 import { toAppScheduleBundle } from '../integrations/universities/normalizers/scheduleNormalizer';
 import type {
   NormalizedSchedule,
@@ -338,6 +338,7 @@ export function useScheduleSource(
       const gen = ++requestGenRef.current;
       const isCurrent = () => !unmountedRef.current && requestGenRef.current === gen;
 
+      const { getUniversityAdapter } = await import('../integrations/universities/registry');
       const adapter = getUniversityAdapter(selection.universityId);
       if (!adapter) {
         const error = `Невідомий адаптер університету: ${selection.universityId}`;
@@ -497,8 +498,7 @@ export function useScheduleSource(
       setSyncStatus(restored ? 'synced' : 'idle');
       setSyncError(null);
     }
-    const adapter = getUniversityAdapter(profile.universityId);
-    if (adapter?.meta.supportStatus !== 'live') return;
+    if (!isLiveUniversityId(profile.universityId)) return;
     const refreshIfNeeded = () => {
       if (committedKeyRef.current !== committedSourceKey) return;
       if (activeActivationRef.current) return;
@@ -521,6 +521,7 @@ export function useScheduleSource(
       label: string,
       options?: { manual?: boolean; progress?: HistoryLoadProgress }
     ): Promise<boolean> => {
+      const { getUniversityAdapter } = await import('../integrations/universities/registry');
       const adapter = getUniversityAdapter(selection.universityId);
       if (!adapter || adapter.meta.supportStatus !== 'live') return false;
       if (typeof navigator !== 'undefined' && !navigator.onLine) {

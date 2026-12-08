@@ -17,13 +17,14 @@ import {
   unsubscribeDeviceFromPush,
   type NotificationPreferences,
 } from '../../services/pushClient';
+import { PUSH_PREFS_UPDATED_EVENT } from '../../constants/events';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { MetaChip } from '../ui/Badge';
 import { GlassCard } from '../ui/GlassCard';
 import { useToast } from '../ui/Toast';
 
+export { PUSH_PREFS_UPDATED_EVENT };
 const PUSH_PREFS_KEY = 'uni_schedule_push_prefs_v1';
-export const PUSH_PREFS_UPDATED_EVENT = 'uni-schedule-push-prefs-updated';
 
 export const NotificationsSettingsSection: React.FC = () => {
   const { toast } = useToast();

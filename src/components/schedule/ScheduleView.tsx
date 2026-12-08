@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowCounterClockwise,
@@ -63,9 +63,16 @@ import {
 import { EmptyState } from '../ui/EmptyState';
 import { GlassCard } from '../ui/GlassCard';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { AcademicEventDrawer } from './AcademicEventDrawer';
-import { AcademicDayEvents, AcademicSessionSheet, AdaptiveSessionRow } from './AcademicExperience';
-import { HistoricalAttendanceSection } from './HistoricalAttendanceSection';
+const AcademicEventDrawer = lazy(() =>
+  import('./AcademicEventDrawer').then((m) => ({ default: m.AcademicEventDrawer }))
+);
+const AcademicSessionSheet = lazy(() =>
+  import('./AcademicSessionSheet').then((m) => ({ default: m.AcademicSessionSheet }))
+);
+import { AcademicDayEvents, AdaptiveSessionRow } from './AcademicExperience';
+const HistoricalAttendanceSection = lazy(() =>
+  import('./HistoricalAttendanceSection').then((m) => ({ default: m.HistoricalAttendanceSection }))
+);
 import type { HistoricalAttendanceEntry } from '../../utils/attendanceResolution';
 import { LivePairHero } from './LivePairHero';
 import { PairCard } from './PairCard';
@@ -353,10 +360,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   const renderHistoricalAttendance = () =>
     historicalAttendanceEntries.length > 0 && onToggleHistoricalAttendance ? (
-      <HistoricalAttendanceSection
-        entries={historicalAttendanceEntries}
-        onToggleAttendance={onToggleHistoricalAttendance}
-      />
+      <Suspense fallback={null}>
+        <HistoricalAttendanceSection
+          entries={historicalAttendanceEntries}
+          onToggleAttendance={onToggleHistoricalAttendance}
+        />
+      </Suspense>
     ) : null;
 
   const renderDayLessons = () => {
@@ -865,35 +874,41 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         </div>
       )}
 
-      {sessionSummary && (
-        <AcademicSessionSheet
-          open={sessionSheetOpen}
-          onClose={() => setSessionSheetOpen(false)}
-          events={allAcademicEvents}
-          summary={sessionSummary}
-          facultySource={facultySource}
-          groupName={settings.universityProfile?.groupName}
-          isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
-          onSelectEvent={(event) => {
-            setSessionSheetOpen(false);
-            setReturnToSessionPlan(true);
-            setPendingAcademicEvent(event);
-            onSelectIsoDate?.(event.date);
-          }}
-        />
+      {sessionSummary && sessionSheetOpen && (
+        <Suspense fallback={null}>
+          <AcademicSessionSheet
+            open={sessionSheetOpen}
+            onClose={() => setSessionSheetOpen(false)}
+            events={allAcademicEvents}
+            summary={sessionSummary}
+            facultySource={facultySource}
+            groupName={settings.universityProfile?.groupName}
+            isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
+            onSelectEvent={(event) => {
+              setSessionSheetOpen(false);
+              setReturnToSessionPlan(true);
+              setPendingAcademicEvent(event);
+              onSelectIsoDate?.(event.date);
+            }}
+          />
+        </Suspense>
       )}
-      <AcademicEventDrawer
-        event={selectedAcademicEvent}
-        isCompleted={selectedAcademicEvent ? Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id)) : false}
-        onClose={() => {
-          setSelectedAcademicEvent(null);
-          if (returnToSessionPlan) {
-            setSessionSheetOpen(true);
-            setReturnToSessionPlan(false);
-          }
-        }}
-        onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
-      />
+      {selectedAcademicEvent && (
+        <Suspense fallback={null}>
+          <AcademicEventDrawer
+            event={selectedAcademicEvent}
+            isCompleted={Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id))}
+            onClose={() => {
+              setSelectedAcademicEvent(null);
+              if (returnToSessionPlan) {
+                setSessionSheetOpen(true);
+                setReturnToSessionPlan(false);
+              }
+            }}
+            onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

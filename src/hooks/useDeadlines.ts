@@ -5,7 +5,7 @@ import {
   DeadlinePriority,
   UpdateDeadlinePatch,
 } from '../types/notes';
-import { mergeByIdWithTimestamp } from '../utils/backup';
+import { mergeByIdWithTimestamp } from '../utils/backupMerge';
 import { formatIsoDate, isValidIsoDate, isValidTimeString } from '../utils/date';
 import { generateId, readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 
