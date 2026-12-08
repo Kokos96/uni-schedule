@@ -998,7 +998,8 @@ export async function handleGetScheduleHistory(
     return errorResponse('VALIDATION_ERROR', validation.reason ?? 'Несумісні параметри профілю', 400, corsHeaders);
   }
 
-  const verifiedFacultyId = validation.verified?.facultyId ?? (facultyId && facultyId !== '0' ? facultyId : null);
+  // Only persist verified catalog metadata — never trust an unverified client facultyId query param (V5-021).
+  const verifiedFacultyId = validation.verified?.facultyId ?? null;
   const inferredCourse = inferCourseFromGroupName(resolvedGroupName) ?? null;
 
   const rangeMarker = `history_backfill:${from}..${to}`;
