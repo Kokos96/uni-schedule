@@ -93,11 +93,15 @@ export function jsonResponse(
   corsHeaders: Record<string, string> = {},
   extraHeaders: Record<string, string> = {}
 ): Response {
+  const hasExplicitCacheControl = Object.keys(extraHeaders).some(
+    (key) => key.toLowerCase() === 'cache-control'
+  );
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
+      ...(hasExplicitCacheControl ? {} : { 'Cache-Control': 'no-store' }),
       ...corsHeaders,
       ...extraHeaders,
     },
