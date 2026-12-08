@@ -275,13 +275,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for icons, favicons, and manifest
+  // V5-042: Icons, favicons, and manifest are precached in SHELL_CACHE -> serve from SHELL_CACHE
   if (
     url.pathname.startsWith('/icons/') ||
     url.pathname === '/favicon.ico' ||
     url.pathname === '/manifest.json'
   ) {
-    event.respondWith(staleWhileRevalidate(request, ASSET_CACHE, event));
+    event.respondWith(staleWhileRevalidate(request, SHELL_CACHE, event));
     return;
   }
 

@@ -120,7 +120,8 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // V5-043: Defer revokeObjectURL so iOS Safari / WebKit finishes initiating async blob download
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
     toast.success('Резервну копію завантажено', {
       description: filename,

@@ -76,7 +76,9 @@ export function isTimeInCronWindow(
   targetMinutes: number,
   windowMinutes: number = 5
 ): boolean {
-  return currentMinutes >= targetMinutes && currentMinutes < targetMinutes + windowMinutes;
+  // V5-023: Wrap across midnight so 23:56..23:59 targets match the 00:00 Cron tick
+  const diff = (currentMinutes - targetMinutes + 1440) % 1440;
+  return diff >= 0 && diff < windowMinutes;
 }
 
 function addDaysToIso(isoDate: string, delta: number): string {

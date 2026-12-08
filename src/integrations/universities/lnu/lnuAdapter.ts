@@ -4,6 +4,7 @@ import {
   resolveVerifiedLnuGroupMetadata,
 } from '../../../data/lnuAcademicCatalog';
 import { addDays, formatIsoDate } from '../../../utils/date';
+import { getKyivIsoDate } from '../../../utils/academicCalendar';
 import type {
   Course,
   Faculty,
@@ -69,12 +70,6 @@ const LNU_SUBGROUPS: Subgroup[] = [
   { id: '1', label: '1-ша підгрупа', value: 1 },
   { id: '2', label: '2-га підгрупа', value: 2 },
 ];
-
-function formatDdMmYyyy(date: Date): string {
-  const iso = formatIsoDate(date);
-  const [yyyy, mm, dd] = iso.split('-');
-  return `${dd}.${mm}.${yyyy}`;
-}
 
 async function parseApiJson<T>(res: Response, fallbackMessage: string): Promise<T> {
   const contentType = res.headers.get('content-type') ?? '';
@@ -340,15 +335,18 @@ export class LnuAdapter implements UniversityAdapter {
       );
     }
 
-    const today = new Date();
+    // V5-023: Anchor rolling window to Europe/Kyiv date so 00:00-02:59 Kyiv never drifts back 1 UTC day
+    const kyivTodayIso = getKyivIsoDate();
+    const [kyY, kyM, kyD] = kyivTodayIso.split('-').map(Number);
+    const today = new Date(Date.UTC(kyY!, kyM! - 1, kyD!, 12, 0, 0));
     const coveredFrom = isHistoryRange ? options!.from! : formatIsoDate(addDays(today, -3));
     const coveredTo = isHistoryRange ? options!.to! : formatIsoDate(addDays(today, 14));
     const toDdMmYyyy = (iso: string): string => {
       const [yyyy, mm, dd] = iso.split('-');
       return `${dd}.${mm}.${yyyy}`;
     };
-    const sdate = isHistoryRange ? toDdMmYyyy(coveredFrom) : formatDdMmYyyy(addDays(today, -3));
-    const edate = isHistoryRange ? toDdMmYyyy(coveredTo) : formatDdMmYyyy(addDays(today, 14));
+    const sdate = toDdMmYyyy(coveredFrom);
+    const edate = toDdMmYyyy(coveredTo);
 
     const body = encodeCp1251Form({
       n: '700',

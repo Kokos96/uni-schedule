@@ -153,8 +153,8 @@ function parseSubgroupFromGroupLabel(label: string, subject = ''): {
 } {
   const lower = label.toLowerCase();
   let subgroup: 1 | 2 | undefined;
-  if (/підгр\.\s*1\b/.test(lower)) subgroup = 1;
-  else if (/підгр\.\s*2\b/.test(lower)) subgroup = 2;
+  if (/(?:підгрупа|підгр\.|підг\.)\s*1\b/.test(lower)) subgroup = 1;
+  else if (/(?:підгрупа|підгр\.|підг\.)\s*2\b/.test(lower)) subgroup = 2;
 
   const explicitElective =
     lower.includes('дввс') ||
@@ -246,17 +246,18 @@ export function parseLnuScheduleHtml(
           continue;
         }
 
-        const timeMatches = decodeHtmlEntities(elementText(cells[1]!)).match(/\d{2}:\d{2}/g);
+        const timeMatches = decodeHtmlEntities(elementText(cells[1]!)).match(/\b\d{1,2}:\d{2}\b/g);
         if (!timeMatches || timeMatches.length < 2) { malformedRows += 1; continue; }
-        const startTime = timeMatches[0]!;
-        const endTime = timeMatches[1]!;
+        const padTime = (t: string) => (t.length === 4 ? `0${t}` : t);
+        const startTime = padTime(timeMatches[0]!);
+        const endTime = padTime(timeMatches[1]!);
         if (!isValidTimePair(startTime, endTime)) { malformedRows += 1; continue; }
 
         const detailSpans = cells.slice(2).flatMap(spansIn);
         if (detailSpans.length === 0) continue;
         const blocks: HtmlElement[][] = [];
         for (const span of detailSpans) {
-          if (hasClass(span, 'p_name')) blocks.push([]);
+          if (hasClass(span, 'p_name') || hasClass(span, 'wish_gr_2')) blocks.push([]);
           if (blocks.length > 0) blocks[blocks.length - 1]!.push(span);
         }
         if (blocks.length === 0) {

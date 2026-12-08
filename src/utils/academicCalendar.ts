@@ -469,16 +469,23 @@ export function getAcademicEventsForDate(
  * recurring builtin template as official dated lessons during its session.
  * The caller still decides whether its lesson source is an undated template.
  */
+function getEffectiveEventEndDate(event: AcademicEvent): string {
+  return event.endDate && event.endDate >= event.date ? event.endDate : event.date;
+}
+
 export function isDateInConfirmedSessionInterval(
   events: ReadonlyArray<AcademicEvent>,
   isoDate: string
 ): boolean {
-  const dates = events
-    .filter((event) => event.confirmationStatus === 'confirmed' &&
-      (event.eventType === 'credit' || event.eventType === 'exam'))
-    .map((event) => event.date)
-    .sort();
-  return dates.length > 0 && isoDate >= dates[0]! && isoDate <= dates[dates.length - 1]!;
+  const confirmed = events.filter(
+    (event) =>
+      event.confirmationStatus === 'confirmed' &&
+      (event.eventType === 'credit' || event.eventType === 'exam')
+  );
+  if (confirmed.length === 0) return false;
+  const start = confirmed.map((e) => e.date).sort()[0]!;
+  const end = confirmed.map((e) => getEffectiveEventEndDate(e)).sort().slice(-1)[0]!;
+  return isoDate >= start && isoDate <= end;
 }
 
 /**
@@ -495,18 +502,22 @@ export function computeAcademicSessionSummary(
   const sessionItems = activeEvents.filter(
     (e) => e.confirmationStatus === 'confirmed' && (e.eventType === 'exam' || e.eventType === 'credit')
   );
-  const upcomingExams = sessionItems.filter((e) => e.eventType === 'exam' && e.date >= todayIso);
-  const upcomingCredits = sessionItems.filter((e) => e.eventType === 'credit' && e.date >= todayIso);
+  const upcomingExams = sessionItems.filter(
+    (e) => e.eventType === 'exam' && getEffectiveEventEndDate(e) >= todayIso
+  );
+  const upcomingCredits = sessionItems.filter(
+    (e) => e.eventType === 'credit' && getEffectiveEventEndDate(e) >= todayIso
+  );
 
   const completedSessionItems = sessionItems.filter((e) => Boolean(completionsById[e.id]?.completed)).length;
 
   const upcomingActionable = sessionItems
-    .filter((e) => e.date >= todayIso && !completionsById[e.id]?.completed)
+    .filter((e) => getEffectiveEventEndDate(e) >= todayIso && !completionsById[e.id]?.completed)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '99:99').localeCompare(b.startTime ?? '99:99'));
   const nextEvent = upcomingActionable[0] ?? null;
   const overdueUnfinishedEvent = sessionItems
-    .filter((e) => e.date < todayIso && !completionsById[e.id]?.completed)
-    .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+    .filter((e) => getEffectiveEventEndDate(e) < todayIso && !completionsById[e.id]?.completed)
+    .sort((a, b) => getEffectiveEventEndDate(b).localeCompare(getEffectiveEventEndDate(a)))[0] ?? null;
   const daysUntilNextEvent = nextEvent ? daysBetweenIso(todayIso, nextEvent.date) : null;
 
   const earliestSessionDate = sessionItems.map((e) => e.date).sort()[0] ?? null;
