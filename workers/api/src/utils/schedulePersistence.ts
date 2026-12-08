@@ -64,8 +64,9 @@ export async function persistScheduleWindowAtomically(
 
   const deduped = deduplicateScheduleLessonsForStorage(groupKey, lessons);
 
-  // Monotonic unique write token ensures strict ordering even when two Worker instances
-  // refresh the same group within the exact same millisecond (T1 === T2).
+  // Unique per-write batch identifier. Authoritative freshness ordering is enforced by
+  // `university_groups.last_synced_at` (ISO-8601 UTC watermark) via `NOT EXISTS (last_synced_at > nowIso)`,
+  // NOT by lexicographical comparison of random UUID suffixes (eliminates same-ms Frankenstein merges).
   const writeToken = `${nowIso}#${crypto.randomUUID().slice(0, 8)}`;
 
   const upsertStmts: D1PreparedStatement[] = deduped.map(({ rowId, lesson }) =>
@@ -100,8 +101,7 @@ export async function persistScheduleWindowAtomically(
            elective_key = excluded.elective_key,
            track_number = excluded.track_number,
            week_type = excluded.week_type,
-           group_label = excluded.group_label
-         WHERE excluded.updated_at >= schedule_entries.updated_at`
+           group_label = excluded.group_label`
       )
       .bind(
         rowId,
@@ -130,14 +130,15 @@ export async function persistScheduleWindowAtomically(
       )
   );
 
-  // Strict `< writeToken` guarantees a stale refresh finishing after a newer refresh NEVER deletes
-  // newer rows, while sweeping out both older deterministic rows AND legacy UUID rows in-window.
+  // `updated_at != writeToken` gated by `NOT EXISTS (last_synced_at > nowIso)` guarantees:
+  // 1) A stale refresh (nowIso < last_synced_at) deletes 0 rows and inserts 0 rows.
+  // 2) Two refreshes at the exact same millisecond (t1 === t1) converge cleanly (LWW) with 0 merged/duplicate rows.
   const deleteStaleStmt =
     isDatedRefresh && coveredFrom && coveredTo
       ? db
           .prepare(
             `DELETE FROM schedule_entries
-             WHERE group_id = ? AND updated_at < ?
+             WHERE group_id = ? AND updated_at != ?
                AND NOT EXISTS (
                  SELECT 1 FROM university_groups
                  WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
@@ -148,7 +149,7 @@ export async function persistScheduleWindowAtomically(
       : db
           .prepare(
             `DELETE FROM schedule_entries
-             WHERE group_id = ? AND updated_at < ?
+             WHERE group_id = ? AND updated_at != ?
                AND NOT EXISTS (
                  SELECT 1 FROM university_groups
                  WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
