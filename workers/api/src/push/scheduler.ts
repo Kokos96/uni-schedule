@@ -1371,11 +1371,12 @@ export async function runNotificationCron(
     const batchProfileMap = new Map<string, { source_mode?: string; revision?: number }>();
     const uniqueUserIds = Array.from(new Set(batch.map((r) => r.user_id)));
     if (uniqueUserIds.length > 0) {
-      const placeholders = uniqueUserIds.map(() => '?').join(', ');
       const profRes = await env.DB.prepare(
-        `SELECT user_id, source_mode, revision FROM student_profiles WHERE user_id IN (${placeholders})`
+        `SELECT user_id, source_mode, revision
+         FROM student_profiles
+         WHERE user_id IN (SELECT value FROM json_each(?))`
       )
-        .bind(...uniqueUserIds)
+        .bind(JSON.stringify(uniqueUserIds))
         .all<{ user_id: string; source_mode?: string; revision?: number }>()
         .catch(() => ({ results: [] as Array<{ user_id: string; source_mode?: string; revision?: number }> }));
       for (const p of profRes.results ?? []) {
