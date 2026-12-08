@@ -23,6 +23,7 @@ import { GlassCard } from '../ui/GlassCard';
 import { useToast } from '../ui/Toast';
 
 const PUSH_PREFS_KEY = 'uni_schedule_push_prefs_v1';
+export const PUSH_PREFS_UPDATED_EVENT = 'uni-schedule-push-prefs-updated';
 
 export const NotificationsSettingsSection: React.FC = () => {
   const { toast } = useToast();
@@ -33,7 +34,35 @@ export const NotificationsSettingsSection: React.FC = () => {
     )
   );
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isCheckingSubscription, setIsCheckingSubscription] = useState(true);
+  const [isBackupPushRestored, setIsBackupPushRestored] = useState(() => {
+    try {
+      return window.localStorage.getItem('uni_schedule_backup_push_restored_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const onPrefsUpdated = () => {
+      setPrefs(
+        readStorage<NotificationPreferences>(
+          PUSH_PREFS_KEY,
+          DEFAULT_NOTIFICATION_PREFERENCES
+        )
+      );
+      try {
+        setIsBackupPushRestored(
+          window.localStorage.getItem('uni_schedule_backup_push_restored_v1') === '1'
+        );
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(PUSH_PREFS_UPDATED_EVENT, onPrefsUpdated);
+    return () => window.removeEventListener(PUSH_PREFS_UPDATED_EVENT, onPrefsUpdated);
+  }, []);
 
   const pushSupported = isPushSupported();
   const isIos = isIosDevice();
@@ -46,10 +75,23 @@ export const NotificationsSettingsSection: React.FC = () => {
       try {
         const sub = await getCurrentPushSubscription();
         if (!cancelled) {
-          setIsSubscribed(Boolean(sub));
+          const active = Boolean(sub);
+          setIsSubscribed(active);
+          if (active) {
+            try {
+              window.localStorage.removeItem('uni_schedule_backup_push_restored_v1');
+            } catch {
+              // ignore
+            }
+            setIsBackupPushRestored(false);
+          }
         }
       } catch {
         // Ignore if SW is not active yet
+      } finally {
+        if (!cancelled) {
+          setIsCheckingSubscription(false);
+        }
       }
     })();
     return () => {
@@ -141,6 +183,26 @@ export const NotificationsSettingsSection: React.FC = () => {
               1. Натисніть «Поділитися» ➔ «На початковий екран».
               <br />
               2. Відкрийте застосунок з іконки на робочому столі та натисніть «Увімкнути сповіщення».
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!isCheckingSubscription && prefs.enabled && !isSubscribed && isBackupPushRestored && (
+        <div
+          data-testid="push-reenroll-notice"
+          className="flex items-start gap-2 rounded-xl border border-amber/35 bg-amber-soft/60 p-3 text-xs leading-relaxed text-ink-secondary"
+        >
+          <Info weight="duotone" className="mt-0.5 h-4 w-4 shrink-0 text-amber-fg" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold text-ink">
+              Параметри сповіщень відновлено з резервної копії
+            </p>
+            <p>
+              Дозволи iOS і push-підписка не переносяться між іконками. Натисніть «Увімкнути
+              сповіщення» нижче, щоб активувати їх на цій іконці. Якщо стара іконка ще має активну
+              підписку, сповіщення можуть дублюватися, доки ви добровільно не вимкнете їх на старій
+              іконці.
             </p>
           </div>
         </div>

@@ -20,6 +20,7 @@ import { ScheduleView } from './components/schedule/ScheduleView';
 import { WeekGridSection } from './components/schedule/WeekGridSection';
 import { WeekStrip } from './components/schedule/WeekStrip';
 import type { BackupImportMeta } from './components/settings/BackupSection';
+import { PUSH_PREFS_UPDATED_EVENT } from './components/settings/NotificationsSettingsSection';
 import { ToastProvider, useToast } from './components/ui/Toast';
 import { useAcademicCalendar } from './hooks/useAcademicCalendar';
 import { useAttendance } from './hooks/useAttendance';
@@ -30,12 +31,23 @@ import { useNotes } from './hooks/useNotes';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useScheduleSource } from './hooks/useScheduleSource';
 import { SeasonalThemeProvider } from './hooks/useSeasonalTheme';
-import { useSettings } from './hooks/useSettings';
+import { DEFAULT_SETTINGS, useSettings } from './hooks/useSettings';
 import { useTheme } from './hooks/useTheme';
 import { useTodayDate } from './hooks/useTodayDate';
 import { resolveActiveSeason } from './utils/seasonalTheme';
 import type { AttendanceStatus, Lesson, ThemeMode } from './types';
 import type { UniScheduleBackupData } from './types/backup';
+import {
+  deduplicateAttendanceRecords,
+  mergeAcademicCompletionsMap,
+  mergeByIdWithTimestamp,
+} from './utils/backup';
+import {
+  applyRecoverableStorageWrites,
+  consumeStartupRecoveryResult,
+  type RecoverableWriteResult,
+} from './utils/backupRecovery';
+import { readStorage } from './utils/storage';
 import {
   getHistoricalAttendanceEntriesForDate,
   resolveAttendanceStatusForLesson,
@@ -565,28 +577,213 @@ const AppContent: React.FC = () => {
     [getNotesForLesson]
   );
 
-  const handleImportReplace = useCallback(
-    (data: UniScheduleBackupData, meta?: BackupImportMeta) => {
-      replaceRecords(data.attendance);
-      if (!meta?.isPartialAttendanceOnly) {
-        updateSettings(data.settings);
-        replaceNotes(data.notes);
-        replaceDeadlines(data.deadlines);
+  // V5-045: Crash recovery already ran synchronously in src/main.tsx BEFORE React mounted;
+  // here we only consume the result to display the reassurance toast.
+  useEffect(() => {
+    const recovery = consumeStartupRecoveryResult();
+    if (recovery?.recovered) {
+      toast.info('Відновлено стан після перерваного імпорту', {
+        description: 'Попередні дані збережено без змін. За потреби повторіть імпорт резервної копії.',
+      });
+    }
+  }, [toast]);
+
+  const applyBackupImport = useCallback(
+    (
+      mode: 'replace' | 'merge',
+      data: UniScheduleBackupData,
+      meta?: BackupImportMeta
+    ): RecoverableWriteResult => {
+      const present = meta?.presentSections;
+      const isPartialAttendanceOnly = Boolean(meta?.isPartialAttendanceOnly);
+
+      const nextAttendance =
+        mode === 'replace'
+          ? deduplicateAttendanceRecords(data.attendance)
+          : deduplicateAttendanceRecords([...records, ...data.attendance]);
+
+      const writes: Record<string, string> = {
+        uni_schedule_attendance_v1: JSON.stringify(nextAttendance),
+      };
+
+      let nextSettingsPayload = settings;
+      let shouldUpdateSettings = false;
+      let nextNotesPayload = notes;
+      let shouldUpdateNotes = false;
+      let nextDeadlinesPayload = deadlines;
+      let shouldUpdateDeadlines = false;
+      let nextAcademicCompletions = academicCalendar.completions;
+      let shouldUpdateAcademic = false;
+      let restoredPushPrefs = false;
+
+      if (!isPartialAttendanceOnly) {
+        if (!present || present.settings) {
+          const incomingSettings = { ...data.settings };
+          // Preserve existing seasonal preferences if absent in older v2 backups
+          if (!incomingSettings.seasonal && settings.seasonal) {
+            incomingSettings.seasonal = settings.seasonal;
+          }
+          // V5-048: In 'replace' mode, construct clean settings from DEFAULT_SETTINGS so old optional
+          // universityProfile/electives/track/parallelGroups never leak into replaced state!
+          nextSettingsPayload =
+            mode === 'replace'
+              ? {
+                  ...DEFAULT_SETTINGS,
+                  ...incomingSettings,
+                  seasonal: incomingSettings.seasonal ?? DEFAULT_SETTINGS.seasonal,
+                }
+              : {
+                  ...settings,
+                  ...incomingSettings,
+                  seasonal: incomingSettings.seasonal ?? settings.seasonal,
+                };
+          writes.uni_schedule_settings_v2 = JSON.stringify(nextSettingsPayload);
+          shouldUpdateSettings = true;
+        }
+
+        if (!present || present.notes) {
+          nextNotesPayload =
+            mode === 'replace'
+              ? [...data.notes]
+              : mergeByIdWithTimestamp(notes, data.notes, (note) => note.updatedAt);
+          writes.uni_schedule_notes_v1 = JSON.stringify(nextNotesPayload);
+          shouldUpdateNotes = true;
+        }
+
+        if (!present || present.deadlines) {
+          nextDeadlinesPayload =
+            mode === 'replace'
+              ? [...data.deadlines]
+              : mergeByIdWithTimestamp(
+                  deadlines,
+                  data.deadlines,
+                  (deadline) => deadline.updatedAt ?? deadline.createdAt
+                );
+          writes.uni_schedule_deadlines_v1 = JSON.stringify(nextDeadlinesPayload);
+          shouldUpdateDeadlines = true;
+        }
+
+        if (
+          data.academicCompletions !== undefined &&
+          (!present || present.academicCompletions)
+        ) {
+          nextAcademicCompletions =
+            mode === 'replace'
+              ? { ...data.academicCompletions }
+              : mergeAcademicCompletionsMap(
+                  academicCalendar.completions,
+                  data.academicCompletions
+                );
+          writes.uni_schedule_academic_completions_v1 = JSON.stringify(nextAcademicCompletions);
+          shouldUpdateAcademic = true;
+        }
+
+        if (
+          typeof data.statsOnlyMyLessons === 'boolean' &&
+          (!present || present.statsOnlyMyLessons)
+        ) {
+          writes.uni_schedule_stats_only_my_lessons_v1 = JSON.stringify(data.statsOnlyMyLessons);
+        }
+
+        if (
+          data.notificationPreferences !== undefined &&
+          (!present || present.notificationPreferences)
+        ) {
+          const { releasePushDecision, ...portablePushPrefs } = data.notificationPreferences;
+          writes.uni_schedule_push_prefs_v1 = JSON.stringify(portablePushPrefs);
+          if (releasePushDecision === 'opt_in' || releasePushDecision === 'opt_out') {
+            writes.uni_schedule_release_push_decision_v1 = JSON.stringify(releasePushDecision);
+          }
+          restoredPushPrefs = true;
+        }
+
+        let nextSeenReleases: string[] | null = null;
+        if (Array.isArray(data.seenReleases) && (!present || present.seenReleases)) {
+          const currentSeen = readStorage<string[]>('uni_schedule_seen_releases_v1', []);
+          nextSeenReleases =
+            mode === 'replace'
+              ? data.seenReleases
+              : Array.from(new Set([...currentSeen, ...data.seenReleases]));
+          writes.uni_schedule_seen_releases_v1 = JSON.stringify(nextSeenReleases);
+        }
       }
+
+      // Apply all portable storage writes with pre-import snapshot, verification, and rollback on failure
+      const writeResult = applyRecoverableStorageWrites(writes);
+      if (!writeResult.ok) {
+        return writeResult;
+      }
+
+      // V5-047 & V5-048: Only update push-restored flag & seenReleaseIds AFTER writeResult.ok
+      if (restoredPushPrefs && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('uni_schedule_backup_push_restored_v1', '1');
+        } catch {
+          // ignore
+        }
+      }
+      if (writes.uni_schedule_seen_releases_v1) {
+        try {
+          setSeenReleaseIds(JSON.parse(writes.uni_schedule_seen_releases_v1) as string[]);
+        } catch {
+          // ignore
+        }
+      }
+
+      // Commit into React state & trigger safe background sync under this installation's own identity
+      if (mode === 'replace') {
+        replaceRecords(data.attendance);
+      } else {
+        mergeRecords(data.attendance);
+      }
+
+      if (shouldUpdateSettings) {
+        updateSettings(nextSettingsPayload);
+      }
+      if (shouldUpdateNotes) {
+        if (mode === 'replace') replaceNotes(data.notes);
+        else mergeNotes(data.notes);
+      }
+      if (shouldUpdateDeadlines) {
+        if (mode === 'replace') replaceDeadlines(data.deadlines);
+        else mergeDeadlines(data.deadlines);
+      }
+      if (shouldUpdateAcademic && data.academicCompletions) {
+        if (mode === 'replace') academicCalendar.replaceCompletions(data.academicCompletions);
+        else academicCalendar.mergeCompletions(data.academicCompletions);
+      }
+      if (restoredPushPrefs && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(PUSH_PREFS_UPDATED_EVENT));
+      }
+
+      return writeResult;
     },
-    [replaceRecords, updateSettings, replaceNotes, replaceDeadlines]
+    [
+      records,
+      settings,
+      notes,
+      deadlines,
+      academicCalendar,
+      replaceRecords,
+      mergeRecords,
+      updateSettings,
+      replaceNotes,
+      mergeNotes,
+      replaceDeadlines,
+      mergeDeadlines,
+    ]
+  );
+
+  const handleImportReplace = useCallback(
+    (data: UniScheduleBackupData, meta?: BackupImportMeta): RecoverableWriteResult =>
+      applyBackupImport('replace', data, meta),
+    [applyBackupImport]
   );
 
   const handleImportMerge = useCallback(
-    (data: UniScheduleBackupData, meta?: BackupImportMeta) => {
-      mergeRecords(data.attendance);
-      if (!meta?.isPartialAttendanceOnly) {
-        updateSettings(data.settings);
-        mergeNotes(data.notes);
-        mergeDeadlines(data.deadlines);
-      }
-    },
-    [mergeRecords, updateSettings, mergeNotes, mergeDeadlines]
+    (data: UniScheduleBackupData, meta?: BackupImportMeta): RecoverableWriteResult =>
+      applyBackupImport('merge', data, meta),
+    [applyBackupImport]
   );
 
   const handleClearAll = useCallback(() => {
@@ -898,6 +1095,7 @@ const AppContent: React.FC = () => {
                 attendanceRecords={records}
                 notes={notes}
                 deadlines={deadlines}
+                academicCompletions={academicCalendar.completions}
                 onImportReplace={handleImportReplace}
                 onImportMerge={handleImportMerge}
                 onClearAll={handleClearAll}

@@ -23,6 +23,8 @@ import type { StudentSelection } from '../../integrations/universities/types';
 import type { AttendanceRecord, UserSettings } from '../../types';
 import type { UniScheduleBackupData } from '../../types/backup';
 import type { DeadlineItem, LessonNote } from '../../types/notes';
+import type { AcademicEventCompletion } from '../../utils/academicCalendar';
+import type { RecoverableWriteResult } from '../../utils/backupRecovery';
 import { getWeekParity } from '../../utils/date';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { MetaChip, StatusDot } from '../ui/Badge';
@@ -35,6 +37,7 @@ import { BackupImportMeta, BackupSection } from './BackupSection';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileSettingsSection } from './ProfileSettingsSection';
 import { SeasonalSettingsSection } from './SeasonalSettingsSection';
+import { ViewportMigrationCard } from './ViewportMigrationCard';
 
 export interface SettingsViewProps {
   settings: UserSettings;
@@ -43,8 +46,15 @@ export interface SettingsViewProps {
   attendanceRecords?: readonly AttendanceRecord[];
   notes?: readonly LessonNote[];
   deadlines?: readonly DeadlineItem[];
-  onImportReplace?: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
-  onImportMerge?: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
+  academicCompletions?: Readonly<Record<string, AcademicEventCompletion>>;
+  onImportReplace?: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
+  onImportMerge?: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
   onClearAll?: () => void;
   syncStatus?: ScheduleSyncStatus;
   lastSyncedAt?: string | null;
@@ -84,6 +94,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   attendanceRecords = [],
   notes = [],
   deadlines = [],
+  academicCompletions = {},
   onImportReplace = NOOP,
   onImportMerge = NOOP,
   onClearAll = NOOP,
@@ -238,6 +249,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="space-y-6 lg:col-span-5">
+          <ViewportMigrationCard />
+
           <NotificationsSettingsSection />
 
           <BackupSection
@@ -245,6 +258,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             settings={resolved}
             notes={notes}
             deadlines={deadlines}
+            academicCompletions={academicCompletions}
             onImportReplace={onImportReplace}
             onImportMerge={onImportMerge}
             onClearAll={onClearAll}

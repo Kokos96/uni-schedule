@@ -4,7 +4,10 @@ import App from './App'
 import './index.css'
 import { wantsViewportDiagnostics } from './diagnostics/viewportGate'
 import { prepareInitialScroll } from './hooks/useRouteScroll'
+import { runStartupRecoveryOnce } from './utils/backupRecovery'
 
+// V5-045: Execute interrupted-import crash recovery synchronously BEFORE React mounts & hydrates hooks
+runStartupRecoveryOnce()
 prepareInitialScroll()
 
 function renderApp() {

@@ -6,6 +6,7 @@ import {
   Copy,
   Database,
   DownloadSimple,
+  Export,
   FileJs,
   GitMerge,
   HardDrive,
@@ -16,15 +17,23 @@ import {
 import { AttendanceRecord, UserSettings } from '../../types';
 import {
   BackupFormat,
+  BackupPresentSections,
   BackupValidationSuccess,
+  PortableNotificationPreferences,
+  ReleasePushDecision,
   UniScheduleBackupData,
 } from '../../types/backup';
 import { DeadlineItem, LessonNote } from '../../types/notes';
+import type { AcademicEventCompletion } from '../../utils/academicCalendar';
 import {
   buildBackupPayload,
   formatBackupFilename,
+  MAX_BACKUP_BYTES,
   parseAndValidateBackup,
 } from '../../utils/backup';
+import type { RecoverableWriteResult } from '../../utils/backupRecovery';
+import type { NotificationPreferences } from '../../services/pushClient';
+import { readStorage } from '../../utils/storage';
 import { MetaChip } from '../ui/Badge';
 import { GlassCard } from '../ui/GlassCard';
 import { ModalDrawer } from '../ui/ModalDrawer';
@@ -33,6 +42,7 @@ import { useToast } from '../ui/Toast';
 export interface BackupImportMeta {
   format: BackupFormat;
   isPartialAttendanceOnly: boolean;
+  presentSections: BackupPresentSections;
 }
 
 export interface BackupSectionProps {
@@ -40,8 +50,15 @@ export interface BackupSectionProps {
   settings: UserSettings;
   notes: readonly LessonNote[];
   deadlines: readonly DeadlineItem[];
-  onImportReplace: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
-  onImportMerge: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
+  academicCompletions?: Readonly<Record<string, AcademicEventCompletion>>;
+  onImportReplace: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
+  onImportMerge: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
   onClearAll: () => void;
   className?: string;
 }
@@ -73,11 +90,67 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
+function readPortablePreferencesForExport(): {
+  statsOnlyMyLessons?: boolean;
+  notificationPreferences?: PortableNotificationPreferences;
+  seenReleases?: string[];
+} {
+  const statsOnlyMyLessons = readStorage<boolean | null>(
+    'uni_schedule_stats_only_my_lessons_v1',
+    null
+  );
+  const rawPushPrefs = readStorage<NotificationPreferences | null>(
+    'uni_schedule_push_prefs_v1',
+    null
+  );
+  const rawReleaseDecision = readStorage<string | null>(
+    'uni_schedule_release_push_decision_v1',
+    null
+  );
+  const releasePushDecision: ReleasePushDecision | null | undefined =
+    rawReleaseDecision === 'opt_in' || rawReleaseDecision === 'opt_out'
+      ? rawReleaseDecision
+      : undefined;
+
+  const notificationPreferences: PortableNotificationPreferences | undefined = rawPushPrefs
+    ? {
+        ...rawPushPrefs,
+        ...(releasePushDecision !== undefined ? { releasePushDecision } : {}),
+      }
+    : undefined;
+
+  const rawSeenReleases = readStorage<unknown>('uni_schedule_seen_releases_v1', null);
+  const seenReleases = Array.isArray(rawSeenReleases)
+    ? rawSeenReleases.filter((item): item is string => typeof item === 'string')
+    : undefined;
+
+  return {
+    ...(typeof statsOnlyMyLessons === 'boolean' ? { statsOnlyMyLessons } : {}),
+    ...(notificationPreferences ? { notificationPreferences } : {}),
+    ...(seenReleases && seenReleases.length > 0 ? { seenReleases } : {}),
+  };
+}
+
+function canShareBackupFile(file: File): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return false;
+  }
+  if (typeof navigator.canShare === 'function') {
+    try {
+      return navigator.canShare({ files: [file] });
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export const BackupSection: React.FC<BackupSectionProps> = ({
   attendanceRecords,
   settings,
   notes,
   deadlines,
+  academicCompletions = {},
   onImportReplace,
   onImportMerge,
   onClearAll,
@@ -97,12 +170,17 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
   const [pendingImport, setPendingImport] = useState<BackupValidationSuccess | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
+  const academicCompletionCount = Object.keys(academicCompletions).length;
+
   const createSerializedBackup = () => {
+    const portablePrefs = readPortablePreferencesForExport();
     const payload = buildBackupPayload({
       attendance: [...attendanceRecords],
       settings,
       notes: [...notes],
       deadlines: [...deadlines],
+      academicCompletions: { ...academicCompletions },
+      ...portablePrefs,
     });
     return {
       filename: formatBackupFilename(),
@@ -128,16 +206,43 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     });
   };
 
+  const handleShareJson = async () => {
+    const { filename, json } = createSerializedBackup();
+    const file = new File([json], filename, { type: 'application/json;charset=utf-8' });
+
+    if (canShareBackupFile(file)) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Резервна копія Uni Schedule',
+          text: 'Локальна резервна копія даних Uni Schedule (збережіть у «Файли»)',
+        });
+        toast.success('Резервну копію передано через меню «Поділитися»', {
+          description: filename,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          // User cancelled iOS Share Sheet — do not show an error
+          return;
+        }
+        // Fallback to direct download if Share Sheet failed unexpectedly
+      }
+    }
+
+    handleDownloadJson();
+  };
+
   const handleCopyJson = async () => {
     const { json } = createSerializedBackup();
     const copied = await copyTextToClipboard(json);
     if (copied) {
       toast.success('JSON скопійовано в буфер обміну', {
-        description: `Записів: ${attendanceRecords.length}, нотаток: ${notes.length}, дедлайнів: ${deadlines.length}`,
+        description: `Відміток: ${attendanceRecords.length}, нотаток: ${notes.length}, дедлайнів: ${deadlines.length}, сесія: ${academicCompletionCount}`,
       });
     } else {
       toast.error('Не вдалося скопіювати JSON', {
-        description: 'Скористайтеся завантаженням файлу нижче.',
+        description: 'Скористайтеся збереженням файлу нижче.',
       });
     }
   };
@@ -169,6 +274,14 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     event.target.value = '';
     if (!file) return;
 
+    if (file.size > MAX_BACKUP_BYTES) {
+      setImportError({
+        message: `Розмір файлу перевищує дозволений ліміт (${Math.round(MAX_BACKUP_BYTES / (1024 * 1024))} МБ).`,
+      });
+      setPendingImport(null);
+      return;
+    }
+
     try {
       const content = await file.text();
       validateAndStageImport(content);
@@ -184,17 +297,38 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     const meta: BackupImportMeta = {
       format: pendingImport.format,
       isPartialAttendanceOnly: pendingImport.isPartialAttendanceOnly,
+      presentSections: pendingImport.presentSections,
     };
 
+    const result =
+      mode === 'merge'
+        ? onImportMerge(pendingImport.backup.data, meta)
+        : onImportReplace(pendingImport.backup.data, meta);
+
+    if (result && !result.ok) {
+      setImportError({
+        message: result.message,
+        details: result.rollbackErrors.length > 0 ? result.rollbackErrors : undefined,
+      });
+      toast.error('Імпорт скасовано', {
+        description: result.message,
+      });
+      return;
+    }
+
+    const summary = `Відміток: ${pendingImport.counts.attendance}, нотаток: ${pendingImport.counts.notes}, дедлайнів: ${pendingImport.counts.deadlines}${
+      pendingImport.counts.academicCompletions > 0
+        ? `, сесія: ${pendingImport.counts.academicCompletions}`
+        : ''
+    }`;
+
     if (mode === 'merge') {
-      onImportMerge(pendingImport.backup.data, meta);
       toast.success('Дані успішно об’єднано', {
-        description: `Додано/оновлено відміток: ${pendingImport.counts.attendance}, нотаток: ${pendingImport.counts.notes}, дедлайнів: ${pendingImport.counts.deadlines}`,
+        description: summary,
       });
     } else {
-      onImportReplace(pendingImport.backup.data, meta);
-      toast.success('Усі дані замінено з копії', {
-        description: `Відновлено відміток: ${pendingImport.counts.attendance}, нотаток: ${pendingImport.counts.notes}, дедлайнів: ${pendingImport.counts.deadlines}`,
+      toast.success('Дані відновлено з резервної копії', {
+        description: summary,
       });
     }
 
@@ -210,8 +344,19 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     toast.info('Локальні дані очищено');
   };
 
+  const shareSupported =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function';
+
   return (
-    <GlassCard variant="glass" padding="lg" className={className}>
+    <GlassCard
+      variant="glass"
+      padding="lg"
+      id="backup-section"
+      data-testid="backup-section"
+      className={className}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber/30 bg-amber-soft text-amber-fg">
@@ -222,25 +367,29 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               Резервна копія та перенесення
             </h3>
             <p className="text-xs text-ink-secondary">
-              Експорт та імпорт у форматі JSON (v2 та v1)
+              Локальний експорт та імпорт JSON (v3, сумісний із v2/v1)
             </p>
           </div>
         </div>
 
         <MetaChip variant="neutral" mono>
-          {attendanceRecords.length + notes.length + deadlines.length} записів
+          {attendanceRecords.length + notes.length + deadlines.length + academicCompletionCount}{' '}
+          записів
         </MetaChip>
       </div>
 
       {/* Local cache, server sync and portable export have different scopes. */}
       <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-line bg-surface-elevated/55 p-3">
-        <HardDrive weight="duotone" className="mt-0.5 h-4 w-4 shrink-0 text-amber-fg" aria-hidden="true" />
+        <HardDrive
+          weight="duotone"
+          className="mt-0.5 h-4 w-4 shrink-0 text-amber-fg"
+          aria-hidden="true"
+        />
         <p className="text-xs leading-relaxed text-ink-secondary">
-          Дані на пристрої доступні офлайн. Профіль, відмітки відвідуваності та особисті відмітки
-          академічних подій синхронізуються із сервером після підключення; зміни, зроблені офлайн,
-          очікують на синхронізацію. Нотатки й дедлайни зберігаються на цьому пристрої. Експорт JSON
-          створює локальну копію профілю, відвідуваності, нотаток і дедлайнів для перенесення або
-          відновлення. Відновлення залежить від вмісту файлу та доступності сервера.
+          Резервна копія створюється повністю локально без передачі на сторонні сервери та включає
+          профіль, налаштування оформлення, відвідуваність, нотатки, дедлайни, академічні відмітки
+          й параметри сповіщень. Токени синхронізації та push-підписки не копіюються — дозволи на
+          сповіщення потрібно ввімкнути окремо на новій іконці.
         </p>
       </div>
 
@@ -255,6 +404,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         <MetaChip variant="amber" mono>
           Дедлайнів: {deadlines.length}
         </MetaChip>
+        {academicCompletionCount > 0 && (
+          <MetaChip variant="neutral" mono>
+            Сесія: {academicCompletionCount}
+          </MetaChip>
+        )}
       </div>
 
       {/* Export JSON */}
@@ -263,10 +417,28 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
           Експорт даних
         </span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {shareSupported && (
+            <button
+              type="button"
+              data-testid="backup-share-btn"
+              onClick={() => void handleShareJson()}
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-amber/45 bg-amber-soft px-3.5 py-2 text-xs font-semibold text-amber-fg transition-colors hover:border-amber/70 hover:bg-amber/20 active:scale-[0.98] sm:col-span-2"
+            >
+              <Export weight="regular" className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Поділитися / Зберегти у «Файли»</span>
+            </button>
+          )}
+
           <button
             type="button"
+            data-testid="backup-download-btn"
             onClick={handleDownloadJson}
-            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-amber/40 bg-amber-soft px-3.5 py-2 text-xs font-semibold text-amber-fg transition-colors hover:border-amber/65 hover:bg-amber/20 active:scale-[0.98]"
+            className={[
+              'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors active:scale-[0.98]',
+              shareSupported
+                ? 'border-line bg-surface-elevated/80 text-ink hover:border-line-strong hover:bg-surface-elevated'
+                : 'border-amber/40 bg-amber-soft text-amber-fg hover:border-amber/65 hover:bg-amber/20',
+            ].join(' ')}
           >
             <DownloadSimple weight="regular" className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Завантажити JSON</span>
@@ -274,10 +446,15 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
 
           <button
             type="button"
-            onClick={handleCopyJson}
+            data-testid="backup-copy-btn"
+            onClick={() => void handleCopyJson()}
             className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-line bg-surface-elevated/80 px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-elevated active:scale-[0.98]"
           >
-            <Copy weight="regular" className="h-4 w-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+            <Copy
+              weight="regular"
+              className="h-4 w-4 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            />
             <span>Копіювати JSON</span>
           </button>
         </div>
@@ -301,15 +478,21 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
+            data-testid="backup-choose-file-btn"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-line bg-surface-elevated/80 px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-amber/45 hover:bg-surface-elevated active:scale-[0.98]"
           >
-            <UploadSimple weight="regular" className="h-4 w-4 shrink-0 text-amber-fg" aria-hidden="true" />
+            <UploadSimple
+              weight="regular"
+              className="h-4 w-4 shrink-0 text-amber-fg"
+              aria-hidden="true"
+            />
             <span>Обрати файл .json</span>
           </button>
 
           <button
             type="button"
+            data-testid="backup-toggle-paste-btn"
             aria-expanded={showPasteBox}
             onClick={() => setShowPasteBox((prev) => !prev)}
             className={[
@@ -334,10 +517,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
             </label>
             <textarea
               id={pasteTextareaId}
+              data-testid="backup-paste-textarea"
               rows={4}
               value={pastedJson}
               onChange={(e) => setPastedJson(e.target.value)}
-              placeholder='{"schemaVersion": 2, "data": ...}'
+              placeholder='{"schemaVersion": 3, "data": ...}'
               className="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none"
             />
             <div className="flex justify-end gap-2">
@@ -353,6 +537,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               </button>
               <button
                 type="button"
+                data-testid="backup-validate-btn"
                 onClick={() => validateAndStageImport(pastedJson)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber-soft px-3 py-1.5 text-xs font-semibold text-amber-fg hover:bg-amber/20"
               >
@@ -367,6 +552,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         {importError && (
           <div
             role="alert"
+            data-testid="backup-import-error"
             className="rounded-xl border border-terracotta/40 bg-terracotta-soft p-3 text-xs text-terracotta-fg"
           >
             <div className="flex items-start gap-2">
@@ -412,14 +598,16 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                 JSON валідний
               </MetaChip>
               <MetaChip variant="amber" mono>
-                {pendingImport.format === 'v2'
-                  ? 'Формат v2.0'
-                  : 'Формат v1 (лише відвідуваність)'}
+                {pendingImport.format === 'v3'
+                  ? 'Формат v3.0'
+                  : pendingImport.format === 'v2'
+                    ? 'Формат v2.0'
+                    : 'Формат v1 (лише відвідуваність)'}
               </MetaChip>
             </div>
 
             {pendingImport.warnings.length > 0 && (
-              <div className="rounded-xl border border-amber/35 bg-amber-soft p-3 text-xs text-amber-fg">
+              <div className="space-y-1.5 rounded-xl border border-amber/35 bg-amber-soft p-3 text-xs text-amber-fg">
                 {pendingImport.warnings.map((warn, i) => (
                   <p key={i} className="leading-relaxed">
                     {warn}
@@ -449,9 +637,27 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                 </span>
               </div>
               <div className="rounded-xl border border-line bg-surface-elevated/70 p-3">
+                <span className="block text-[11px] text-ink-secondary">Академічні відмітки</span>
+                <span className="mt-0.5 block font-mono text-lg font-bold tabular-nums text-ink">
+                  {pendingImport.presentSections.academicCompletions
+                    ? pendingImport.counts.academicCompletions
+                    : '—'}
+                </span>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-elevated/70 p-3">
                 <span className="block text-[11px] text-ink-secondary">Налаштування</span>
                 <span className="mt-0.5 block text-sm font-semibold text-ink">
-                  {pendingImport.counts.hasSettings ? 'Включено' : 'Відсутні'}
+                  {pendingImport.counts.hasSettings
+                    ? pendingImport.counts.hasSeasonalSettings
+                      ? 'Повні (+ сезонні)'
+                      : 'Базові'
+                    : 'Відсутні'}
+                </span>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-elevated/70 p-3">
+                <span className="block text-[11px] text-ink-secondary">Сповіщення</span>
+                <span className="mt-0.5 block text-sm font-semibold text-ink">
+                  {pendingImport.counts.hasNotificationPreferences ? 'Параметри включено' : 'Відсутні'}
                 </span>
               </div>
             </div>
@@ -462,14 +668,15 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
                 й додасть нові (при збігу ID перемагають новіші зміни).
               </p>
               <p>
-                <strong className="text-terracotta-fg">Замінити все (Replace):</strong> повністю
-                перезапише поточні дані вмістом резервної копії.
+                <strong className="text-terracotta-fg">Замінити все (Replace):</strong> перезапише
+                наявні розділи вмістом копії (відсутні у старій копії розділи залишаться без змін).
               </p>
             </div>
 
             <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               <button
                 type="button"
+                data-testid="backup-apply-merge-btn"
                 onClick={() => handleApplyImport('merge')}
                 className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl border border-sage/45 bg-sage-soft px-4 py-2 text-xs font-semibold text-sage-fg transition-colors hover:bg-sage/25 active:scale-[0.98]"
               >
@@ -479,6 +686,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
 
               <button
                 type="button"
+                data-testid="backup-apply-replace-btn"
                 onClick={() => handleApplyImport('replace')}
                 className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl border border-terracotta/45 bg-terracotta-soft px-4 py-2 text-xs font-semibold text-terracotta-fg transition-colors hover:bg-terracotta/25 active:scale-[0.98]"
               >
