@@ -399,30 +399,34 @@ export function getMonthlyHistoryChunks(
 
 /**
  * Resolves the single calendar-month chunk containing `targetIso` for on-demand backfill,
- * clamped to `[semester.startDate, dayBefore(coveredFrom)]` so it never overlaps the active window.
+ * clamped to `[bounds.minDate, dayBefore(coveredFrom)]` so it never overlaps the active window
+ * and works seamlessly across calendar-year rollovers (2026 -> 2027+) and unknown future semesters (V5-016).
  */
 export function resolveHistoryChunkForDate(
   targetIso: string,
   coveredFrom: string | undefined,
   todayIso: string,
-  semester: AcademicSemesterBounds = CURRENT_ACADEMIC_SEMESTER
+  semester?: AcademicSemesterBounds
 ): HistoryChunk | null {
-  if (!isValidIsoDate(targetIso)) return null;
-  if (targetIso < semester.startDate || targetIso > semester.endDate) return null;
+  if (!isValidIsoDate(targetIso) || !isValidIsoDate(todayIso)) return null;
+  const dynamicBounds = getAllowedHistoryBounds(todayIso);
+  const minStart = semester ? semester.startDate : dynamicBounds.minDate;
+  const maxEnd = semester ? semester.endDate : dynamicBounds.maxDate;
+  if (targetIso < minStart || targetIso > maxEnd) return null;
   if (targetIso > todayIso) return null;
 
   const upperLimit =
     coveredFrom && isValidIsoDate(coveredFrom)
       ? addDaysIso(coveredFrom, -1)
       : todayIso;
-  if (targetIso > upperLimit || upperLimit < semester.startDate) {
+  if (targetIso > upperLimit || upperLimit < minStart) {
     return null;
   }
 
   const [y, m] = targetIso.split('-').map(Number);
   const monthStart = `${y}-${String(m).padStart(2, '0')}-01`;
   const monthEnd = lastDayOfMonthIso(y!, m! - 1);
-  const from = monthStart < semester.startDate ? semester.startDate : monthStart;
+  const from = monthStart < minStart ? minStart : monthStart;
   const to = monthEnd > upperLimit ? upperLimit : monthEnd;
   if (from > to) return null;
 

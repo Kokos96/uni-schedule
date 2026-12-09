@@ -394,8 +394,9 @@ export function useScheduleSource(
             }
             return { ok: false, error };
           }
-          const isValidData =
-            received.lessons.length > 0 || isConfirmedEmptySchedule(received);
+          const isConfirmedEmpty =
+            received.lessons.length === 0 && isConfirmedEmptySchedule(received);
+          const isValidData = received.lessons.length > 0 || isConfirmedEmpty;
           if (!isValidData) {
             const error =
               received.warnings[0] ??
@@ -407,7 +408,9 @@ export function useScheduleSource(
             return { ok: false, error };
           }
 
-          const persisted = writeCachedSchedule(received);
+          // V5-017: Persist confirmed empty windows (e.g. Winter Session / Vacation) alongside
+          // existing cached autumn lessons so coveredTo/fetchedAt advance and prevent refresh loops.
+          const persisted = writeCachedSchedule(received, { allowEmptySlice: isConfirmedEmpty });
           const merged = readCachedSchedule(selection) ?? received;
           setCachedSchedule(merged);
           setSyncStatus('synced');
@@ -502,7 +505,7 @@ export function useScheduleSource(
     const refreshIfNeeded = () => {
       if (committedKeyRef.current !== committedSourceKey) return;
       if (activeActivationRef.current) return;
-      if (shouldRefreshSchedule(readCachedSchedule(profile), formatIsoDate(new Date()))) {
+      if (shouldRefreshSchedule(readCachedSchedule(profile), getKyivIsoDate())) {
         void activateGroupSchedule(profile, { background: true });
       }
     };
@@ -597,12 +600,12 @@ export function useScheduleSource(
       const latestLocal = readCachedSchedule(profile);
       if (isDateInScheduleCoverage(latestLocal, isoDate)) return true;
 
-      const todayIso = formatIsoDate(new Date());
+      // V5-016: Use Europe/Kyiv date & dynamic allowed history bounds (no hardcoded 2026-12-31 cutoff)
+      const todayIso = getKyivIsoDate();
       const chunk = resolveHistoryChunkForDate(
         isoDate,
         latestLocal?.coveredFrom,
-        todayIso,
-        CURRENT_ACADEMIC_SEMESTER
+        todayIso
       );
       if (!chunk) return false;
 
