@@ -228,6 +228,39 @@ function isTextInputFocused(): boolean {
   return false;
 }
 
+/**
+ * V5-046: Capability + platform check that excludes iPad / iPadOS (including desktop-class
+ * MacIntel + touch and tablet-class short-edge >= 700px) so migration card is strictly
+ * scoped to iPhone standalone PWA geometry.
+ */
+export function isEligibleIphonePwaDevice(
+  input?: {
+    userAgent?: string;
+    platform?: string;
+    maxTouchPoints?: number;
+    screenWidth?: number;
+    screenHeight?: number;
+  }
+): boolean {
+  const ua = input?.userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  const platform = input?.platform ?? (typeof navigator !== 'undefined' ? navigator.platform : '');
+  const maxTouchPoints =
+    input?.maxTouchPoints ?? (typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0);
+  const sw = input?.screenWidth ?? (typeof window !== 'undefined' ? window.screen?.width ?? 0 : 0);
+  const sh = input?.screenHeight ?? (typeof window !== 'undefined' ? window.screen?.height ?? 0 : 0);
+
+  // Exclude explicit iPad UA and iPadOS desktop-mode (MacIntel + touch)
+  if (/iPad/i.test(ua)) return false;
+  if (platform === 'MacIntel' && maxTouchPoints > 1) return false;
+  // Geometric capability guard: tablets have short edge >= 700px; iPhones are <= 440px
+  const shortEdge = Math.min(sw, sh);
+  if (shortEdge >= 700) return false;
+
+  return /iPhone|iPod/i.test(ua);
+}
+
+const MAX_TRANSIENT_RECHECKS = 5;
+
 export function captureViewportCapabilitySample(nowMs = performance.now()): ViewportCapabilitySample {
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const innerWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
@@ -238,7 +271,7 @@ export function captureViewportCapabilitySample(nowMs = performance.now()): View
   return {
     timestampMs: nowMs,
     isStandalone: isStandalonePwa(),
-    isIosTouchDevice: isIosDevice(),
+    isIosTouchDevice: isIosDevice() && isEligibleIphonePwaDevice({ screenWidth, screenHeight }),
     isPortrait: innerHeight >= innerWidth,
     screenWidth,
     screenHeight,
@@ -268,10 +301,14 @@ export function useViewportCapability(): ViewportCapabilityEvaluation {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!isStandalonePwa() || !isIosDevice()) {
+    if (!isStandalonePwa() || !isIosDevice() || !isEligibleIphonePwaDevice()) {
       setEvaluation({
         status: 'UNKNOWN',
-        reason: !isStandalonePwa() ? 'not_standalone' : 'non_ios_platform',
+        reason: !isStandalonePwa()
+          ? 'not_standalone'
+          : !isIosDevice()
+            ? 'non_ios_platform'
+            : 'ipad_or_tablet_excluded',
         screenDelta: 0,
         deltaRatio: 0,
       });
@@ -283,17 +320,46 @@ export function useViewportCapability(): ViewportCapabilityEvaluation {
     let timer1: ReturnType<typeof setTimeout> | null = null;
     let timer2: ReturnType<typeof setTimeout> | null = null;
     let transientRecheckTimer: ReturnType<typeof setTimeout> | null = null;
+    let transientRecheckCount = 0;
     let lastInputFocused = isTextInputFocused();
+
+    const clearAllTimers = () => {
+      if (timer1) {
+        clearTimeout(timer1);
+        timer1 = null;
+      }
+      if (timer2) {
+        clearTimeout(timer2);
+        timer2 = null;
+      }
+      if (transientRecheckTimer) {
+        clearTimeout(transientRecheckTimer);
+        transientRecheckTimer = null;
+      }
+    };
 
     const recordSample = () => {
       const sample = captureViewportCapabilitySample(performance.now());
       samples = [...samples.slice(-11), sample];
       const nextEval = classifyViewportCapability(samples, anchorMs);
       setEvaluation(nextEval);
-      // V5-046: Schedule +600ms follow-up recheck whenever viewport is transient so card recovers
-      if (nextEval.status === 'TRANSIENT_VIEWPORT') {
-        if (transientRecheckTimer) clearTimeout(transientRecheckTimer);
+
+      // V5-046: Never poll while document is hidden or a text input has focus (event listeners
+      // resume evaluation on visibilitychange / focusout), and bound retries to MAX_TRANSIENT_RECHECKS.
+      if (transientRecheckTimer) {
+        clearTimeout(transientRecheckTimer);
+        transientRecheckTimer = null;
+      }
+      if (
+        nextEval.status === 'TRANSIENT_VIEWPORT' &&
+        sample.documentVisible &&
+        !sample.hasFocusedTextInput &&
+        transientRecheckCount < MAX_TRANSIENT_RECHECKS
+      ) {
+        transientRecheckCount += 1;
         transientRecheckTimer = setTimeout(recordSample, 600);
+      } else if (nextEval.status !== 'TRANSIENT_VIEWPORT') {
+        transientRecheckCount = 0;
       }
     };
 
@@ -301,14 +367,14 @@ export function useViewportCapability(): ViewportCapabilityEvaluation {
       const focusedNow = isTextInputFocused();
       if (focusedNow !== lastInputFocused) {
         lastInputFocused = focusedNow;
+        transientRecheckCount = 0;
         recordSample();
       }
     };
 
     const scheduleStabilizationChecks = () => {
-      if (timer1) clearTimeout(timer1);
-      if (timer2) clearTimeout(timer2);
-      if (transientRecheckTimer) clearTimeout(transientRecheckTimer);
+      clearAllTimers();
+      transientRecheckCount = 0;
       anchorMs = performance.now();
       samples = [];
       recordSample();
@@ -320,7 +386,7 @@ export function useViewportCapability(): ViewportCapabilityEvaluation {
       if (document.visibilityState === 'visible') {
         scheduleStabilizationChecks();
       } else {
-        recordSample();
+        clearAllTimers();
       }
     };
 

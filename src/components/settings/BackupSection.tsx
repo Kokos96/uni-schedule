@@ -709,8 +709,12 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
           <div className="flex items-start gap-3 rounded-xl border border-terracotta/35 bg-terracotta-soft p-3.5 text-xs text-terracotta-fg">
             <Warning weight="duotone" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p className="leading-relaxed">
-              Буде видалено всі відмітки відвідуваності ({attendanceRecords.length}), нотатки (
-              {notes.length}) та дедлайни ({deadlines.length}) з пам&apos;яті цього браузера.
+              Буде видалено всі відмітки відвідуваності ({attendanceRecords.length}), відмітки
+              сесії ({Object.keys(academicCompletions).length}), нотатки ({notes.length}) та
+              дедлайни ({deadlines.length}). Нотатки й дедлайни видаляються локально з цього
+              браузера; очищення відвідуваності та відміток сесії також синхронізується з вашим
+              обліковим записом, щоб видалені дані не поверталися після перезавантаження. Профіль
+              групи та налаштування залишаться без змін.
             </p>
           </div>
 

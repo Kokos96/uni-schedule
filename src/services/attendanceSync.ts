@@ -4,6 +4,7 @@ import {
   clearStoredDeviceAuth,
   ensureRegisteredDevice,
   getApiBaseUrl,
+  getStoredDeviceAuth,
 } from './apiClient';
 
 export type SyncAttendanceStatus = 'attended' | 'absent' | 'excused' | 'unmarked';
@@ -252,20 +253,64 @@ export interface AttendanceSyncResult {
 }
 
 let activeAttendanceSyncPromise: Promise<AttendanceSyncResult> | null = null;
-let pendingResyncRecords: readonly AttendanceRecord[] | null = null;
+let pendingFollowUpPromise: Promise<AttendanceSyncResult> | null = null;
+let pendingFollowUpRecords: readonly AttendanceRecord[] | null = null;
+let activeSyncGeneration = 0;
 
+export type AttendanceSyncRunner = (
+  localRecords: readonly AttendanceRecord[]
+) => Promise<AttendanceSyncResult>;
+
+let syncRunnerImpl: AttendanceSyncRunner = runAttendanceSync;
+
+/** Test-only hook for deterministic single-flight concurrency verification (V5-055). */
+export function __setAttendanceSyncRunnerForTest(runner: AttendanceSyncRunner | null): void {
+  syncRunnerImpl = runner ?? runAttendanceSync;
+  activeAttendanceSyncPromise = null;
+  pendingFollowUpPromise = null;
+  pendingFollowUpRecords = null;
+  activeSyncGeneration += 1;
+}
+
+/**
+ * V5-055: Single-flight attendance sync with at most ONE coalesced follow-up wave.
+ * N concurrent callers (2, 10, 100+) share the single pending follow-up promise
+ * so parallel `runAttendanceSync()` executions are structurally impossible.
+ */
 export function syncAttendanceWithServer(
   localRecords: readonly AttendanceRecord[]
 ): Promise<AttendanceSyncResult> {
   if (activeAttendanceSyncPromise) {
-    pendingResyncRecords = localRecords;
-    return activeAttendanceSyncPromise.then(() => {
-      const nextRecords = pendingResyncRecords ?? localRecords;
-      pendingResyncRecords = null;
-      return runAttendanceSync(nextRecords);
-    });
+    pendingFollowUpRecords = localRecords;
+    if (!pendingFollowUpPromise) {
+      const scheduledGen = activeSyncGeneration;
+      const followUp = activeAttendanceSyncPromise
+        .catch(() => null)
+        .then(() => {
+          pendingFollowUpPromise = null;
+          if (scheduledGen !== activeSyncGeneration) {
+            return {
+              synced: false,
+              records: [...(pendingFollowUpRecords ?? localRecords)],
+              remoteRecords: [],
+              remainingQueue: readPendingQueue(),
+            };
+          }
+          const nextRecords = pendingFollowUpRecords ?? localRecords;
+          pendingFollowUpRecords = null;
+          return launchSingleFlightSync(nextRecords);
+        });
+      pendingFollowUpPromise = followUp;
+    }
+    return pendingFollowUpPromise;
   }
-  const run = runAttendanceSync(localRecords);
+  return launchSingleFlightSync(localRecords);
+}
+
+function launchSingleFlightSync(
+  localRecords: readonly AttendanceRecord[]
+): Promise<AttendanceSyncResult> {
+  const run = syncRunnerImpl(localRecords);
   activeAttendanceSyncPromise = run;
   return run.finally(() => {
     if (activeAttendanceSyncPromise === run) {
@@ -358,6 +403,19 @@ async function runAttendanceSync(
       serverTime: string;
       records: RemoteAttendanceRecord[];
     };
+
+    // V5-055: Guard against stale response if device/user identity changed mid-flight
+    const currentAuth = getStoredDeviceAuth();
+    if (currentAuth && (currentAuth.userId !== auth.userId || currentAuth.deviceId !== auth.deviceId)) {
+      return {
+        synced: false,
+        records: [...localRecords],
+        remoteRecords: [],
+        remainingQueue: readPendingQueue(),
+        quarantinedCount: quarantined.length,
+      };
+    }
+
     anyBatchSucceeded = true;
 
     for (const rec of data.records ?? []) {
