@@ -411,6 +411,7 @@ async function readCachedGroupSchedule(
     params.push(range.minDate);
   }
 
+  // sql-safe-clause: conditions contains static parameterized SQL fragments only
   const entries = await db
     .prepare(
       `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,

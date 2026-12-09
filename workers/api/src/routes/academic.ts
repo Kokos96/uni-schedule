@@ -213,6 +213,7 @@ export async function handleGetAcademicCalendar(
   ].join(' AND ');
 
   try {
+    // sql-safe-clause: whereSql joins static parameterized predicates only
     const eventsRes = await env.DB.prepare(
       `SELECT id, university_id, scope_type, faculty_id, group_id, applicable_groups_json,
               academic_year, semester_id, event_type, subject, event_date, end_date,

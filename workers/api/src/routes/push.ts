@@ -253,6 +253,7 @@ export async function handleUpsertPushSubscription(
   }
 
   // Ensure default notification_preferences row exists and enable notifications
+  // sql-safe-clause: updateAssignments contains hardcoded column assignment literals only
   await env.DB.prepare(
     `INSERT INTO notification_preferences (user_id, enabled, updated_at)
      VALUES (?, 1, ?)
@@ -537,6 +538,7 @@ export async function handleUpdateNotificationPreferences(
   if (b.consultationEnabled !== undefined) updateAssignments.push('consultation_enabled = excluded.consultation_enabled');
   if (b.academicChangeEnabled !== undefined) updateAssignments.push('academic_change_enabled = excluded.academic_change_enabled');
 
+  // sql-safe-clause: updateAssignments contains hardcoded column assignment literals only
   await env.DB.prepare(
     `INSERT INTO notification_preferences (
        user_id, enabled, morning_enabled, morning_time,
