@@ -170,3 +170,100 @@ export async function persistScheduleWindowAtomically(
   await db.batch([deleteStaleStmt, publishMetadataStmt]);
   return { writtenCount: deduped.length, singleBatch: false };
 }
+
+export interface AtomicHistorySliceParams {
+  db: D1Database;
+  groupKey: string;
+  lessons: readonly ScheduleLesson[];
+  nowIso: string;
+  from: string;
+  to: string;
+  postStmts: D1PreparedStatement[];
+}
+
+/**
+ * Persists a bounded historical schedule slice `[from, to]` atomically using
+ * deterministic primary keys (`buildDeterministicScheduleEntryId`), eliminating
+ * random-UUID 2x duplication and race-wiping across concurrent Workers isolates.
+ */
+export async function persistHistorySliceAtomically(
+  params: AtomicHistorySliceParams
+): Promise<{ writtenCount: number; singleBatch: boolean }> {
+  const { db, groupKey, lessons, nowIso, from, to, postStmts } = params;
+  const deduped = deduplicateScheduleLessonsForStorage(groupKey, lessons);
+  const writeToken = `${nowIso}#${crypto.randomUUID().slice(0, 8)}`;
+
+  const upsertStmts: D1PreparedStatement[] = deduped.map(({ rowId, lesson }) =>
+    db
+      .prepare(
+        `INSERT INTO schedule_entries (
+           id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
+           start_time, end_time, subject, lesson_type, teacher, room,
+           building, subgroup, is_elective, status, updated_at,
+           elective_key, track_number, week_type, group_label
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           lesson_date = excluded.lesson_date,
+           day_of_week = excluded.day_of_week,
+           pair_number = excluded.pair_number,
+           start_time = excluded.start_time,
+           end_time = excluded.end_time,
+           subject = excluded.subject,
+           lesson_type = excluded.lesson_type,
+           teacher = excluded.teacher,
+           room = excluded.room,
+           building = excluded.building,
+           subgroup = excluded.subgroup,
+           is_elective = excluded.is_elective,
+           status = excluded.status,
+           updated_at = excluded.updated_at,
+           elective_key = excluded.elective_key,
+           track_number = excluded.track_number,
+           week_type = excluded.week_type,
+           group_label = excluded.group_label`
+      )
+      .bind(
+        rowId,
+        groupKey,
+        lesson.id,
+        lesson.date ?? null,
+        lesson.dayOfWeek,
+        lesson.number,
+        lesson.startTime,
+        lesson.endTime,
+        lesson.subject,
+        lesson.lessonType,
+        lesson.teacher ?? null,
+        lesson.room ?? null,
+        lesson.building ?? null,
+        lesson.subgroup ?? null,
+        lesson.isElective ? 1 : 0,
+        lesson.status ?? 'active',
+        writeToken,
+        lesson.electiveKey ?? null,
+        lesson.trackNumber ?? null,
+        lesson.weekType ?? null,
+        lesson.groupLabel ?? null
+      )
+  );
+
+  // Bounded deletion strictly inside [from, to]: removes stale/legacy UUID rows in slice
+  const deleteOldInSlice = db
+    .prepare(
+      `DELETE FROM schedule_entries
+       WHERE group_id = ? AND updated_at != ?
+         AND lesson_date >= ? AND lesson_date <= ?`
+    )
+    .bind(groupKey, writeToken, from, to);
+
+  if (upsertStmts.length <= SINGLE_BATCH_LIMIT) {
+    await db.batch([...upsertStmts, deleteOldInSlice, ...postStmts]);
+    return { writtenCount: deduped.length, singleBatch: true };
+  }
+
+  for (let i = 0; i < upsertStmts.length; i += 100) {
+    await db.batch(upsertStmts.slice(i, i + 100));
+  }
+  await db.batch([deleteOldInSlice, ...postStmts]);
+  return { writtenCount: deduped.length, singleBatch: false };
+}

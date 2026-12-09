@@ -23,7 +23,10 @@ import {
   isValidIsoDate,
 } from '../../../../src/utils/academicCalendar';
 import { errorResponse, jsonResponse } from '../security';
-import { persistScheduleWindowAtomically } from '../utils/schedulePersistence';
+import {
+  persistHistorySliceAtomically,
+  persistScheduleWindowAtomically,
+} from '../utils/schedulePersistence';
 import type { Env } from '../types';
 
 const lnuAdapter = new LnuAdapter();
@@ -700,16 +703,21 @@ export async function handleGetSchedule(
           env.DB.prepare(
             `DELETE FROM schedule_entries
              WHERE group_id = ? AND lesson_date IS NOT NULL
-               AND lesson_date >= ? AND lesson_date <= ?`
-          ).bind(groupKey, fresh.coveredFrom!, fresh.coveredTo!),
+               AND lesson_date >= ? AND lesson_date <= ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM university_groups
+                 WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
+               )`
+          ).bind(groupKey, fresh.coveredFrom!, fresh.coveredTo!, groupKey, now),
           env.DB.prepare(
             `UPDATE university_groups
              SET last_synced_at = ?,
                  schedule_source_type = 'dated',
                  covered_from = ?,
                  covered_to = ?
-             WHERE id = ?`
-          ).bind(now, mergedEmptyFrom, mergedEmptyTo, groupKey),
+             WHERE id = ?
+               AND (last_synced_at IS NULL OR last_synced_at <= ?)`
+          ).bind(now, mergedEmptyFrom, mergedEmptyTo, groupKey, now),
           env.DB.prepare(
             `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
              VALUES (?, ?, 'success', 0, 'valid_empty_window', ?)`
@@ -849,7 +857,8 @@ export async function handleGetSchedule(
            schedule_source_type = ?,
            covered_from = ?,
            covered_to = ?
-       WHERE id = ?`
+       WHERE id = ?
+         AND (last_synced_at IS NULL OR last_synced_at <= ?)`
     ).bind(
       verifiedFacultyId,
       inferredCourse,
@@ -858,7 +867,8 @@ export async function handleGetSchedule(
       fresh.sourceType ?? 'dated',
       mergedCoveredFrom,
       mergedCoveredTo,
-      groupKey
+      groupKey,
+      now
     );
 
     // W1A-06 (V5-025): Persist schedule window atomically with deterministic row IDs,
@@ -1139,87 +1149,45 @@ export async function handleGetScheduleHistory(
           (l) => typeof l.date === 'string' && l.date >= from && l.date <= fetchTo
         );
 
-        const insertStmts: D1PreparedStatement[] = boundedLessons.map((lesson) =>
-          env.DB.prepare(
-            `INSERT INTO schedule_entries (
-               id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
-               start_time, end_time, subject, lesson_type, teacher, room,
-               building, subgroup, is_elective, status, updated_at,
-               elective_key, track_number, week_type, group_label
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(
-            crypto.randomUUID(),
-            groupKey,
-            lesson.id,
-            lesson.date ?? null,
-            lesson.dayOfWeek,
-            lesson.number,
-            lesson.startTime,
-            lesson.endTime,
-            lesson.subject,
-            lesson.lessonType,
-            lesson.teacher ?? null,
-            lesson.room ?? null,
-            lesson.building ?? null,
-            lesson.subgroup ?? null,
-            lesson.isElective ? 1 : 0,
-            lesson.status ?? 'active',
-            now,
-            lesson.electiveKey ?? null,
-            lesson.trackNumber ?? null,
-            lesson.weekType ?? null,
-            lesson.groupLabel ?? null
-          )
-        );
+        // Extend university_groups.covered_from ONLY if contiguous/overlapping with existing coverage
+        const contiguousWithExisting =
+          !groupRow?.covered_from ||
+          rangesTouchOrOverlapIso(groupRow.covered_from, groupRow.covered_to ?? groupRow.covered_from, from, fetchTo);
+        const nextCoveredFrom =
+          contiguousWithExisting && (!groupRow?.covered_from || from < groupRow.covered_from)
+            ? from
+            : (groupRow?.covered_from ?? null);
+        const nextCoveredTo =
+          contiguousWithExisting && (!groupRow?.covered_to || fetchTo > groupRow.covered_to)
+            ? fetchTo
+            : (groupRow?.covered_to ?? fetchTo);
 
-        try {
-          for (let i = 0; i < insertStmts.length; i += 100) {
-            await env.DB.batch(insertStmts.slice(i, i + 100));
-          }
+        const updateCovStmt = env.DB.prepare(
+          `UPDATE university_groups
+           SET faculty_id = COALESCE(?, faculty_id),
+               course = COALESCE(?, course),
+               schedule_source_type = COALESCE(schedule_source_type, 'dated'),
+               covered_from = COALESCE(?, covered_from),
+               covered_to = COALESCE(?, covered_to)
+           WHERE id = ?`
+        ).bind(verifiedFacultyId, inferredCourse, nextCoveredFrom, nextCoveredTo, groupKey);
 
-          // Bounded deletion strictly inside [from, fetchTo] (never touches active window or other months)
-          const deleteOldInSlice = env.DB.prepare(
-            `DELETE FROM schedule_entries
-             WHERE group_id = ? AND updated_at != ?
-               AND lesson_date >= ? AND lesson_date <= ?`
-          ).bind(groupKey, now, from, fetchTo);
+        // Record exact confirmed range marker in schedule_sync_logs (status='success' satisfies CHECK constraint)
+        const logSliceStmt = env.DB.prepare(
+          `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+           VALUES (?, ?, 'success', ?, ?, ?)`
+        ).bind(crypto.randomUUID(), groupKey, boundedLessons.length, rangeMarker, now);
 
-          // Extend university_groups.covered_from ONLY if contiguous/overlapping with existing coverage
-          const contiguousWithExisting =
-            !groupRow?.covered_from ||
-            rangesTouchOrOverlapIso(groupRow.covered_from, groupRow.covered_to ?? groupRow.covered_from, from, fetchTo);
-          const nextCoveredFrom =
-            contiguousWithExisting && (!groupRow?.covered_from || from < groupRow.covered_from)
-              ? from
-              : (groupRow?.covered_from ?? null);
-          const nextCoveredTo =
-            contiguousWithExisting && (!groupRow?.covered_to || fetchTo > groupRow.covered_to)
-              ? fetchTo
-              : (groupRow?.covered_to ?? fetchTo);
-
-          const updateCovStmt = env.DB.prepare(
-            `UPDATE university_groups
-             SET faculty_id = COALESCE(?, faculty_id),
-                 course = COALESCE(?, course),
-                 schedule_source_type = COALESCE(schedule_source_type, 'dated'),
-                 covered_from = COALESCE(?, covered_from),
-                 covered_to = COALESCE(?, covered_to)
-             WHERE id = ?`
-          ).bind(verifiedFacultyId, inferredCourse, nextCoveredFrom, nextCoveredTo, groupKey);
-
-          // Record exact confirmed range marker in schedule_sync_logs (status='success' satisfies CHECK constraint)
-          const logSliceStmt = env.DB.prepare(
-            `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
-             VALUES (?, ?, 'success', ?, ?, ?)`
-          ).bind(crypto.randomUUID(), groupKey, boundedLessons.length, rangeMarker, now);
-
-          await env.DB.batch([deleteOldInSlice, updateCovStmt, logSliceStmt]);
-        } catch (writeErr) {
-          await env.DB.prepare(
-            `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at = ?`
-          ).bind(groupKey, now).run().catch(() => {});
-          throw writeErr;
-        }
+        // V5-025: Persist historical slice atomically with deterministic PKs (no random-UUID 2x duplication).
+        await persistHistorySliceAtomically({
+          db: env.DB,
+          groupKey,
+          lessons: boundedLessons,
+          nowIso: now,
+          from,
+          to: fetchTo,
+          postStmts: [updateCovStmt, logSliceStmt],
+        });
       }
 
       const refreshedMeta = await env.DB.prepare(

@@ -18,6 +18,7 @@ export interface SqliteD1Metrics {
  */
 export class RealSqliteD1 {
   public readonly sqlite: DatabaseSync;
+  private txChain: Promise<unknown> = Promise.resolve();
   public readonly metrics: SqliteD1Metrics = {
     statementsExecuted: 0,
     batchesExecuted: 0,
@@ -148,26 +149,31 @@ export class RealSqliteD1 {
         return makeStatement(sql, []) as unknown as D1PreparedStatement;
       },
       async batch(statements: D1PreparedStatement[]) {
-        self.metrics.batchesExecuted += 1;
-        // Real D1 executes batch() atomically inside a single SQLite transaction!
-        self.sqlite.exec('BEGIN IMMEDIATE');
-        try {
-          const results = [];
-          for (const stmt of statements) {
-            const s = stmt as unknown as { __sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> };
-            const upper = s.__sql.trim().toUpperCase();
-            if (upper.startsWith('SELECT') || upper.includes('RETURNING')) {
-              results.push(await s.all());
-            } else {
-              results.push(await s.run());
+        const execBatch = async () => {
+          self.metrics.batchesExecuted += 1;
+          // Real D1 executes batch() atomically inside a single serialized SQLite transaction on the primary.
+          self.sqlite.exec('BEGIN IMMEDIATE');
+          try {
+            const results = [];
+            for (const stmt of statements) {
+              const s = stmt as unknown as { __sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> };
+              const upper = s.__sql.trim().toUpperCase();
+              if (upper.startsWith('SELECT') || upper.includes('RETURNING')) {
+                results.push(await s.all());
+              } else {
+                results.push(await s.run());
+              }
             }
+            self.sqlite.exec('COMMIT');
+            return results;
+          } catch (err) {
+            self.sqlite.exec('ROLLBACK');
+            throw err;
           }
-          self.sqlite.exec('COMMIT');
-          return results;
-        } catch (err) {
-          self.sqlite.exec('ROLLBACK');
-          throw err;
-        }
+        };
+        const run = self.txChain.then(execBatch, execBatch);
+        self.txChain = run.catch(() => {});
+        return run;
       },
       async dump() {
         return new ArrayBuffer(0);
