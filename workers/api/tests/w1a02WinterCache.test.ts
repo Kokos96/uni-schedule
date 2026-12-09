@@ -160,11 +160,12 @@ describe('W1A-02 (V5-017): Winter Session / Vacation Empty Active Window Cache S
         env
       );
       assert.equal(res1.status, 200);
-      const body1 = (await res1.json()) as { cacheHit: boolean; stale: boolean; schedule: { lessons: unknown[]; coveredTo: string; coveredFrom: string } };
+      const body1 = (await res1.json()) as { cacheHit: boolean; stale: boolean; schedule: { lessons: unknown[]; coveredTo: string; coveredFrom: string; historyAvailableFrom?: string } };
       assert.equal(upstreamCalls, 1);
       assert.equal(body1.stale, false);
       assert.equal(body1.schedule.lessons.length, 0);
-      assert.equal(body1.schedule.coveredFrom, '2026-09-01');
+      assert.equal(body1.schedule.historyAvailableFrom, '2026-09-01');
+      assert.ok(body1.schedule.coveredFrom > '2026-10-15', 'empty slice coveredFrom must not cover historical October lesson');
       assert.ok(body1.schedule.coveredTo >= todayIso, 'coveredTo must advance >= todayKyivIso');
       assert.equal(db.entries.length, 1, 'Historical October lesson must remain untouched');
 
