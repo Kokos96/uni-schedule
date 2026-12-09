@@ -255,10 +255,19 @@ export function parseLnuScheduleHtml(
 
         const detailSpans = cells.slice(2).flatMap(spansIn);
         if (detailSpans.length === 0) continue;
+        // V5-022: Preserve metadata spans appearing before the first p_name/wish_gr_2
+        // while keeping separate p_name and wish_gr_2 blocks in the same slot distinct.
         const blocks: HtmlElement[][] = [];
+        let leadingSpans: HtmlElement[] = [];
         for (const span of detailSpans) {
-          if (hasClass(span, 'p_name') || hasClass(span, 'wish_gr_2')) blocks.push([]);
-          if (blocks.length > 0) blocks[blocks.length - 1]!.push(span);
+          if (hasClass(span, 'p_name') || hasClass(span, 'wish_gr_2')) {
+            blocks.push(leadingSpans.length > 0 ? [...leadingSpans, span] : [span]);
+            leadingSpans = [];
+          } else if (blocks.length > 0) {
+            blocks[blocks.length - 1]!.push(span);
+          } else {
+            leadingSpans.push(span);
+          }
         }
         if (blocks.length === 0) {
           const wishText = spanText(detailSpans, 'wish_gr_2');
