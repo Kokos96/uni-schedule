@@ -99,11 +99,13 @@ export async function handleListPushSubscriptions(
   env: Env,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
+  // V5-063: Filter out subscriptions belonging to revoked devices
   const res = await env.DB.prepare(
-    `SELECT id, device_id, endpoint, user_agent, created_at, last_success_at, fail_count
-     FROM push_subscriptions
-     WHERE user_id = ?
-     ORDER BY created_at DESC`
+    `SELECT ps.id, ps.device_id, ps.endpoint, ps.user_agent, ps.created_at, ps.last_success_at, ps.fail_count
+     FROM push_subscriptions ps
+     JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+     WHERE ps.user_id = ?
+     ORDER BY ps.created_at DESC`
   )
     .bind(auth.userId)
     .all<{
@@ -224,26 +226,40 @@ export async function handleUpsertPushSubscription(
   const now = new Date().toISOString();
   const ua = request.headers.get('User-Agent')?.slice(0, 180) ?? null;
 
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO push_subscriptions (
-         id, user_id, device_id, endpoint, p256dh, auth, user_agent, created_at, fail_count
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
-       ON CONFLICT(endpoint) DO UPDATE SET
-         device_id = excluded.device_id,
-         p256dh = excluded.p256dh,
-         auth = excluded.auth,
-         user_agent = excluded.user_agent,
-         fail_count = 0
-       WHERE push_subscriptions.user_id = excluded.user_id`
-    ).bind(subId, auth.userId, auth.deviceId, endpoint, p256dh, authKey, ua, now),
-    // Ensure default notification_preferences row exists and enable notifications
-    env.DB.prepare(
-      `INSERT INTO notification_preferences (user_id, enabled, updated_at)
-       VALUES (?, 1, ?)
-       ON CONFLICT(user_id) DO UPDATE SET enabled = 1, updated_at = excluded.updated_at`
-    ).bind(auth.userId, now),
-  ]);
+  // V5-031: Execute ownership-guarded upsert first and verify meta.changes > 0
+  // so a concurrent registration by another user returns 409 CONFLICT instead of false 201.
+  const upsertRes = await env.DB.prepare(
+    `INSERT INTO push_subscriptions (
+       id, user_id, device_id, endpoint, p256dh, auth, user_agent, created_at, fail_count
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+     ON CONFLICT(endpoint) DO UPDATE SET
+       device_id = excluded.device_id,
+       p256dh = excluded.p256dh,
+       auth = excluded.auth,
+       user_agent = excluded.user_agent,
+       fail_count = 0
+     WHERE push_subscriptions.user_id = excluded.user_id`
+  )
+    .bind(subId, auth.userId, auth.deviceId, endpoint, p256dh, authKey, ua, now)
+    .run();
+
+  if (!upsertRes.meta?.changes) {
+    return errorResponse(
+      'CONFLICT',
+      'Цей push endpoint вже зареєстрований іншим користувачем',
+      409,
+      corsHeaders
+    );
+  }
+
+  // Ensure default notification_preferences row exists and enable notifications
+  await env.DB.prepare(
+    `INSERT INTO notification_preferences (user_id, enabled, updated_at)
+     VALUES (?, 1, ?)
+     ON CONFLICT(user_id) DO UPDATE SET enabled = 1, updated_at = excluded.updated_at`
+  )
+    .bind(auth.userId, now)
+    .run();
 
   return jsonResponse(
     {
@@ -489,6 +505,38 @@ export async function handleUpdateNotificationPreferences(
     releaseUpdatesEnabledAt = null;
   }
 
+  // V5-031: Concurrency-safe partial update — only overwrite columns explicitly provided
+  // in this request body so concurrent partial PUTs from multiple devices never clobber each other.
+  const updateAssignments: string[] = ['updated_at = excluded.updated_at'];
+  if (b.enabled !== undefined) updateAssignments.push('enabled = excluded.enabled');
+  if (b.morningEnabled !== undefined) updateAssignments.push('morning_enabled = excluded.morning_enabled');
+  if (b.morningTime !== undefined) updateAssignments.push('morning_time = excluded.morning_time');
+  if (b.beforeLessonEnabled !== undefined) updateAssignments.push('before_lesson_enabled = excluded.before_lesson_enabled');
+  if (b.beforeLessonMinutes !== undefined) updateAssignments.push('before_lesson_minutes = excluded.before_lesson_minutes');
+  if (b.beforeEndEnabled !== undefined) updateAssignments.push('before_end_enabled = excluded.before_end_enabled');
+  if (b.beforeEndMinutes !== undefined) updateAssignments.push('before_end_minutes = excluded.before_end_minutes');
+  if (b.eveningEnabled !== undefined) updateAssignments.push('evening_enabled = excluded.evening_enabled');
+  if (b.eveningTime !== undefined) updateAssignments.push('evening_time = excluded.evening_time');
+  if (b.fridayEnabled !== undefined) updateAssignments.push('friday_enabled = excluded.friday_enabled');
+  if (b.fridayTime !== undefined) updateAssignments.push('friday_time = excluded.friday_time');
+  if (b.scheduleChangeEnabled !== undefined) updateAssignments.push('schedule_change_enabled = excluded.schedule_change_enabled');
+  if (b.releaseUpdatesEnabled !== undefined) {
+    updateAssignments.push('release_updates_enabled = excluded.release_updates_enabled');
+    updateAssignments.push(
+      `release_updates_enabled_at = CASE
+         WHEN excluded.release_updates_enabled = 0 THEN NULL
+         WHEN notification_preferences.release_updates_enabled = 1 AND notification_preferences.release_updates_enabled_at IS NOT NULL
+           THEN notification_preferences.release_updates_enabled_at
+         ELSE excluded.release_updates_enabled_at
+       END`
+    );
+  }
+  if (b.exam24hEnabled !== undefined) updateAssignments.push('exam_24h_enabled = excluded.exam_24h_enabled');
+  if (b.exam1hEnabled !== undefined) updateAssignments.push('exam_1h_enabled = excluded.exam_1h_enabled');
+  if (b.creditEveEnabled !== undefined) updateAssignments.push('credit_eve_enabled = excluded.credit_eve_enabled');
+  if (b.consultationEnabled !== undefined) updateAssignments.push('consultation_enabled = excluded.consultation_enabled');
+  if (b.academicChangeEnabled !== undefined) updateAssignments.push('academic_change_enabled = excluded.academic_change_enabled');
+
   await env.DB.prepare(
     `INSERT INTO notification_preferences (
        user_id, enabled, morning_enabled, morning_time,
@@ -501,26 +549,7 @@ export async function handleUpdateNotificationPreferences(
        consultation_enabled, academic_change_enabled, updated_at
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET
-       enabled = excluded.enabled,
-       morning_enabled = excluded.morning_enabled,
-       morning_time = excluded.morning_time,
-       before_lesson_enabled = excluded.before_lesson_enabled,
-       before_lesson_minutes = excluded.before_lesson_minutes,
-       before_end_enabled = excluded.before_end_enabled,
-       before_end_minutes = excluded.before_end_minutes,
-       evening_enabled = excluded.evening_enabled,
-       evening_time = excluded.evening_time,
-       friday_enabled = excluded.friday_enabled,
-       friday_time = excluded.friday_time,
-       schedule_change_enabled = excluded.schedule_change_enabled,
-       release_updates_enabled = excluded.release_updates_enabled,
-       release_updates_enabled_at = excluded.release_updates_enabled_at,
-       exam_24h_enabled = excluded.exam_24h_enabled,
-       exam_1h_enabled = excluded.exam_1h_enabled,
-       credit_eve_enabled = excluded.credit_eve_enabled,
-       consultation_enabled = excluded.consultation_enabled,
-       academic_change_enabled = excluded.academic_change_enabled,
-       updated_at = excluded.updated_at`
+       ${updateAssignments.join(',\n       ')}`
   )
     .bind(
       auth.userId,
@@ -547,29 +576,71 @@ export async function handleUpdateNotificationPreferences(
     )
     .run();
 
+  const persisted = await env.DB.prepare(
+    `SELECT enabled, morning_enabled, morning_time,
+            before_lesson_enabled, before_lesson_minutes,
+            before_end_enabled, before_end_minutes,
+            evening_enabled, evening_time,
+            friday_enabled, friday_time, schedule_change_enabled,
+            COALESCE(release_updates_enabled, 0) AS release_updates_enabled,
+            COALESCE(exam_24h_enabled, 1) AS exam_24h_enabled,
+            COALESCE(exam_1h_enabled, 1) AS exam_1h_enabled,
+            COALESCE(credit_eve_enabled, 1) AS credit_eve_enabled,
+            COALESCE(consultation_enabled, 1) AS consultation_enabled,
+            COALESCE(academic_change_enabled, 1) AS academic_change_enabled,
+            updated_at
+     FROM notification_preferences
+     WHERE user_id = ?
+     LIMIT 1`
+  )
+    .bind(auth.userId)
+    .first<Record<string, unknown>>();
+
   return jsonResponse(
     {
-      preferences: {
-        enabled,
-        morningEnabled,
-        morningTime,
-        beforeLessonEnabled,
-        beforeLessonMinutes,
-        beforeEndEnabled,
-        beforeEndMinutes,
-        eveningEnabled,
-        eveningTime,
-        fridayEnabled,
-        fridayTime,
-        scheduleChangeEnabled,
-        releaseUpdatesEnabled,
-        exam24hEnabled,
-        exam1hEnabled,
-        creditEveEnabled,
-        consultationEnabled,
-        academicChangeEnabled,
-        updatedAt: now,
-      },
+      preferences: persisted
+        ? {
+            enabled: Boolean(persisted.enabled),
+            morningEnabled: Boolean(persisted.morning_enabled),
+            morningTime: String(persisted.morning_time ?? morningTime),
+            beforeLessonEnabled: Boolean(persisted.before_lesson_enabled),
+            beforeLessonMinutes: Number(persisted.before_lesson_minutes ?? beforeLessonMinutes),
+            beforeEndEnabled: Boolean(persisted.before_end_enabled),
+            beforeEndMinutes: Number(persisted.before_end_minutes ?? beforeEndMinutes),
+            eveningEnabled: Boolean(persisted.evening_enabled),
+            eveningTime: String(persisted.evening_time ?? eveningTime),
+            fridayEnabled: Boolean(persisted.friday_enabled),
+            fridayTime: String(persisted.friday_time ?? fridayTime),
+            scheduleChangeEnabled: Boolean(persisted.schedule_change_enabled),
+            releaseUpdatesEnabled: Boolean(persisted.release_updates_enabled),
+            exam24hEnabled: Boolean(persisted.exam_24h_enabled),
+            exam1hEnabled: Boolean(persisted.exam_1h_enabled),
+            creditEveEnabled: Boolean(persisted.credit_eve_enabled),
+            consultationEnabled: Boolean(persisted.consultation_enabled),
+            academicChangeEnabled: Boolean(persisted.academic_change_enabled),
+            updatedAt: String(persisted.updated_at ?? now),
+          }
+        : {
+            enabled,
+            morningEnabled,
+            morningTime,
+            beforeLessonEnabled,
+            beforeLessonMinutes,
+            beforeEndEnabled,
+            beforeEndMinutes,
+            eveningEnabled,
+            eveningTime,
+            fridayEnabled,
+            fridayTime,
+            scheduleChangeEnabled,
+            releaseUpdatesEnabled,
+            exam24hEnabled,
+            exam1hEnabled,
+            creditEveEnabled,
+            consultationEnabled,
+            academicChangeEnabled,
+            updatedAt: now,
+          },
     },
     200,
     corsHeaders
