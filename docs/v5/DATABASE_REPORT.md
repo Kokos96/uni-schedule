@@ -40,3 +40,9 @@
 - Authoritative freshness watermark is `university_groups.last_synced_at` (`ISO-8601 UTC`).
 - Stale refreshes (`nowIso < last_synced_at`) are 100% no-ops (`WHERE NOT EXISTS (last_synced_at > nowIso)` on both `INSERT` and `DELETE`).
 - Identical-millisecond concurrent snapshots (`t1 === t1`) converge cleanly via Last-Writer-Wins (`updated_at != writeToken`) with zero merged/duplicate rows and atomic `db.batch()` rollback on failure.
+
+## Wave 5B.2 — D1 Concurrency & Index Integrity Update
+
+- **V5-025 (`012767f`):** Added monotonic `AND (last_synced_at IS NULL OR last_synced_at <= ?)` watermark guard to `publishMetadataStmt` and valid-empty-window deletes/updates in `workers/api/src/routes/universities.ts`; converted `handleGetScheduleHistory` to deterministic PKs + single-batch atomic `persistHistorySliceAtomically`. Verified on real SQLite 3 (`w5b2V5025Concurrency.test.ts`).
+- **V5-030 (`9d0ad20`, `c50fefd`):** All 4 `university_groups` writers now populate `group_name_norm`; `handleGetSchedule`, `handleGetScheduleHistory`, and `resolveCanonicalGroupKey` use indexed B-tree `O(log N)` lookups via `idx_university_groups_univ_norm` with `LIMIT 2` ambiguity protection (never merging distinct groups).
+- **Verified D1 Targets:** Production `uni-schedule-db` (`6f4410a0-5082-452a-9a5b-9e58b9cbfe3e`), Staging `uni-schedule-staging-db` (`be373ae1-65ad-4243-96bf-5a7d9cf07aa2`).

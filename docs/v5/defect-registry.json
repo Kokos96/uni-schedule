@@ -13,7 +13,9 @@
     "wave5Head": "v5/wave5-independent-reaudit",
     "toolchainCandidateHead": "cff096ac6915c18e6c29803548697cd9d254e390",
     "wave5b1Head": "v5/wave5b1-data-integrity",
-    "wave5b3Head": "v5/wave5b3-academic-parser-pwa"
+    "wave5b3Head": "v5/wave5b3-academic-parser-pwa",
+    "wave5b2Head": "v5/wave5b2-backend-d1-cron",
+    "contingencyHotfixHead": "480868380ad73c6dad6383765b060ac95e6e787a"
   },
   "summary": {
     "totalFindings": 64,
@@ -31,10 +33,11 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "PARTIALLY_FIXED": 14,
-      "VERIFIED_FIXED_LOCAL": 40,
+      "VERIFIED_FIXED_LOCAL": 47,
       "FIXED_LOCAL_AWAITING_REVERIFICATION": 1,
-      "OPEN": 9
+      "PARTIALLY_FIXED": 10,
+      "OPEN": 6,
+      "REOPENED": 0
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
@@ -45,7 +48,22 @@
     "originalFindings": 51,
     "newWave5Findings": 13,
     "verifiedFixedLocal": 40,
-    "unresolvedTotal": 24
+    "unresolvedTotal": 24,
+    "total": 64,
+    "by_status": {
+      "PARTIALLY_FIXED": 10,
+      "VERIFIED_FIXED_LOCAL": 47,
+      "FIXED_LOCAL_AWAITING_REVERIFICATION": 1,
+      "OPEN": 6
+    },
+    "updated_at": "2026-12-09",
+    "remainingNonVerified": {
+      "total": 17,
+      "P0": 0,
+      "P1": 2,
+      "P2": 10,
+      "P3": 5
+    }
   },
   "findings": [
     {
@@ -593,7 +611,7 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Empty valid LNU window caches cleanly, advances covered_to, shows 'free_day', and makes 0 repeat upstream requests within TTL.",
       "rollback": "Revert handleGetSchedule empty-window handling.",
-      "status": "FIXED_LOCAL_AWAITING_REVERIFICATION",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "c5fee22",
       "verification": "workers/api/tests/w1a02WinterCache.test.ts (1/1 PASS)",
@@ -602,7 +620,8 @@
       "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
       "wave5b3Commit": "166274c+31940e3",
       "wave5b3Verdict": "FIXED_LOCAL_AWAITING_REVERIFICATION",
-      "wave5b3Note": "Frontend passes {allowEmptySlice:isConfirmedEmpty} (166274c); reviewer e61900ca caught backend universities.ts:724 returning mergedEmptyFrom instead of fresh.coveredFrom, which was fixed in 31940e3 (preserving autumn cache while advancing coveredTo). Awaiting Wave 5B.6 re-verification."
+      "wave5b3Note": "Frontend passes {allowEmptySlice:isConfirmedEmpty} (166274c); reviewer e61900ca caught backend universities.ts:724 returning mergedEmptyFrom instead of fresh.coveredFrom, which was fixed in 31940e3 (preserving autumn cache while advancing coveredTo). Awaiting Wave 5B.6 re-verification.",
+      "wave5b2_note": "Independently verified on real SQLite 3 (8403d7a, reviewer c58ea0a3); empty-window gap bridging hardened in c50fefd."
     },
     {
       "id": "V5-018",
@@ -838,14 +857,15 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Concurrent refresh integration test leaves exact 1x lesson set in D1.",
       "rollback": "Revert universities.ts + D1 rollback if migration added.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "4e16a3f",
       "verification": "workers/api/tests/w2FollowupRealD1.test.ts (Real SQLite 3) + w1a06D1Concurrency.test.ts (5/5 PASS)",
       "commit": "4e16a3f, b3be8d4, 2312bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "persistScheduleWindowAtomically fixed normal path, but publishMetadataStmt (universities.ts:840-859) lacks last_synced_at<=? guard, empty-window path (686-717) runs unguarded DELETE, and handleGetScheduleHistory (1139-1214) still uses random UUIDs.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "Monotonic publishMetadataStmt guard, valid-empty-window guard, and atomic deterministic-PK history backfill (012767f; verified by c58ea0a3)."
     },
     {
       "id": "V5-026",
@@ -871,14 +891,15 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Load simulation at 500 users runs in <2s with O(batches) D1 reads, cached VAPID key, and 0 lost deliveries under subrequest cap.",
       "rollback": "wrangler rollback to previous Worker version.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (3/3 PASS) + loadSimulation.test.ts (1/1 PASS) + wave2-benchmark.ts (-90.5% D1 reads @ 1000 subs)",
       "commit": "7b99159, c1329f3, 715004b",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Batched queries & VAPID cache fixed, but: (1) real */5 Cron drops deferred tail subscribers at diff=5 (scheduler.ts:74-82); (2) retries (up to 3x fetch) overshoot 1,000 subrequest cap; (3) failed notification_logs dedup_key blocks retries.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "Durable time-bounded notification_delivery_queue (migration 0013), synchronous retry-aware subrequest budget, max-lateness expiration 15m/20m/45m, 5-min multi-tick benchmarks 10..5000 (7fd4ff1, ae8fc27; verified by c58ea0a3)."
     },
     {
       "id": "V5-027",
@@ -999,14 +1020,15 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unknown group lookup is O(1) indexed; device link #11 returns 429/400.",
       "rollback": "Revert route changes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "FIXED_LOCAL_AWAITING_REVERIFICATION",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (indexed group_name_norm + 10-device cap PASS)",
       "commit": "f030064",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "10-device cap implemented, but university_groups.group_name_norm (0012:26-29) has no backfill and zero writers — making the index dead and forcing fallback scans.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "All 4 university_groups writers populate group_name_norm, B-tree index seek verified (9d0ad20); reviewer c58ea0a3 found 0013 SQL/TS drift & LIMIT 1 -> fixed in c50fefd, awaiting quick reverification in Wave 5B.6."
     },
     {
       "id": "V5-031",
@@ -1030,14 +1052,15 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Backend unit tests cover future-timestamp clamping, atomic endpoint ownership, concurrent partial pref updates, and cutoff reset.",
       "rollback": "Revert route handlers.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts + releases.test.ts (7/7 PASS)",
       "commit": "c421bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Clock-skew clamp & release dispatch cap fixed, but push.ts:227-256 ignores meta.changes===0 on conflict race (returning 201 subscribed:true) and push.ts:322-548 prefs upsert is non-atomic RMW.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "Push upsert checks meta.changes -> 409 CONFLICT; partial PUT /api/push/preferences updates only supplied columns + atomic CASE (92589fe; verified by c58ea0a3)."
     },
     {
       "id": "V5-032",
@@ -1063,14 +1086,15 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Repeated GETs within 15 min perform 0 last_seen_at writes; unhandled errors emit sanitized structured logs.",
       "rollback": "Revert security/index logging edits.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts (0 writes on 10 GETs + sanitized 500 log PASS)",
       "commit": "c421bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "last_seen_at throttle & structured error logging fixed, but checkAcademicSourcesFreshness (academic.ts:430) is still never wired into Cron or index.ts.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "checkAcademicSourcesFreshness wired into 03:05-03:09 Kyiv Cron window, LIMIT 3, 6h cooldown (866ee62; verified by c58ea0a3)."
     },
     {
       "id": "V5-033",
@@ -1216,7 +1240,7 @@
       "regression_risk": "Low",
       "acceptance_criteria": "After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty.",
       "rollback": "Revert handleClearAll/clearRecords.",
-      "status": "VERIFIED_FIXED_LOCAL",
+      "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
@@ -1226,7 +1250,8 @@
       "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
       "wave5b1Commit": "719cd7d",
       "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5b1Note": "handleClearAll() in src/App.tsx:814 calls academicCalendar.replaceCompletions({}) (clearing state & enqueueing delete tombstones) and BackupSection.tsx:711-718 aligns confirmation dialog copy with actual sync scope. Verified by Playwright E2E and independent reviewer fe9d9903."
+      "wave5b1Note": "handleClearAll() in src/App.tsx:814 calls academicCalendar.replaceCompletions({}) (clearing state & enqueueing delete tombstones) and BackupSection.tsx:711-718 aligns confirmation dialog copy with actual sync scope. Verified by Playwright E2E and independent reviewer fe9d9903.",
+      "wave5b2_note": "Technical tombstone sync implemented in Wave 5B.1, but account-wide deletion is NOT approved as product contract; adjusted honestly pending Owner choice (Device-local wipe vs Account-wide deletion)."
     },
     {
       "id": "V5-038",
@@ -1833,10 +1858,11 @@
       "reproduction": "Simulate D1 error in academic route -> client receives 200 [] instead of 503.",
       "root_cause": "Overly broad fallback catch intended only for missing-table tolerance.",
       "remediation": "Distinguish 'no such table' from transient D1 failures and return 503 with structured logging on real DB outages.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Backend/D1 audit.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "All 3 GET academic endpoints return 503 DATABASE_UNAVAILABLE on real D1 outages without diagnostic leakage; degrade to 200 no-store only on missing academic_* table (866ee62; verified by c58ea0a3)."
     },
     {
       "id": "V5-059",
@@ -1915,10 +1941,11 @@
       "reproduction": "Inspect academic.ts:469-473.",
       "root_cause": "Missing URL allowlist & redirect:'error' on freshness probe.",
       "remediation": "Validate https: + trusted LNU domain allowlist and pass redirect:'error' before wiring freshness cron.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Security re-audit.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "Strict HTTPS + lnu.edu.ua/*.lnu.edu.ua allowlist, redirect:error, 5s timeout, degenerate host guard (866ee62, c50fefd; verified by c58ea0a3)."
     },
     {
       "id": "V5-063",
@@ -1935,10 +1962,11 @@
       "reproduction": "Inspect authDevices.ts:101-129 and push.ts:102-107.",
       "root_cause": "Check-then-insert pattern and missing revoked_at IS NULL join on list endpoint.",
       "remediation": "Use atomic conditional INSERT ... SELECT ... WHERE COUNT(*) < ? and filter revoked devices in GET /api/push/subscriptions.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Corroborated by Security and Backend auditors.",
-      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
+      "wave5b2_note": "Atomic conditional INSERT enforces MAX_ACTIVE_DEVICES_PER_USER=10 without TOCTOU or auto-revocation; GET /api/push/subscriptions filters revoked devices (92589fe; verified by c58ea0a3). Product cap 10 pending Owner decision in DEVICE_LIMIT_POLICY.md."
     },
     {
       "id": "V5-064",
@@ -1964,7 +1992,7 @@
       "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     }
   ],
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-09",
   "deferredOwnerIssues": [
     {
       "notionId": "U59",

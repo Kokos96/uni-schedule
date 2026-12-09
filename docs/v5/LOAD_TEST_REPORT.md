@@ -33,3 +33,11 @@
 - **Large attendance sync queues (`>500` records):** Verified via chunked sync tests (`w1a08AttendanceChunking.test.ts` — `3/3 PASS`).
 - **Slow upstream / upstream outage:** Verified via `AbortSignal.timeout` tests (`w1b03NetworkTimeouts.test.ts` — `2/2 PASS`).
 - **Live Cloudflare Staging Load Test:** **NOT TESTED** (requires Owner-approved Staging Load-Test Plan in Gate G5).
+
+## Wave 5B.2 — Realistic */5 * * * * Multi-Tick Synthetic Benchmarks
+
+- **Raw JSON:** `docs/v5/benchmarks/wave5b2-cron-multitick-benchmark.json`
+- **Cadence:** Real production `*/5 * * * *` (`08:00 -> 08:45`, 10 ticks, 45-min morning max lateness).
+- **Free Plan (`40` push subrequests/tick):** `10, 40, 41, 50, 100` subs = **100% delivered** (`0–10m` lag, 0 starvation). Above 360 simultaneous morning subs (or 120 `before_lesson` subs), excess cleanly expires (`500` -> `360` sent / `140` expired; `5000` -> `360` sent / `4640` expired).
+- **Paid Plan (`900` push subrequests/tick, $5/mo):** `10..5000` subs = **100% delivered** (`0–25m` lag, 0 expired, 0 duplicates).
+- **Caveat:** Local Node 22 + `node:sqlite` + mock HTTP 201 — NOT live Cloudflare D1/APNs/FCM capacity.

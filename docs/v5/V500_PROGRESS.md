@@ -19,3 +19,12 @@
 - **`PARTIALLY_FIXED` / `OPEN`:** **`23/64`** (`P0: 0 | P1: 5 | P2: 11 | P3: 7` excluding `V5-017`)
 - **Automated Tests:** **`366/366 PASS`** (`294` frontend + `72` backend)
 - **Deferred Owner Issue:** **Wave 5C / Notion `U59`** (cross-faculty exams/credits diagnostics)
+
+## Wave 5B.2 — Backend, D1, Cron & Device Integrity (2026-12-09)
+
+- **Status:** COMPLETED LOCALLY — STOPPED AT OWNER GATE
+- **Branch:** `v5/wave5b2-backend-d1-cron`
+- **Tests:** **382/382 PASS** (`294` frontend + `88` backend); `vite build` `401.63 kB` raw / `117.30 kB` gzip.
+- **Canonical Findings (`64` Total):** `VERIFIED_FIXED_LOCAL: 47` | `FIXED_LOCAL_AWAITING_REVERIFICATION: 1 (V5-030)` | `PARTIALLY_FIXED: 10` | `OPEN: 6` | `REOPENED: 0` (`P0: 0 | P1: 2 | P2: 10 | P3: 5`).
+- **Contingency Hotfix:** `hotfix/v4.4.3-academic-2027` @ `480868380ad73c6dad6383765b060ac95e6e787a` (verified locally, NOT published).
+- **Production:** FROZEN at `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118`.

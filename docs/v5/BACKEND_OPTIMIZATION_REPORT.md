@@ -20,3 +20,9 @@
 6. **Sync correctness & observability (`V5-031`, `V5-032`):**
    - Clamped future `updatedAt` (+5 min) in `PUT /api/academic/completions`, added atomic `WHERE push_subscriptions.user_id = excluded.user_id` on push upsert, cleared `eligibility_cutoff_at` on `draft` rollback, and replaced silent `catch {}` blocks with sanitized structured `console.error`.
    - *API Compatibility:* 100% backward-compatible with all existing routes and contracts (`MAX_RELEASE_DISPATCH_BATCH = 50` preserved).
+
+## Wave 5B.2 — Cron Queue, Retry Budget & Concurrency Hardening
+
+- **V5-026 (`7fd4ff1`, `ae8fc27`):** Durable `notification_delivery_queue` prevents tail starvation on `*/5 * * * *`; synchronous `tryReserveSubrequest()` accounts for initial + retry fetches with 0 overshoot; max-lateness expiration (`15m`/`20m`/`45m`) prevents hours-late reminders.
+- **V5-031 / V5-063 (`92589fe`):** Push ownership conflict returns `409 CONFLICT` via `meta.changes` guard; partial `PUT /api/push/preferences` updates only supplied columns; `handleLinkDevice` uses atomic conditional `INSERT ... SELECT ... WHERE COUNT(*) < 10`.
+- **V5-032 / V5-058 / V5-062 (`866ee62`, `c50fefd`):** Bounded `03:05–03:09 Kyiv` academic source freshness probe (`LIMIT 3`, `https:` + `*.lnu.edu.ua` allowlist, `redirect: 'error'`); Academic GET routes return `503 DATABASE_UNAVAILABLE` on real D1 failures.
