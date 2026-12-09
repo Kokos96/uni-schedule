@@ -1,0 +1,68 @@
+[
+  {
+    "name": "node",
+    "command": "node --version",
+    "exitCode": 0,
+    "seconds": 0.005418539047241211
+  },
+  {
+    "name": "root-ci",
+    "command": "npm ci",
+    "exitCode": 0,
+    "seconds": 21.28118896484375
+  },
+  {
+    "name": "api-ci",
+    "command": "npm --prefix workers/api ci",
+    "exitCode": 0,
+    "seconds": 46.576390743255615
+  },
+  {
+    "name": "frontend",
+    "command": "npm run test:unit",
+    "exitCode": 0,
+    "seconds": 28.360427141189575
+  },
+  {
+    "name": "backend",
+    "command": "npm run test:api",
+    "exitCode": 0,
+    "seconds": 8.510325908660889
+  },
+  {
+    "name": "typecheck",
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "seconds": 13.123866081237793
+  },
+  {
+    "name": "api-types",
+    "command": "npm run typecheck:api",
+    "exitCode": 0,
+    "seconds": 3.1744112968444824
+  },
+  {
+    "name": "test-types",
+    "command": "npm run typecheck:tests",
+    "exitCode": 0,
+    "seconds": 13.041746616363525
+  },
+  {
+    "name": "static",
+    "command": "npm run lint:static",
+    "exitCode": 0,
+    "seconds": 0.31987643241882324
+  },
+  {
+    "name": "build",
+    "command": "npm run build",
+    "exitCode": 0,
+    "seconds": 15.965442895889282
+  },
+  {
+    "name": "diff",
+    "command": "git diff --check",
+    "exitCode": 0,
+    "seconds": 0.011696100234985352
+  }
+]
