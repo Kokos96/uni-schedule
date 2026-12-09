@@ -139,6 +139,28 @@ export function computeReleaseViewState(params: {
   };
 }
 
+/**
+ * V5-054: Determines whether a pending release deep link must wait for the lazy
+ * built-in release catalog chunk (`./data/releases`) to finish hydrating before
+ * resolving or clearing the deep link from URL/state.
+ */
+export function shouldDeferReleaseDeepLink(params: {
+  pendingDeepLink: { version?: string; openHistory?: boolean } | null;
+  publishedReleases: readonly ReleaseEntry[];
+  catalogHydrated: boolean;
+}): boolean {
+  const { pendingDeepLink, publishedReleases, catalogHydrated } = params;
+  if (!pendingDeepLink || catalogHydrated) return false;
+  if (pendingDeepLink.openHistory) {
+    return publishedReleases.length === 0;
+  }
+  if (pendingDeepLink.version) {
+    const found = getReleaseByVersionFromCatalog(pendingDeepLink.version, publishedReleases, false);
+    return !found;
+  }
+  return publishedReleases.length === 0;
+}
+
 export function parseReleaseDeepLink(search: string): { version?: string; openHistory?: boolean } | null {
   try {
     const params = new URLSearchParams(search);

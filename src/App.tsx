@@ -74,6 +74,7 @@ import {
   readCachedReleases,
   readLastInstalledVersion,
   readSeenReleaseIds,
+  shouldDeferReleaseDeepLink,
   writeCachedReleases,
   writeLastInstalledVersion,
 } from './utils/releaseStateCore';
@@ -220,6 +221,7 @@ const AppContent: React.FC = () => {
 
   // Release communication state (Stage C & D) — full catalog loaded lazily off the critical startup path
   const [builtinReleasesCatalog, setBuiltinReleasesCatalog] = useState<readonly ReleaseEntry[]>([]);
+  const [releasesCatalogHydrated, setReleasesCatalogHydrated] = useState(false);
   const [publishedReleases, setPublishedReleases] = useState<ReleaseEntry[]>(() =>
     mergeReleaseCatalogsCore(readCachedReleases(), [])
   );
@@ -241,6 +243,7 @@ const AppContent: React.FC = () => {
         const builtinPublished = getPublishedReleases();
         setBuiltinReleasesCatalog(RELEASES_CATALOG);
         setPublishedReleases((prev) => mergeReleaseCatalogsCore(prev, builtinPublished));
+        setReleasesCatalogHydrated(true);
 
         const apiBaseUrl = getApiBaseUrl();
         if (!apiBaseUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
@@ -257,7 +260,7 @@ const AppContent: React.FC = () => {
           });
       })
       .catch(() => {
-        // Ignore chunk load failure while offline
+        if (!cancelled) setReleasesCatalogHydrated(true);
       });
     return () => {
       cancelled = true;
@@ -309,6 +312,16 @@ const AppContent: React.FC = () => {
     if (pendingDeepLink) {
       // Preserve deep link across onboarding instead of losing it or colliding with FirstLaunchOnboarding
       if (isOnboarding) return;
+      // V5-054: Wait for lazy ./data/releases chunk hydration before consuming/clearing deep link
+      if (
+        shouldDeferReleaseDeepLink({
+          pendingDeepLink,
+          publishedReleases,
+          catalogHydrated: releasesCatalogHydrated,
+        })
+      ) {
+        return;
+      }
       if (notesDrawerTarget) setNotesDrawerTarget(null);
       if (pendingDeepLink.openHistory) {
         setWhatsNewRelease(null);
@@ -347,6 +360,7 @@ const AppContent: React.FC = () => {
     settings.scheduleSourceMode,
     pendingDeepLink,
     publishedReleases,
+    releasesCatalogHydrated,
     releaseState,
     notesDrawerTarget,
     updateHistoryOpen,
@@ -369,7 +383,28 @@ const AppContent: React.FC = () => {
     if (target) {
       setUpdateHistoryOpen(false);
       setWhatsNewRelease(target);
+      return;
     }
+    // V5-054: If clicked before background hydration completes, load catalog on demand
+    void import('./data/releases')
+      .then(({ RELEASES_CATALOG, getPublishedReleases }) => {
+        const builtinPublished = getPublishedReleases();
+        setBuiltinReleasesCatalog(RELEASES_CATALOG);
+        setPublishedReleases((prev) => mergeReleaseCatalogsCore(prev, builtinPublished));
+        setReleasesCatalogHydrated(true);
+        const fallback =
+          getReleaseByVersionFromCatalog(INSTALLED_APP_VERSION, builtinPublished, false) ??
+          builtinPublished[0] ??
+          RELEASES_CATALOG[0] ??
+          null;
+        if (fallback) {
+          setUpdateHistoryOpen(false);
+          setWhatsNewRelease(fallback);
+        }
+      })
+      .catch(() => {
+        // Ignore chunk load failure while offline
+      });
   }, [releaseState, builtinReleasesCatalog]);
 
   const handleOpenUpdateHistory = useCallback(() => {
