@@ -231,20 +231,23 @@ export async function handleGetGroups(
         const statements = capped.map((g) => {
           const verified = resolveVerifiedLnuGroupMetadata(g.name);
           const inferredCourse = g.course ?? inferCourseFromGroupName(g.name) ?? null;
+          const groupNameNorm = normalizeGroupHomoglyphs(g.name);
           return env.DB.prepare(
             `INSERT INTO university_groups (
-               id, university_id, faculty_id, course, group_code, group_name, created_at
-             ) VALUES (?, 'lnu', ?, ?, ?, ?, ?)
+               id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+             ) VALUES (?, 'lnu', ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                faculty_id = COALESCE(excluded.faculty_id, university_groups.faculty_id),
                course = COALESCE(excluded.course, university_groups.course),
-               group_name = excluded.group_name`
+               group_name = excluded.group_name,
+               group_name_norm = excluded.group_name_norm`
           ).bind(
             `lnu:${g.name}`,
             verified?.facultyId ?? null,
             inferredCourse,
             g.name,
             g.name,
+            groupNameNorm,
             now
           );
         });
@@ -521,7 +524,7 @@ export async function handleGetSchedule(
   let effectiveGroupRow = groupRow;
   if (!effectiveGroupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    // V5-030: O(1) indexed lookup via group_name_norm (migration 0012) before falling back to legacy scan
+    // V5-030: Indexed B-tree lookup via (university_id, group_name_norm) before falling back to NULL legacy rows
     let indexedMatch: typeof groupRow & { group_name?: string } | null = null;
     try {
       indexedMatch = await env.DB.prepare(
@@ -686,11 +689,12 @@ export async function handleGetSchedule(
             ? effectiveGroupRow.covered_to
             : fresh.coveredTo!;
 
+        const resolvedGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
         await env.DB.batch([
           env.DB.prepare(
             `INSERT OR IGNORE INTO university_groups (
-               id, university_id, faculty_id, course, group_code, group_name, created_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+               id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             groupKey,
             universityId,
@@ -698,6 +702,7 @@ export async function handleGetSchedule(
             inferredCourse,
             resolvedGroupName,
             resolvedGroupName,
+            resolvedGroupNorm,
             now
           ),
           env.DB.prepare(
@@ -714,10 +719,11 @@ export async function handleGetSchedule(
              SET last_synced_at = ?,
                  schedule_source_type = 'dated',
                  covered_from = ?,
-                 covered_to = ?
+                 covered_to = ?,
+                 group_name_norm = COALESCE(NULLIF(group_name_norm, ''), ?)
              WHERE id = ?
                AND (last_synced_at IS NULL OR last_synced_at <= ?)`
-          ).bind(now, mergedEmptyFrom, mergedEmptyTo, groupKey, now),
+          ).bind(now, mergedEmptyFrom, mergedEmptyTo, resolvedGroupNorm, groupKey, now),
           env.DB.prepare(
             `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
              VALUES (?, ?, 'success', 0, 'valid_empty_window', ?)`
@@ -789,10 +795,11 @@ export async function handleGetSchedule(
 
     // Ensure parent university_groups row exists BEFORE inserting schedule_entries.
     // Never write untrusted user-supplied facultyId or course into university_groups.
+    const resolvedGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
     await env.DB.prepare(
       `INSERT OR IGNORE INTO university_groups (
-         id, university_id, faculty_id, course, group_code, group_name, created_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+         id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         groupKey,
@@ -801,6 +808,7 @@ export async function handleGetSchedule(
         inferredCourse,
         resolvedGroupName,
         resolvedGroupName,
+        resolvedGroupNorm,
         now
       )
       .run();
@@ -856,7 +864,8 @@ export async function handleGetSchedule(
            last_synced_at = ?,
            schedule_source_type = ?,
            covered_from = ?,
-           covered_to = ?
+           covered_to = ?,
+           group_name_norm = COALESCE(NULLIF(group_name_norm, ''), ?)
        WHERE id = ?
          AND (last_synced_at IS NULL OR last_synced_at <= ?)`
     ).bind(
@@ -867,6 +876,7 @@ export async function handleGetSchedule(
       fresh.sourceType ?? 'dated',
       mergedCoveredFrom,
       mergedCoveredTo,
+      resolvedGroupNorm,
       groupKey,
       now
     );
@@ -1025,27 +1035,71 @@ export async function handleGetScheduleHistory(
 
   if (!groupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    const dirRows = await env.DB.prepare(
-      `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
-       FROM university_groups WHERE university_id = ?`
-    )
-      .bind(universityId)
-      .all<{
-        id: string;
-        faculty_id: string | null;
-        group_name: string;
-        last_synced_at: string | null;
-        schedule_source_type: 'dated' | 'recurring' | null;
-        covered_from: string | null;
-        covered_to: string | null;
-      }>();
-    const homoglyphMatch = (dirRows.results ?? []).find(
-      (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
-    );
-    if (homoglyphMatch) {
-      groupRow = homoglyphMatch;
-      resolvedGroupName = homoglyphMatch.group_name;
-      groupKey = homoglyphMatch.id;
+    let indexedHistoryMatch: typeof groupRow = null;
+    try {
+      indexedHistoryMatch = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+         FROM university_groups
+         WHERE university_id = ? AND group_name_norm = ?
+         LIMIT 1`
+      )
+        .bind(universityId, requestedNorm)
+        .first<{
+          id: string;
+          faculty_id: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>();
+    } catch {
+      indexedHistoryMatch = null;
+    }
+
+    if (indexedHistoryMatch) {
+      groupRow = indexedHistoryMatch;
+      resolvedGroupName = indexedHistoryMatch.group_name;
+      groupKey = indexedHistoryMatch.id;
+    } else {
+      const dirRows = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+         FROM university_groups WHERE university_id = ? AND group_name_norm IS NULL`
+      )
+        .bind(universityId)
+        .all<{
+          id: string;
+          faculty_id: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>()
+        .catch(() =>
+          env.DB.prepare(
+            `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+             FROM university_groups WHERE university_id = ?`
+          )
+            .bind(universityId)
+            .all<{
+              id: string;
+              faculty_id: string | null;
+              group_name: string;
+              last_synced_at: string | null;
+              schedule_source_type: 'dated' | 'recurring' | null;
+              covered_from: string | null;
+              covered_to: string | null;
+            }>()
+        );
+      const homoglyphMatch = (dirRows.results ?? []).find(
+        (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+      );
+      if (homoglyphMatch) {
+        groupRow = homoglyphMatch;
+        resolvedGroupName = homoglyphMatch.group_name;
+        groupKey = homoglyphMatch.id;
+      }
     }
   }
 
@@ -1135,13 +1189,23 @@ export async function handleGetScheduleHistory(
           { from, to: fetchTo }
         );
 
-        // Ensure parent group row exists
+        // Ensure parent group row exists with populated group_name_norm (V5-030)
+        const historyGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
         await env.DB.prepare(
           `INSERT OR IGNORE INTO university_groups (
-             id, university_id, faculty_id, course, group_code, group_name, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+             id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
         )
-          .bind(groupKey, universityId, verifiedFacultyId, inferredCourse, resolvedGroupName, resolvedGroupName, now)
+          .bind(
+            groupKey,
+            universityId,
+            verifiedFacultyId,
+            inferredCourse,
+            resolvedGroupName,
+            resolvedGroupName,
+            historyGroupNorm,
+            now
+          )
           .run();
 
         // Filter strictly to requested [from, fetchTo] so stray dates never pollute active window

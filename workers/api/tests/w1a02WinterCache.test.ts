@@ -40,7 +40,8 @@ class WinterCacheMockD1 {
           return { success: true, meta: { changes: 1 } };
         }
         if (norm.startsWith('UPDATE university_groups SET last_synced_at')) {
-          const [last_synced_at, covered_from, covered_to, id] = stmt.args;
+          const [last_synced_at, covered_from, covered_to] = stmt.args;
+          const id = norm.includes('group_name_norm') ? stmt.args[4] : stmt.args[3];
           const row = self.groups.get(String(id));
           if (row) {
             row.last_synced_at = last_synced_at;

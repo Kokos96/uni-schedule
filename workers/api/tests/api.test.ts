@@ -250,17 +250,21 @@ class MockD1Database {
             changes = 1;
           }
         } else if (normalized.startsWith('INSERT OR IGNORE INTO university_groups')) {
-          const [id, university_id, faculty_id, course, group_code, group_name, created_at] = bound;
+          const [id, university_id, faculty_id, course, group_code, group_name] = bound;
+          const group_name_norm = bound.length >= 8 ? bound[6] : null;
+          const created_at = bound.length >= 8 ? bound[7] : bound[6];
           if (!db.university_groups.has(id as string)) {
             db.university_groups.set(id as string, {
-              id, university_id, faculty_id, course, group_code, group_name,
+              id, university_id, faculty_id, course, group_code, group_name, group_name_norm,
               content_hash: null, last_synced_at: null, created_at,
               schedule_source_type: null, covered_from: null, covered_to: null,
             });
             changes = 1;
           }
         } else if (normalized.startsWith('UPDATE university_groups SET faculty_id')) {
-          const [faculty_id, course, content_hash, last_synced_at, schedule_source_type, covered_from, covered_to, id] = bound;
+          const [faculty_id, course, content_hash, last_synced_at, schedule_source_type, covered_from, covered_to] = bound;
+          const hasNorm = normalized.includes('group_name_norm');
+          const id = hasNorm ? bound[8] : bound[7];
           const prev = db.university_groups.get(id as string);
           if (prev) {
             db.university_groups.set(id as string, {
@@ -272,6 +276,7 @@ class MockD1Database {
               schedule_source_type,
               covered_from,
               covered_to,
+              ...(hasNorm ? { group_name_norm: prev.group_name_norm || bound[7] } : {}),
             });
             changes = 1;
           }
@@ -286,6 +291,20 @@ class MockD1Database {
               course: course ?? prev.course ?? null,
               group_code,
               group_name,
+              created_at: prev.created_at ?? created_at,
+            });
+          } else if (bound.length === 7) {
+            const [id, faculty_id, course, group_code, group_name, group_name_norm, created_at] = bound;
+            const prev = db.university_groups.get(id as string) ?? {};
+            db.university_groups.set(id as string, {
+              ...prev,
+              id,
+              university_id: 'lnu',
+              faculty_id: faculty_id ?? prev.faculty_id ?? null,
+              course: course ?? prev.course ?? null,
+              group_code,
+              group_name,
+              group_name_norm,
               created_at: prev.created_at ?? created_at,
             });
           } else if (bound.length === 6) {

@@ -53,14 +53,60 @@ export async function resolveCanonicalGroupKey(
     }
 
     const requestedNorm = normalizeGroupHomoglyphs(stripped);
+    // V5-030: Indexed B-tree lookup via (university_id, group_name_norm) LIMIT 2
+    // so we verify unambiguous single-row match without scanning the full directory.
+    try {
+      const indexed = await db
+        .prepare(
+          `SELECT id, group_name, faculty_id
+           FROM university_groups
+           WHERE university_id = ? AND group_name_norm = ?
+           LIMIT 2`
+        )
+        .bind(universityId, requestedNorm)
+        .all<{ id: string; group_name: string; faculty_id: string | null }>();
+      const indexedMatches = (indexed.results ?? []).filter(
+        (r) => r.group_name && normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+      );
+      if (indexedMatches.length === 1 && indexedMatches[0]) {
+        return {
+          groupKey: indexedMatches[0].id,
+          groupName: indexedMatches[0].group_name,
+          facultyId: indexedMatches[0].faculty_id ?? null,
+          matchedInCatalog: true,
+        };
+      }
+      if (indexedMatches.length > 1) {
+        // Ambiguous normalized label across multiple distinct groups — never merge!
+        return {
+          groupKey: fallbackKey,
+          groupName: stripped,
+          facultyId: null,
+          matchedInCatalog: false,
+        };
+      }
+    } catch {
+      // Fallback for pre-0012 schemas without group_name_norm column
+    }
+
     const dirRows = await db
       .prepare(
         `SELECT id, group_name, faculty_id
          FROM university_groups
-         WHERE university_id = ?`
+         WHERE university_id = ? AND group_name_norm IS NULL`
       )
       .bind(universityId)
-      .all<{ id: string; group_name: string; faculty_id: string | null }>();
+      .all<{ id: string; group_name: string; faculty_id: string | null }>()
+      .catch(() =>
+        db
+          .prepare(
+            `SELECT id, group_name, faculty_id
+             FROM university_groups
+             WHERE university_id = ?`
+          )
+          .bind(universityId)
+          .all<{ id: string; group_name: string; faculty_id: string | null }>()
+      );
 
     const matches = (dirRows.results ?? []).filter(
       (r) => r.group_name && normalizeGroupHomoglyphs(r.group_name) === requestedNorm

@@ -32,12 +32,18 @@ CREATE INDEX IF NOT EXISTS idx_ndq_expires
 CREATE INDEX IF NOT EXISTS idx_ndq_cleanup
   ON notification_delivery_queue(status, updated_at);
 
--- 2. Backfill any NULL or empty university_groups.group_name_norm rows (V5-030)
--- Matches TypeScript normalizeGroupHomoglyphs(): lowercased, trimmed, Latin->Cyrillic lookalikes mapped
+-- 2. Backfill & repair ALL university_groups.group_name_norm rows (V5-030)
+-- SQLite LOWER() is ASCII-only, so Ukrainian Cyrillic uppercase letters MUST be mapped explicitly
+-- to match TypeScript normalizeGroupHomoglyphs() byte-for-byte.
 UPDATE university_groups
 SET group_name_norm = LOWER(TRIM(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(
     group_name,
     'A', 'а'), 'a', 'а'),
     'B', 'в'),
@@ -52,6 +58,9 @@ SET group_name_norm = LOWER(TRIM(
     'T', 'т'),
     'X', 'х'), 'x', 'х'),
     'Y', 'у'), 'y', 'у'),
-    '–', '-'), '—', '-')
-))
-WHERE group_name_norm IS NULL OR TRIM(group_name_norm) = '';
+    '–', '-'), '—', '-'),
+    'А', 'а'), 'Б', 'б'), 'В', 'в'), 'Г', 'г'), 'Ґ', 'ґ'), 'Д', 'д'), 'Е', 'е'), 'Є', 'є'), 'Ж', 'ж'), 'З', 'з'),
+    'И', 'и'), 'І', 'і'), 'Ї', 'ї'), 'Й', 'й'), 'К', 'к'), 'Л', 'л'), 'М', 'м'), 'Н', 'н'), 'О', 'о'), 'П', 'п'),
+    'Р', 'р'), 'С', 'с'), 'Т', 'т'), 'У', 'у'), 'Ф', 'ф'), 'Х', 'х'), 'Ц', 'ц'), 'Ч', 'ч'), 'Ш', 'ш'), 'Щ', 'щ'),
+    'Ь', 'ь'), 'Ю', 'ю'), 'Я', 'я')
+));
