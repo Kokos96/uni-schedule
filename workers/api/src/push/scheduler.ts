@@ -6,6 +6,7 @@ import {
   parseParallelSubject,
 } from '../../../../src/utils/parallelGroups';
 import { sendWebPushWithRetry, type PushPayload, type VapidConfig } from './webPush';
+import { checkAcademicSourcesFreshness } from '../routes/academic';
 import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
 import type { Env } from '../types';
 
@@ -1025,6 +1026,29 @@ export async function runNotificationCron(
         JSON.stringify({
           event: 'cron_retention_prune_error',
           error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown prune error',
+        })
+      );
+    }
+  }
+
+  // V5-032 & V5-062: Bounded daily academic source freshness check at 03:05-03:09 Europe/Kyiv
+  // (at most 3 HTTPS HEAD probes to allowlisted *.lnu.edu.ua sources, redirect:'error', 0 impact on peak push ticks)
+  if (kyivNow.minutesOfDay >= 185 && kyivNow.minutesOfDay < 190) {
+    try {
+      const freshness = await checkAcademicSourcesFreshness(env, nowUtc);
+      if (freshness.checked > 0 || freshness.rejectedUrls > 0) {
+        console.info(
+          JSON.stringify({
+            event: 'cron_academic_freshness',
+            ...freshness,
+          })
+        );
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: 'cron_academic_freshness_error',
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown freshness error',
         })
       );
     }
