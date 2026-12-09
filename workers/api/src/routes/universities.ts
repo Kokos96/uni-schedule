@@ -721,8 +721,11 @@ export async function handleGetSchedule(
             schedule: {
               ...fresh,
               fetchedAt: now,
-              coveredFrom: mergedEmptyFrom,
-              coveredTo: mergedEmptyTo,
+              // V5-017: Return the actual empty slice window [fresh.coveredFrom, fresh.coveredTo]
+              // (NOT mergedEmptyFrom) so frontend mergeScheduleHistory(..., { allowEmptySlice: true })
+              // preserves cached autumn lessons while advancing coveredTo!
+              coveredFrom: fresh.coveredFrom,
+              coveredTo: fresh.coveredTo,
               historyAvailableFrom: mergedEmptyFrom,
             },
             cacheHit: false,

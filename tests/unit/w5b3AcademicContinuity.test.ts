@@ -119,4 +119,21 @@ test('W5B3-A (V5-017): Valid empty Winter Session window merges with existing ca
     lessons: [],
   });
   assert.equal(isConfirmedEmptySchedule(unconfirmedEmpty), false);
+
+  // Guard against reviewer-caught full-flow bug: backend empty slice MUST report fresh.coveredFrom,
+  // NOT mergedEmptyFrom (which would wipe 2026-09-01..2026-12-20 cached autumn lessons!)
+  const wideBrokenEmpty = makeSchedule({
+    fetchedAt: new Date().toISOString(),
+    coveredFrom: '2026-09-01',
+    coveredTo: '2027-01-20',
+    lessons: [],
+  });
+  const wipedIfWide = mergeScheduleHistory(existingAutumn, wideBrokenEmpty, {
+    allowEmptySlice: true,
+  });
+  assert.equal(
+    wipedIfWide.lessons.length,
+    0,
+    'Demonstrates why backend MUST return fresh.coveredFrom (2026-12-21) instead of mergedEmptyFrom (2026-09-01)'
+  );
 });
