@@ -82,7 +82,24 @@ export interface UseDeadlinesResult {
   storageError: StorageErrorCode | null;
 }
 
-export const useDeadlines = (): UseDeadlinesResult => {
+export function computeDeadlineCounts(
+  deadlines: readonly DeadlineItem[],
+  todayIso: string
+): { activeCount: number; overdueCount: number } {
+  let active = 0;
+  let overdue = 0;
+  for (const item of deadlines) {
+    if (!item.completed) {
+      active += 1;
+      if (item.dueDate < todayIso) {
+        overdue += 1;
+      }
+    }
+  }
+  return { activeCount: active, overdueCount: overdue };
+}
+
+export const useDeadlines = (referenceTodayIso?: string): UseDeadlinesResult => {
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>(() => {
     const saved = readStorage<unknown>(DEADLINES_KEY, []);
     return sanitizeDeadlines(saved);
@@ -175,20 +192,11 @@ export const useDeadlines = (): UseDeadlinesResult => {
     setDeadlines([]);
   }, []);
 
-  const { activeCount, overdueCount } = useMemo(() => {
-    const todayIso = formatIsoDate(new Date());
-    let active = 0;
-    let overdue = 0;
-    for (const item of deadlines) {
-      if (!item.completed) {
-        active += 1;
-        if (item.dueDate < todayIso) {
-          overdue += 1;
-        }
-      }
-    }
-    return { activeCount: active, overdueCount: overdue };
-  }, [deadlines]);
+  const effectiveTodayIso = referenceTodayIso ?? formatIsoDate(new Date());
+  const { activeCount, overdueCount } = useMemo(
+    () => computeDeadlineCounts(deadlines, effectiveTodayIso),
+    [deadlines, effectiveTodayIso]
+  );
 
   return {
     deadlines,

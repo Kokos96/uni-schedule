@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAppReducedMotion } from '../../lib/motion';
 import {
   DAY_NAMES_UA_SHORT,
@@ -12,6 +12,29 @@ import { ChristmasGarland } from './ChristmasGarland';
 const DesktopWinterFrame = lazy(() =>
   import('./DesktopWinterFrame').then((m) => ({ default: m.DesktopWinterFrame }))
 );
+
+// V5-059: Match DesktopWinterFrame's exact responsive media query reactively with full cleanup
+export const DESKTOP_WINTER_FRAME_QUERY = '(min-width: 700px) and (min-aspect-ratio: 3/4)';
+
+function subscribeDesktopWinterFrame(callback: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const mq = window.matchMedia(DESKTOP_WINTER_FRAME_QUERY);
+  if (typeof mq.addEventListener === 'function') {
+    mq.addEventListener('change', callback);
+    return () => mq.removeEventListener('change', callback);
+  }
+  mq.addListener(callback);
+  return () => mq.removeListener(callback);
+}
+
+function getDesktopWinterFrameSnapshot(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(DESKTOP_WINTER_FRAME_QUERY).matches;
+}
 import { measureWindowFullViewport } from '../../utils/viewportMetrics';
 import {
   ChristmasBrandLogo,
@@ -260,6 +283,12 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
 
   const isBlocking = phase === 'sunrise' || phase === 'date' || phase === 'calendar';
 
+  const showDesktopWinterFrame = useSyncExternalStore(
+    subscribeDesktopWinterFrame,
+    getDesktopWinterFrameSnapshot,
+    () => false
+  );
+
   return (
     <div
       ref={overlayRef}
@@ -287,7 +316,7 @@ export const ChristmasMagicSplash: React.FC<ChristmasMagicSplashProps> = ({
       />
 
       <div className="christmas-splash-scene">
-      {typeof window !== 'undefined' && window.innerWidth >= 1024 && (
+      {showDesktopWinterFrame && (
         <Suspense fallback={null}>
           <DesktopWinterFrame seasonLabel={launchCalendar.seasonLabel} />
         </Suspense>

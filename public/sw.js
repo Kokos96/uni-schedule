@@ -84,8 +84,23 @@ self.addEventListener('message', (event) => {
         const assetCache = await caches.open(ASSET_CACHE);
         const hasIndex = Boolean((await shellCache.match('/index.html')) || (await shellCache.match('/')));
         const assetKeys = await assetCache.keys();
-        const expectedAssets = Array.isArray(BUILD_PRECACHE_URLS) ? BUILD_PRECACHE_URLS.length : 0;
-        const cachedAssets = assetKeys.length;
+        const expectedList = Array.isArray(BUILD_PRECACHE_URLS) ? BUILD_PRECACHE_URLS : [];
+        const expectedAssets = expectedList.length;
+        // V5-051: Verify actual precache manifest URLs in ASSET_CACHE rather than total key count
+        // (avoids false positives from runtime-cached third-party fonts).
+        const cachedPathnames = new Set(
+          assetKeys.map((req) => {
+            try {
+              return new URL(req.url).pathname;
+            } catch {
+              return req.url;
+            }
+          })
+        );
+        const cachedAssets =
+          expectedAssets === 0
+            ? assetKeys.length
+            : expectedList.filter((u) => cachedPathnames.has(u)).length;
         const assetsOk = expectedAssets === 0 ? true : cachedAssets >= expectedAssets;
         port.postMessage({
           ready: hasIndex && assetsOk,
@@ -139,19 +154,8 @@ async function handleNavigation(request, event) {
   try {
     const networkResponse = await fetchWithTimeout(request, NAV_NETWORK_TIMEOUT_MS);
     if (networkResponse && networkResponse.ok) {
-      const updateTask = (async () => {
-        await shellCache.put(request, networkResponse.clone());
-        const reqPath = new URL(request.url).pathname;
-        if (reqPath === '/' || reqPath === '/index.html') {
-          await shellCache.put('/', networkResponse.clone());
-          await shellCache.put('/index.html', networkResponse.clone());
-        }
-      })();
-      if (event && typeof event.waitUntil === 'function') {
-        event.waitUntil(updateTask);
-      } else {
-        await updateTask;
-      }
+      // V5-042: Do NOT overwrite active SHELL_CACHE HTML from live network responses before
+      // a new SW revision activates — keeps cached HTML & precached chunk hashes atomic.
       return networkResponse;
     }
     return await cachedFallback();

@@ -141,7 +141,8 @@ export async function parseJsonBody<T = Record<string, unknown>>(
     return { ok: false, message: 'Не вдалося прочитати тіло запиту' };
   }
 
-  if (text.length > maxBytes) {
+  // V5-051: Measure UTF-8 byte length (not UTF-16 code units) for accurate payload cap enforcement
+  if (new TextEncoder().encode(text).byteLength > maxBytes) {
     return { ok: false, message: 'Розмір запиту перевищує допустимий ліміт' };
   }
 

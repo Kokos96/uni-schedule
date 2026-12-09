@@ -207,7 +207,7 @@ const AppContent: React.FC = () => {
     mergeDeadlines,
     clearDeadlines,
     storageError: deadlinesStorageError,
-  } = useDeadlines();
+  } = useDeadlines(todayIso);
 
   const { isOnline, updateAvailable, applyUpdate, dismissUpdate } =
     useOnlineStatus();

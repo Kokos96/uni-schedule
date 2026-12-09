@@ -673,6 +673,17 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
               </p>
             </div>
 
+            {importError && (
+              <div
+                role="alert"
+                data-testid="backup-modal-import-error"
+                className="flex items-start gap-2 rounded-xl border border-terracotta/45 bg-terracotta-soft px-3.5 py-2.5 text-xs text-terracotta-fg"
+              >
+                <Warning weight="duotone" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{importError.message}</span>
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               <button
                 type="button"
