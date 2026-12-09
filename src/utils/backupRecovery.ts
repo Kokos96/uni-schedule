@@ -85,33 +85,55 @@ export function captureStorageSnapshot(keys: readonly string[]): StorageSnapshot
 
 export function restoreStorageSnapshot(snapshot: StorageSnapshot): {
   ok: boolean;
+  restoredKeys: string[];
+  failedKeys: string[];
   errors: string[];
 } {
   const errors: string[] = [];
+  const restoredKeys: string[] = [];
+  const failedKeysSet = new Set<string>();
   if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
-    return { ok: false, errors: ['localStorage недоступний для відкату.'] };
+    return {
+      ok: false,
+      restoredKeys: [],
+      failedKeys: Object.keys(snapshot),
+      errors: ['localStorage недоступний для відкату.'],
+    };
   }
   const entries = Object.entries(snapshot);
   // V5-048: Remove grown touched keys FIRST to free quota before restoring previous values
-  for (const [key] of entries) {
+  for (const [key, prevValue] of entries) {
     try {
       window.localStorage.removeItem(key);
-    } catch {
-      // Best-effort pre-clear
+    } catch (err) {
+      if (prevValue === null) {
+        failedKeysSet.add(key);
+        errors.push(
+          `Не вдалося видалити ключ "${key}": ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
     }
   }
   for (const [key, prevValue] of entries) {
+    if (failedKeysSet.has(key)) continue;
     try {
       if (prevValue !== null) {
         window.localStorage.setItem(key, prevValue);
+        const readBack = window.localStorage.getItem(key);
+        if (readBack !== prevValue) {
+          throw new Error('Перевірка цілісності після відкату не збіглася.');
+        }
       }
+      restoredKeys.push(key);
     } catch (err) {
+      failedKeysSet.add(key);
       errors.push(
         `Не вдалося відновити ключ "${key}": ${err instanceof Error ? err.message : String(err)}`
       );
     }
   }
-  return { ok: errors.length === 0, errors };
+  const failedKeys = Array.from(failedKeysSet);
+  return { ok: errors.length === 0 && failedKeys.length === 0, restoredKeys, failedKeys, errors };
 }
 
 /**
@@ -216,9 +238,17 @@ export function applyRecoverableStorageWrites(
 
 const ALLOWED_RECOVERY_KEYS = new Set<string>(PORTABLE_STORAGE_KEYS);
 
+export type StartupRecoveryStatus =
+  | 'NO_RECOVERY_REQUIRED'
+  | 'RECOVERY_SUCCESS'
+  | 'RECOVERY_FAILED';
+
 export interface StartupRecoveryResult {
+  status: StartupRecoveryStatus;
   recovered: boolean;
   restoredKeys: string[];
+  failedKeys: string[];
+  journalRetained: boolean;
   errors: string[];
 }
 
@@ -226,14 +256,21 @@ let pendingStartupRecovery: StartupRecoveryResult | null = null;
 
 /**
  * Runs crash recovery synchronously BEFORE React mounts (`src/main.tsx`) so all hooks
- * hydrate directly from the restored pre-import snapshot (V5-045).
+ * hydrate directly from the restored pre-import snapshot (V5-045 / V5-052).
+ * Never drops RECOVERY_FAILED errors.
  */
 export function runStartupRecoveryOnce(): StartupRecoveryResult {
   const result = recoverInterruptedImportIfNeeded();
-  if (result.recovered) {
+  if (result.status === 'RECOVERY_SUCCESS' || result.status === 'RECOVERY_FAILED') {
     pendingStartupRecovery = result;
+  } else {
+    pendingStartupRecovery = null;
   }
   return result;
+}
+
+export function getStartupRecoveryResult(): StartupRecoveryResult | null {
+  return pendingStartupRecovery;
 }
 
 export function consumeStartupRecoveryResult(): StartupRecoveryResult | null {
@@ -243,30 +280,80 @@ export function consumeStartupRecoveryResult(): StartupRecoveryResult | null {
 }
 
 /**
+ * Retries startup recovery from Recovery Safe Mode without mounting main application hooks.
+ */
+export function retryStartupRecovery(): StartupRecoveryResult {
+  return runStartupRecoveryOnce();
+}
+
+/**
  * Checks on startup whether a previous import was interrupted abruptly before completion.
- * If a valid recovery journal is found, restores ONLY allowlisted portable keys and clears the journal.
+ * If a valid recovery journal is found, restores ONLY allowlisted portable keys and clears
+ * the journal ONLY after 100% verified restoration.
  */
 export function recoverInterruptedImportIfNeeded(): StartupRecoveryResult {
   if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
-    return { recovered: false, restoredKeys: [], errors: [] };
+    return {
+      status: 'NO_RECOVERY_REQUIRED',
+      recovered: false,
+      restoredKeys: [],
+      failedKeys: [],
+      journalRetained: false,
+      errors: [],
+    };
   }
 
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(IMPORT_RECOVERY_JOURNAL_KEY);
-  } catch {
-    return { recovered: false, restoredKeys: [], errors: [] };
+  } catch (err) {
+    return {
+      status: 'RECOVERY_FAILED',
+      recovered: false,
+      restoredKeys: [],
+      failedKeys: [IMPORT_RECOVERY_JOURNAL_KEY],
+      journalRetained: true,
+      errors: [
+        `Не вдалося прочитати журнал відновлення: ${err instanceof Error ? err.message : String(err)}`,
+      ],
+    };
   }
   if (!raw) {
-    return { recovered: false, restoredKeys: [], errors: [] };
+    return {
+      status: 'NO_RECOVERY_REQUIRED',
+      recovered: false,
+      restoredKeys: [],
+      failedKeys: [],
+      journalRetained: false,
+      errors: [],
+    };
   }
 
   try {
     const parsed = JSON.parse(raw) as Partial<RecoveryJournal>;
-    if (!parsed || typeof parsed !== 'object' || !parsed.snapshot || typeof parsed.snapshot !== 'object') {
-      window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
-      return { recovered: false, restoredKeys: [], errors: [] };
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !parsed.snapshot ||
+      typeof parsed.snapshot !== 'object' ||
+      Array.isArray(parsed.snapshot) ||
+      (parsed.keys !== undefined && !Array.isArray(parsed.keys))
+    ) {
+      try {
+        window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
+      } catch {
+        // ignore
+      }
+      return {
+        status: 'NO_RECOVERY_REQUIRED',
+        recovered: false,
+        restoredKeys: [],
+        failedKeys: [],
+        journalRetained: false,
+        errors: [],
+      };
     }
+
     // V5-013: Strictly filter recovery journal snapshot to allowlisted PORTABLE_STORAGE_KEYS with string|null values
     const filteredSnapshot: StorageSnapshot = {};
     for (const [k, v] of Object.entries(parsed.snapshot as Record<string, unknown>)) {
@@ -274,19 +361,52 @@ export function recoverInterruptedImportIfNeeded(): StartupRecoveryResult {
         filteredSnapshot[k] = v;
       }
     }
-    const restored = restoreStorageSnapshot(filteredSnapshot);
-    // W4 Follow-up: Only remove recovery journal after confirming restore succeeded 100%
-    if (restored.ok) {
+
+    const keysCount = Object.keys(filteredSnapshot).length;
+    if (keysCount === 0) {
       try {
         window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
       } catch {
         // ignore
       }
+      return {
+        status: 'NO_RECOVERY_REQUIRED',
+        recovered: false,
+        restoredKeys: [],
+        failedKeys: [],
+        journalRetained: false,
+        errors: [],
+      };
     }
+
+    const restored = restoreStorageSnapshot(filteredSnapshot);
+    if (!restored.ok) {
+      // V5-052: Retain recovery journal on failure so user can safely retry without data loss
+      return {
+        status: 'RECOVERY_FAILED',
+        recovered: false,
+        restoredKeys: restored.restoredKeys,
+        failedKeys: restored.failedKeys,
+        journalRetained: true,
+        errors: restored.errors,
+      };
+    }
+
+    // Remove recovery journal ONLY after 100% verified restoration
+    let journalRetained = false;
+    try {
+      window.localStorage.removeItem(IMPORT_RECOVERY_JOURNAL_KEY);
+    } catch {
+      journalRetained = true;
+    }
+
     return {
-      recovered: restored.ok && Object.keys(filteredSnapshot).length > 0,
-      restoredKeys: restored.ok ? Object.keys(filteredSnapshot) : [],
-      errors: restored.errors,
+      status: 'RECOVERY_SUCCESS',
+      recovered: true,
+      restoredKeys: restored.restoredKeys,
+      failedKeys: [],
+      journalRetained,
+      errors: [],
     };
   } catch {
     try {
@@ -294,6 +414,13 @@ export function recoverInterruptedImportIfNeeded(): StartupRecoveryResult {
     } catch {
       // ignore
     }
-    return { recovered: false, restoredKeys: [], errors: [] };
+    return {
+      status: 'NO_RECOVERY_REQUIRED',
+      recovered: false,
+      restoredKeys: [],
+      failedKeys: [],
+      journalRetained: false,
+      errors: [],
+    };
   }
 }
