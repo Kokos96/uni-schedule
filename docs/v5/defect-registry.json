@@ -1,6 +1,6 @@
 {
   "schema": "uni-schedule-v5-defect-registry/1.0",
-  "generatedAt": "2026-12-09",
+  "generatedAt": "2026-12-10",
   "baselines": {
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
@@ -15,7 +15,10 @@
     "wave5b1Head": "v5/wave5b1-data-integrity",
     "wave5b3Head": "v5/wave5b3-academic-parser-pwa",
     "wave5b2Head": "v5/wave5b2-backend-d1-cron",
-    "contingencyHotfixHead": "480868380ad73c6dad6383765b060ac95e6e787a"
+    "contingencyHotfixHead": "b25c37c96575b677b0d26c6544d71150af0c3436",
+    "wave5b4Head": "v5/wave5b4-security-ci-toolchain",
+    "backendToolchainCandidate": "9bb532d",
+    "frontendToolchainCandidate": "29a4eee"
   },
   "summary": {
     "totalFindings": 64,
@@ -33,11 +36,9 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "VERIFIED_FIXED_LOCAL": 47,
-      "FIXED_LOCAL_AWAITING_REVERIFICATION": 1,
-      "PARTIALLY_FIXED": 10,
-      "OPEN": 6,
-      "REOPENED": 0
+      "PARTIALLY_FIXED": 9,
+      "VERIFIED_FIXED_LOCAL": 54,
+      "OPEN": 1
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
@@ -58,11 +59,11 @@
     },
     "updated_at": "2026-12-09",
     "remainingNonVerified": {
-      "total": 17,
+      "total": 10,
       "P0": 0,
-      "P1": 2,
-      "P2": 10,
-      "P3": 5
+      "P1": 1,
+      "P2": 5,
+      "P3": 4
     }
   },
   "findings": [
@@ -188,13 +189,14 @@
       "regression_risk": "Low",
       "acceptance_criteria": "`npm ci && npm run test:unit` succeeds offline deterministically on Node 22.",
       "rollback": "Revert package.json/.nvmrc changes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "5eaf9cf",
       "verification": ".nvmrc (22) + engines in both package.json",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": ".nvmrc (22) & engines added, but tsx is undeclared in devDependencies (invoked via unpinned npx tsx) and engines >=20 contradicts node:sqlite (>=22.13).",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Pinned .nvmrc=22.23.5, engines.node>=22.13.0 <23.0.0 in root & workers/api, @types/node=22.15.3 (0d42617, fb6f5d9; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-005",
@@ -380,14 +382,15 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Admin auth uses native timingSafeEqual and dedicated rate-limit bucket verified in releases.test.ts.",
       "rollback": "Revert releases.ts / index.ts auth helper.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1B (V5.07 Security)",
       "commitSha": null,
       "verification": "workers/api/tests/w1b06AdminHardening.test.ts (2/2 PASS) + releases.test.ts (4/4 PASS)",
       "commit": "e7697ca",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Constant-time comparison & admin rate limit fixed, but 503 ADMIN_DISABLED config oracle remains at workers/api/src/routes/releases.ts:74-81.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Eliminated 503 ADMIN_DISABLED config oracle in authorizeReleaseAdmin; constant-time compare against sentinel returns identical 401 UNAUTHORIZED (96c8c24; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-011",
@@ -520,7 +523,8 @@
       "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval.",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/0 advisories (wrangler@4.171.1 passes 72/72; vite@8 requires manualChunks function migration).",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Main Wave 5B.4 branch has 0 runtime advisories (npm audit --omit=dev), 2 root dev (vite/esbuild) + 6 api dev-CLI (wrangler tree). Isolated candidates v5/toolchain-backend-wrangler (9bb532d) & v5/toolchain-frontend-vite8 (29a4eee) both achieve 0/0 advisories and pass full suites; awaiting Owner integration decision."
     },
     {
       "id": "V5-015",
@@ -1020,7 +1024,7 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unknown group lookup is O(1) indexed; device link #11 returns 429/400.",
       "rollback": "Revert route changes.",
-      "status": "FIXED_LOCAL_AWAITING_REVERIFICATION",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 2 (V5.07 Backend/D1)",
       "commitSha": null,
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (indexed group_name_norm + 10-device cap PASS)",
@@ -1028,7 +1032,8 @@
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "10-device cap implemented, but university_groups.group_name_norm (0012:26-29) has no backfill and zero writers — making the index dead and forcing fallback scans.",
       "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
-      "wave5b2_note": "All 4 university_groups writers populate group_name_norm, B-tree index seek verified (9d0ad20); reviewer c58ea0a3 found 0013 SQL/TS drift & LIMIT 1 -> fixed in c50fefd, awaiting quick reverification in Wave 5B.6."
+      "wave5b2_note": "All 4 university_groups writers populate group_name_norm, B-tree index seek verified (9d0ad20); reviewer c58ea0a3 found 0013 SQL/TS drift & LIMIT 1 -> fixed in c50fefd, awaiting quick reverification in Wave 5B.6.",
+      "wave5b4_note": "Post-review commit c50fefd (0013 SQL/TS byte-for-byte parity + LIMIT 2 ambiguity guard) independently verified by reviewer 111c2b1e."
     },
     {
       "id": "V5-031",
@@ -1755,10 +1760,11 @@
       "reproduction": "Inspect package.json & workers/api/package.json devDependencies; run npm run test:unit offline in a clean node_modules.",
       "root_cause": "Relying on implicit npx download instead of pinned devDependency.",
       "remediation": "Add pinned `tsx` to devDependencies in package.json (and workers/api/package.json) and invoke `tsx --test` directly.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Build/CI & Backend audits.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Pinned exact tsx@4.23.15 in both package.json files & lockfiles; zero npx tsx in package scripts or CI; clean npm ci verified (0d42617; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-054",
@@ -1820,10 +1826,11 @@
       "reproduction": "Run npm run test:api on Node 20.x.",
       "root_cause": "engines.node not tightened when Wave 2 introduced node:sqlite test harness.",
       "remediation": "Update engines.node in both package.json files to `>=22.13.0 <23.0.0`.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Tightened engines.node to >=22.13.0 <23.0.0 matching unflagged node:sqlite and CI .nvmrc (0d42617; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-057",
@@ -1839,10 +1846,11 @@
       "reproduction": "Place `${x}` on the line after `SELECT * FROM t` -> static-quality-gate exits 0.",
       "root_cause": "Line-by-line regex scanning and incomplete file list.",
       "remediation": "Include public/sw.js and scan multi-line template literals for SQL interpolation.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "static-quality-gate.mjs now scans public/sw.js (148 files) and multi-line SQL template literals; positive/negative fixtures in w5b4StaticQualityGate.test.ts (471e133; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-058",
@@ -1922,10 +1930,11 @@
       "reproduction": "Inspect vercel.json line 29.",
       "root_cause": "Generic wildcard used during multi-environment setup.",
       "remediation": "Pin connect-src to the exact production Worker origin (or custom API domain) when finalizing production config.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Security re-audit.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Removed *.workers.dev wildcard from vercel.json connect-src; pinned exact production & staging Worker origins; strict script-src SHA-256 hashes verified (fb6f5d9; verified by reviewer 111c2b1e)."
     },
     {
       "id": "V5-062",
@@ -1986,13 +1995,14 @@
       "reproduction": "Inspect listed files and lines.",
       "root_cause": "Accumulated configuration drift across v4.x releases.",
       "remediation": "Clean up metadata/env docs and add tsconfig.test.json check in CI during pre-release polish.",
-      "status": "OPEN",
+      "status": "PARTIALLY_FIXED",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
-      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
+      "wave5b4_note": "Removed stale v4.4.2 meta tag, legacy staging preview URLs, updated .dev.vars.example, added tsconfig.test.json + CI step (fb6f5d9, da8c853). Remaining: expand tsconfig.test.json beyond 5/60 unit test files & add typecheck:tests to check:all in Wave 5B.5."
     }
   ],
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-10",
   "deferredOwnerIssues": [
     {
       "notionId": "U59",

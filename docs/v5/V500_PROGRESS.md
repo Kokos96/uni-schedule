@@ -28,3 +28,13 @@
 - **Canonical Findings (`64` Total):** `VERIFIED_FIXED_LOCAL: 47` | `FIXED_LOCAL_AWAITING_REVERIFICATION: 1 (V5-030)` | `PARTIALLY_FIXED: 10` | `OPEN: 6` | `REOPENED: 0` (`P0: 0 | P1: 2 | P2: 10 | P3: 5`).
 - **Contingency Hotfix:** `hotfix/v4.4.3-academic-2027` @ `480868380ad73c6dad6383765b060ac95e6e787a` (verified locally, NOT published).
 - **Production:** FROZEN at `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118`.
+
+## Wave 5B.4 — Security, CI & Toolchain Hardening (2026-12-10)
+
+- **Status:** COMPLETED LOCALLY — STOPPED AT OWNER GATE
+- **Branch:** `v5/wave5b4-security-ci-toolchain` (implementation `da8c853`)
+- **Tests:** **388/388 PASS** (`300` frontend + `88` backend); `lint:static` `148` files PASS; `vite build` `401.63 kB` raw / `117.30 kB` gzip.
+- **Canonical Findings (`64` Total):** `VERIFIED_FIXED_LOCAL: 54` | `FIXED_LOCAL_AWAITING_REVERIFICATION: 0` | `PARTIALLY_FIXED: 9` | `OPEN: 1` | `REOPENED: 0` (`P0: 0 | P1: 1 | P2: 5 | P3: 4`).
+- **Isolated Toolchain Candidates (NOT integrated):** `v5/toolchain-backend-wrangler` (`9bb532d`, 0/0) & `v5/toolchain-frontend-vite8` (`29a4eee`, 0/0, `389.22 kB` / `106.82 kB` gz, `2.00s` build).
+- **Contingency Hotfix (NOT published):** `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436`.
+- **Production:** FROZEN at `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118`.

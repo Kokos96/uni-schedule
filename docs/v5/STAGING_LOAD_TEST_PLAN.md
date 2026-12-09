@@ -14,3 +14,14 @@
 2. Seed synthetic test users (`100`, `500`, `1000` mock push endpoints routed to a staging sink Worker returning HTTP `201` / `429` / `410`).
 3. Trigger staging Cron ticks on 5-minute intervals and verify D1 `rows_read`/`rows_written`, Worker CPU time, subrequest count, and queue drain latency.
 4. Verify concurrent `GET /api/schedule` refresh storms (10 simultaneous requests) leave exact 1x `schedule_entries` and monotonic `last_synced_at`.
+
+## Wave 5B.4 — Corrected Official Cloudflare Workers Quotas (2026-02-11 Update)
+
+- **Official Sources Verified:** `developers.cloudflare.com/workers/platform/limits/` & `2026-02-11-subrequests-limit` changelog.
+- **Official Platform Quotas (Distinguished from Application-Configured Caps):**
+  - **Workers Free Plan:** **50 external subrequests** per invocation + separate **1,000 subrequests to Cloudflare services** per invocation; 10 ms CPU limit.
+  - **Workers Paid Plan ($5/mo):** **10,000 subrequests per invocation** by default (configurable up to 10,000,000 via `[limits] subrequests = ...` in `wrangler.toml`); 30s HTTP / 300s Cron CPU limit.
+- **Application-Configured Budget vs Platform Quota:**
+  - `MAX_PUSH_SUBREQUESTS_PER_TICK` (`40` Free / `900` default Paid in `scheduler.ts`) is an **application-level safety cap**, NOT the Paid platform ceiling (`10,000` default).
+  - Wave 5B.2 benchmark numbers (`360` max simultaneous morning subs on Free `40/tick` for 45m window; `5,000` in 25m on Paid `900/tick`) apply strictly to those application-configured caps and specific expiration windows (`before_lesson` = 15m -> 3 ticks, `exam_1h` = 20m -> 4 ticks, `morning` = 45m -> 9 ticks).
+  - **Honest Caveat:** Local Node 22 + `node:sqlite` + mock HTTP `201` does NOT measure live Cloudflare D1 row-read billing, concurrent outgoing connection pooling, or real APNs/FCM device delivery.

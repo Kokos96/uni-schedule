@@ -29,3 +29,11 @@
 - **Verification:** `tsc --noEmit` (frontend + backend) PASS; academic & winter cache tests PASS.
 - **Key Dates:** `2026-12-22` (Staging Readiness Review) -> `2026-12-27` (Contingency Go/No-Go) -> `2027-01-01` (Calendar boundary).
 - **Rollback Plan:** Instant Vercel deployment rollback + `wrangler rollback` back to `v4.4.2` (`a07777d` / `dpl_5W74j4uhhYTKmkEZgcDsBe1C8C66`, zero D1 schema changes).
+
+## Wave 5B.4 — Contingency Hotfix Gap-Guard Update (`b25c37c`)
+
+- **Branch:** `hotfix/v4.4.3-academic-2027`
+- **Previous Checkpoint (Preserved as Parent):** `480868380ad73c6dad6383765b060ac95e6e787a`
+- **Updated Verified HEAD SHA:** `b25c37c96575b677b0d26c6544d71150af0c3436`
+- **Delta:** Added ONLY the minimal 17-line `V5-017` disjoint empty-window coverage gap guard to `workers/api/src/routes/universities.ts` (zero unrelated v5 changes, zero D1 migrations, zero Backup v3, zero SW39 changes).
+- **Verification:** `tsc --noEmit` (FE + BE) PASS; academic & winter cache tests 7/7 PASS. **NOT PUBLISHED.**

@@ -19,3 +19,11 @@
 - Verified directly on built artifacts (`dist/index.html` [0] & [1], `dist/offline.html` [0]): **3/3 byte-for-byte MATCH (`IN_VERCEL_CSP=true`)**.
 - Playwright E2E across all 5 tabs & `/offline.html`: **`0` `securitypolicyviolation` events**.
 - `style-src 'unsafe-inline'` rationale preserved: required by Framer Motion runtime inline styles, `index.html:13` canvas bootstrap, and `public/offline.html:9-98`.
+
+## Wave 5B.4 — Security Hardening & Independent Review (`111c2b1e`) Summary (2026-12-10)
+
+- **Admin API (`V5-010`, `96c8c24`):** Eliminated `503 ADMIN_DISABLED` oracle; `authorizeReleaseAdmin` always performs constant-time comparison and returns identical `401 UNAUTHORIZED`.
+- **CSP (`V5-061`, `fb6f5d9`):** Removed `*.workers.dev` wildcard; pinned exact production & staging Worker origins.
+- **Static Gate (`V5-057`, `471e133`):** Included `public/sw.js` and multi-line SQL template checks.
+- **Supply Chain (`V5-053`, `0d42617`):** Eliminated unpinned `npx tsx` downloads; pinned `tsx@4.23.15` in lockfiles.
+- **Independent Reviewer (`111c2b1e` on `da8c853`):** Verified 7 findings (`V5-004`, `V5-056`, `V5-053`, `V5-010`, `V5-057`, `V5-061`, `V5-030`) as `VERIFIED_FIXED_LOCAL`; `V5-064` & `V5-014` honestly retained as `PARTIALLY_FIXED`.
