@@ -1,6 +1,6 @@
 {
   "schema": "uni-schedule-v5-defect-registry/1.0",
-  "generatedAt": "2026-12-08",
+  "generatedAt": "2026-12-09",
   "baselines": {
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
@@ -73,7 +73,8 @@
       "commitSha": "62cb111",
       "verification": "workers/api/tests/releases.test.ts (4/4 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Backend releases.test.ts catalog isolation is fixed, but 4.4.0 & 4.4.0.1 remain publicationStatus:'draft' in src/data/releases.ts:85-101."
+      "wave5Note": "Backend releases.test.ts catalog isolation is fixed, but 4.4.0 & 4.4.0.1 remain publicationStatus:'draft' in src/data/releases.ts:85-101.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-002",
@@ -105,7 +106,8 @@
       "commitSha": "389a52b",
       "verification": ".github/workflows/ci.yml + lint:static (137 files, 0 violations)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "CI workflow (.github/workflows/ci.yml), static-quality-gate, workers/api lockfile & test scripts verified."
+      "wave5Note": "CI workflow (.github/workflows/ci.yml), static-quality-gate, workers/api lockfile & test scripts verified.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-003",
@@ -136,7 +138,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (b8d6932): Unified BACKUP_APP_VERSION = INSTALLED_APP_VERSION (src/utils/backup.ts), workers/api/package.json version = 4.4.2, and GET /api/health returning INSTALLED_APP_VERSION. Guarded by tests/unit/w4CleanupVersionHygiene.test.ts.",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "Unified 4.4.2 across package.json, workers/api/package.json, releaseMeta.ts, backup.ts, and /api/health."
+      "wave5Note": "Unified 4.4.2 across package.json, workers/api/package.json, releaseMeta.ts, backup.ts, and /api/health.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-004",
@@ -165,7 +168,8 @@
       "commitSha": "5eaf9cf",
       "verification": ".nvmrc (22) + engines in both package.json",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": ".nvmrc (22) & engines added, but tsx is undeclared in devDependencies (invoked via unpinned npx tsx) and engines >=20 contradicts node:sqlite (>=22.13)."
+      "wave5Note": ".nvmrc (22) & engines added, but tsx is undeclared in devDependencies (invoked via unpinned npx tsx) and engines >=20 contradicts node:sqlite (>=22.13).",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-005",
@@ -197,7 +201,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB raw and <125 kB gz targets met) via genuine lazy loading of FirstLaunchOnboarding, WhatsNewModal, UpdateHistoryModal, releases catalog, university adapter registry (lnuAdapter/lnuParser), DesktopWinterFrame, SnowfallLayer, CozyWinterScene, AcademicSessionSheet (+ ModalDrawer & useBottomSheetSwipe), AcademicEventDrawer, HistoricalAttendanceSection, and Gear->GearSix deduplication. Guarded by tests/unit/w4BundleSplitGuard.test.ts.",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion."
+      "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion.",
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
     },
     {
       "id": "V5-006",
@@ -229,7 +234,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (8c82efe): Eliminated eager startup coupling to SettingsView/backup.ts/NotificationsSettingsSection by extracting src/constants/events.ts (PUSH_PREFS_UPDATED_EVENT) and src/utils/backupMerge.ts (pure merge helpers) and updating App.tsx + 4 hooks (useAttendance, useNotes, useDeadlines, useAcademicCalendar). Synchronous runStartupRecoveryOnce() in src/main.tsx preserved before React mount (V5-045).",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "App.tsx uses type-only backup imports, constants/events.ts, and lazy SettingsView; main.tsx imports only backupRecovery.ts."
+      "wave5Note": "App.tsx uses type-only backup imports, constants/events.ts, and lazy SettingsView; main.tsx imports only backupRecovery.ts.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-007",
@@ -261,7 +267,8 @@
       "verification": "workers/api/tests/w1b01PushSecurity.test.ts (4/4 PASS)",
       "commit": "4152a00",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "webPush.ts:275-359 & push.ts:179-186 enforce explicit HTTPS allowlist, redirect:'error', 5s timeout, body cancel."
+      "wave5Note": "webPush.ts:275-359 & push.ts:179-186 enforce explicit HTTPS allowlist, redirect:'error', 5s timeout, body cancel.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-008",
@@ -292,7 +299,8 @@
       "commit": "f800a31",
       "wave4Note": "Wave 1B + Wave 4 (c9882ae): Removed 'unsafe-inline' from vercel.json Content-Security-Policy script-src via deterministic SHA-256 hashes of all 3 inline scripts (theme-bootstrap, index.html SW registration, public/offline.html). Verified 0 securitypolicyviolation events in Playwright E2E across all 5 tabs and /offline.html, guarded by tests/unit/w4CspScriptHashGuard.test.ts. style-src 'unsafe-inline' intentionally retained for Framer Motion.",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "vercel.json:7-30 security headers + hash-pinned script-src (0 unsafe-inline); all 3 built-artifact SHA-256 hashes verified byte-for-byte + 0 Playwright CSP violations."
+      "wave5Note": "vercel.json:7-30 security headers + hash-pinned script-src (0 unsafe-inline); all 3 built-artifact SHA-256 hashes verified byte-for-byte + 0 Playwright CSP violations.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-009",
@@ -323,7 +331,8 @@
       "verification": "workers/api/tests/w1b05CachePolicy.test.ts (2/2 PASS)",
       "commit": "074b172",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "security.ts:96-116 defaults to Cache-Control: no-store on private/auth endpoints; public catalog explicitly opts into max-age=300."
+      "wave5Note": "security.ts:96-116 defaults to Cache-Control: no-store on private/auth endpoints; public catalog explicitly opts into max-age=300.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-010",
@@ -352,7 +361,8 @@
       "verification": "workers/api/tests/w1b06AdminHardening.test.ts (2/2 PASS) + releases.test.ts (4/4 PASS)",
       "commit": "e7697ca",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Constant-time comparison & admin rate limit fixed, but 503 ADMIN_DISABLED config oracle remains at workers/api/src/routes/releases.ts:74-81."
+      "wave5Note": "Constant-time comparison & admin rate limit fixed, but 503 ADMIN_DISABLED config oracle remains at workers/api/src/routes/releases.ts:74-81.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-011",
@@ -384,7 +394,8 @@
       "verification": "tests/unit/w1b07ExternalUrlValidation.test.ts (2/2 PASS)",
       "commit": "14598b2",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "url.ts:5-24 normalizeExternalUrl enforced across all 6 dynamic href sites; 0 DOM injection sinks in src/."
+      "wave5Note": "url.ts:5-24 normalizeExternalUrl enforced across all 6 dynamic href sites; 0 DOM injection sinks in src/.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-012",
@@ -417,7 +428,8 @@
       "verification": "h01SafeMigration.test.ts (18/18 PASS) + w3_safe_migration_e2e.py (2-context E2E PASS)",
       "commit": "e3849c1",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "backup.ts enforces 2 MiB byte cap, depth 12, record caps, reviver secret/proto rejection, isSafeHttpUrl, and secret-free export."
+      "wave5Note": "backup.ts enforces 2 MiB byte cap, depth 12, record caps, reviver secret/proto rejection, isSafeHttpUrl, and secret-free export.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-013",
@@ -449,7 +461,8 @@
       "verification": "w3GroupCSafeMigration.test.ts (rejects __proto__ eventId & filters recovery journal to PORTABLE_STORAGE_KEYS)",
       "commit": "e3849c1",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "backup.ts:583-587 rejects __proto__ eventId values; backupRecovery.ts:217,270-276 restricts snapshot keys to PORTABLE_STORAGE_KEYS."
+      "wave5Note": "backup.ts:583-587 rejects __proto__ eventId values; backupRecovery.ts:217,270-276 restricts snapshot keys to PORTABLE_STORAGE_KEYS.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-014",
@@ -481,7 +494,8 @@
       "commit": "389a52b, b62e376",
       "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval.",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/0 advisories (wrangler@4.171.1 passes 72/72; vite@8 requires manualChunks function migration)."
+      "wave5Note": "0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/0 advisories (wrangler@4.171.1 passes 72/72; vite@8 requires manualChunks function migration).",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-015",
@@ -512,7 +526,8 @@
       "verification": "workers/api/tests/w1b08CorsAndPrivacy.test.ts (3/3 PASS)",
       "commit": "4f0cae9",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "security.ts:59-61 fails closed on empty ALLOWED_ORIGINS with REQUIRE_TOKEN_PEPPER=true; Referrer-Policy: no-referrer; pathname-only diagnostics."
+      "wave5Note": "security.ts:59-61 fails closed on empty ALLOWED_ORIGINS with REQUIRE_TOKEN_PEPPER=true; Referrer-Policy: no-referrer; pathname-only diagnostics.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-016",
@@ -543,7 +558,8 @@
       "commitSha": "a8a4497",
       "verification": "tests/unit/w1a01AcademicDateBomb.test.ts (4/4 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Backend & getAllowedHistoryBounds handle 2027, but frontend useScheduleSource.ts:600-607 still passes CURRENT_ACADEMIC_SEMESTER (endDate:'2026-12-31'), blocking >=2027-01-01 on-demand backfill."
+      "wave5Note": "Backend & getAllowedHistoryBounds handle 2027, but frontend useScheduleSource.ts:600-607 still passes CURRENT_ACADEMIC_SEMESTER (endDate:'2026-12-31'), blocking >=2027-01-01 on-demand backfill.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-017",
@@ -572,7 +588,8 @@
       "commitSha": "c5fee22",
       "verification": "workers/api/tests/w1a02WinterCache.test.ts (1/1 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Backend caches empty windows, but frontend useScheduleSource.ts:410 calls writeCachedSchedule(received) without {allowEmptySlice:true}, so scheduleCache.ts:203 discards valid empty Winter Session windows when prior lessons exist."
+      "wave5Note": "Backend caches empty windows, but frontend useScheduleSource.ts:410 calls writeCachedSchedule(received) without {allowEmptySlice:true}, so scheduleCache.ts:203 discards valid empty Winter Session windows when prior lessons exist.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-018",
@@ -602,7 +619,8 @@
       "commitSha": "2fe9b36",
       "verification": "tests/unit/w1a03CancelledLessons.test.ts (1/1 PASS)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "lnuParser.ts:281-283,313 + scheduleNormalizer.ts:193,250-252 + schedule.ts:138-143 filter cancelled lessons consistently with backend."
+      "wave5Note": "lnuParser.ts:281-283,313 + scheduleNormalizer.ts:193,250-252 + schedule.ts:138-143 filter cancelled lessons consistently with backend.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-019",
@@ -630,7 +648,8 @@
       "commitSha": "836b9c1",
       "verification": "workers/api/tests/w1a04PushParity.test.ts (3/3 PASS)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "scheduler.ts:2-7,247-262,1158-1185 shares parallelGroups logic and filters Friday weekly summary through filterLessonsForPush()."
+      "wave5Note": "scheduler.ts:2-7,247-262,1158-1185 shares parallelGroups logic and filters Friday weekly summary through filterLessonsForPush().",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-020",
@@ -659,7 +678,8 @@
       "commitSha": "4c4085a, 96121c3",
       "verification": "workers/api/tests/w1a05GroupCanonicalization.test.ts (4/4 PASS)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "groupCanonicalization.ts:15-87 wired into profile.ts, academic.ts, and scheduler.ts."
+      "wave5Note": "groupCanonicalization.ts:15-87 wired into profile.ts, academic.ts, and scheduler.ts.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-021",
@@ -687,7 +707,8 @@
       "verification": "workers/api/tests/w1b04CatalogIntegrity.test.ts (1/1 PASS)",
       "commit": "ea2283c",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "universities.ts:1039-1050 derives verifiedFacultyId exclusively from validation.verified?.facultyId."
+      "wave5Note": "universities.ts:1039-1050 derives verifiedFacultyId exclusively from validation.verified?.facultyId.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-022",
@@ -716,7 +737,8 @@
       "verification": "w3GroupBParserTzSw.test.ts + lnuParser.test.ts (19/19 PASS)",
       "commit": "7aecb09",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "4 of 5 parser sub-issues fixed, but lnuParser.ts:258-262 still drops metadata spans preceding p_name/wish_gr_2 and splits mixed p_name+wish_gr_2 blocks."
+      "wave5Note": "4 of 5 parser sub-issues fixed, but lnuParser.ts:258-262 still drops metadata spans preceding p_name/wish_gr_2 and splits mixed p_name+wish_gr_2 blocks.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-023",
@@ -747,7 +769,8 @@
       "verification": "w3GroupBParserTzSw.test.ts (Kyiv rolling window & 23:56..23:59 midnight wrap PASS)",
       "commit": "7aecb09",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "Kyiv timezone rolling window in lnuAdapter.ts:338-343 & universities.ts:625-626; modulo-1440 midnight wrap in scheduler.ts:74-82."
+      "wave5Note": "Kyiv timezone rolling window in lnuAdapter.ts:338-343 & universities.ts:625-626; modulo-1440 midnight wrap in scheduler.ts:74-82.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-024",
@@ -775,7 +798,8 @@
       "verification": "w3GroupBParserTzSw.test.ts (multi-day endDate session interval & summary PASS)",
       "commit": "7aecb09",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "academicCalendar.ts:472-521 applies getEffectiveEventEndDate() consistently across interval & summary helpers."
+      "wave5Note": "academicCalendar.ts:472-521 applies getEffectiveEventEndDate() consistently across interval & summary helpers.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-025",
@@ -804,7 +828,8 @@
       "verification": "workers/api/tests/w2FollowupRealD1.test.ts (Real SQLite 3) + w1a06D1Concurrency.test.ts (5/5 PASS)",
       "commit": "4e16a3f, b3be8d4, 2312bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "persistScheduleWindowAtomically fixed normal path, but publishMetadataStmt (universities.ts:840-859) lacks last_synced_at<=? guard, empty-window path (686-717) runs unguarded DELETE, and handleGetScheduleHistory (1139-1214) still uses random UUIDs."
+      "wave5Note": "persistScheduleWindowAtomically fixed normal path, but publishMetadataStmt (universities.ts:840-859) lacks last_synced_at<=? guard, empty-window path (686-717) runs unguarded DELETE, and handleGetScheduleHistory (1139-1214) still uses random UUIDs.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-026",
@@ -836,7 +861,8 @@
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (3/3 PASS) + loadSimulation.test.ts (1/1 PASS) + wave2-benchmark.ts (-90.5% D1 reads @ 1000 subs)",
       "commit": "7b99159, c1329f3, 715004b",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Batched queries & VAPID cache fixed, but: (1) real */5 Cron drops deferred tail subscribers at diff=5 (scheduler.ts:74-82); (2) retries (up to 3x fetch) overshoot 1,000 subrequest cap; (3) failed notification_logs dedup_key blocks retries."
+      "wave5Note": "Batched queries & VAPID cache fixed, but: (1) real */5 Cron drops deferred tail subscribers at diff=5 (scheduler.ts:74-82); (2) retries (up to 3x fetch) overshoot 1,000 subrequest cap; (3) failed notification_logs dedup_key blocks retries.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-027",
@@ -866,7 +892,8 @@
       "verification": "workers/api/tests/w1b03NetworkTimeouts.test.ts (2/2 PASS)",
       "commit": "3e28782",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "All 5 backend fetch() calls enforce AbortSignal.timeout (5000-8000ms) and body cancellation."
+      "wave5Note": "All 5 backend fetch() calls enforce AbortSignal.timeout (5000-8000ms) and body cancellation.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-028",
@@ -898,7 +925,8 @@
       "verification": "workers/api/tests/w2CronAndRetention.test.ts (Real SQLite 3 TTL prune preserving history_backfill:%)",
       "commit": "7b99159",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "pruneOperationalTables() (scheduler.ts:913-957) runs daily 03:00-03:04 Kyiv using 0012 TTL indexes while preserving history_backfill:% and user data."
+      "wave5Note": "pruneOperationalTables() (scheduler.ts:913-957) runs daily 03:00-03:04 Kyiv using 0012 TTL indexes while preserving history_backfill:% and user data.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-029",
@@ -929,7 +957,8 @@
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (Real SQLite 3 EXPLAIN QUERY PLAN PASS)",
       "commit": "f030064",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "Real SQLite EXPLAIN QUERY PLAN confirms index SEARCH on 0011/0012 indexes (minor: partial index could avoid temp B-tree on push_subscriptions)."
+      "wave5Note": "Real SQLite EXPLAIN QUERY PLAN confirms index SEARCH on 0011/0012 indexes (minor: partial index could avoid temp B-tree on push_subscriptions).",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-030",
@@ -960,7 +989,8 @@
       "verification": "workers/api/tests/w2D1IndexesAndCap.test.ts (indexed group_name_norm + 10-device cap PASS)",
       "commit": "f030064",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "10-device cap implemented, but university_groups.group_name_norm (0012:26-29) has no backfill and zero writers — making the index dead and forcing fallback scans."
+      "wave5Note": "10-device cap implemented, but university_groups.group_name_norm (0012:26-29) has no backfill and zero writers — making the index dead and forcing fallback scans.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-031",
@@ -990,7 +1020,8 @@
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts + releases.test.ts (7/7 PASS)",
       "commit": "c421bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Clock-skew clamp & release dispatch cap fixed, but push.ts:227-256 ignores meta.changes===0 on conflict race (returning 201 subscribed:true) and push.ts:322-548 prefs upsert is non-atomic RMW."
+      "wave5Note": "Clock-skew clamp & release dispatch cap fixed, but push.ts:227-256 ignores meta.changes===0 on conflict race (returning 201 subscribed:true) and push.ts:322-548 prefs upsert is non-atomic RMW.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-032",
@@ -1022,7 +1053,8 @@
       "verification": "workers/api/tests/w2SyncThrottleLogging.test.ts (0 writes on 10 GETs + sanitized 500 log PASS)",
       "commit": "c421bb4",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "last_seen_at throttle & structured error logging fixed, but checkAcademicSourcesFreshness (academic.ts:430) is still never wired into Cron or index.ts."
+      "wave5Note": "last_seen_at throttle & structured error logging fixed, but checkAcademicSourcesFreshness (academic.ts:430) is still never wired into Cron or index.ts.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-033",
@@ -1052,7 +1084,8 @@
       "verification": "w3GroupAUxA11y.test.ts (buildResetSettings preserves live universityProfile)",
       "commit": "2cd3586",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "useSettings.ts:27-36,343-350 buildResetSettings preserves universityProfile, scheduleSourceMode, electives, track, parallelGroups."
+      "wave5Note": "useSettings.ts:27-36,343-350 buildResetSettings preserves universityProfile, scheduleSourceMode, electives, track, parallelGroups.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-034",
@@ -1081,7 +1114,8 @@
       "verification": "w3GroupAUxA11y.test.ts (DeadlinesView uses active live schedule)",
       "commit": "2cd3586",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "DeadlinesView.tsx:36,64,79-83 & App.tsx:1082 bind active scheduleSource.schedule."
+      "wave5Note": "DeadlinesView.tsx:36,64,79-83 & App.tsx:1082 bind active scheduleSource.schedule.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-035",
@@ -1111,7 +1145,8 @@
       "verification": "w3GroupAUxA11y.test.ts (AnimatePresence custom functional swipe exit + pointer-events-none)",
       "commit": "2cd3586",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "ModalDrawer.tsx:186-225 uses custom swipe ref for 0.01s exit & pointerEvents:'none'."
+      "wave5Note": "ModalDrawer.tsx:186-225 uses custom swipe ref for 0.01s exit & pointerEvents:'none'.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-036",
@@ -1140,7 +1175,8 @@
       "verification": "w3GroupAUxA11y.test.ts (LIFO overlayStack Escape routing + mobile PremiumSelect focus trap)",
       "commit": "2cd3586",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "ModalDrawer.tsx & PremiumSelect.tsx coordinate via overlayStack.ts LIFO stack + mobile sheet Tab trap."
+      "wave5Note": "ModalDrawer.tsx & PremiumSelect.tsx coordinate via overlayStack.ts LIFO stack + mobile sheet Tab trap.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-037",
@@ -1170,7 +1206,8 @@
       "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
       "commit": "2cd3586",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Attendance Clear All enqueues tombstones, but App.tsx:812-822 only removes localStorage key for academic completions instead of calling academicCalendar.replaceCompletions({}), leaving stale UI and server resurrection."
+      "wave5Note": "Attendance Clear All enqueues tombstones, but App.tsx:812-822 only removes localStorage key for academic completions instead of calling academicCalendar.replaceCompletions({}), leaving stale UI and server resurrection.",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-038",
@@ -1206,7 +1243,8 @@
       "verification": "w3GroupAUxA11y.test.ts (SidebarNav modes, Arrow-key overlay guard, 44px close button)",
       "commit": "2cd3586",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Touch targets & ARIA fixed, but 4 core hooks still return unmemoized fresh objects every render and App.tsx:544-548 / useAcademicCalendar.ts still perform side effects inside state updaters."
+      "wave5Note": "Touch targets & ARIA fixed, but 4 core hooks still return unmemoized fresh objects every render and App.tsx:544-548 / useAcademicCalendar.ts still perform side effects inside state updaters.",
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
     },
     {
       "id": "V5-039",
@@ -1234,7 +1272,8 @@
       "commitSha": "47abda0",
       "verification": "tests/unit/w1a07PwaUpdateLifecycle.test.ts (4/4 PASS)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "useOnlineStatus.ts:61-74,146-150 evaluates userRequestedUpdate before !hadControllerAtMount."
+      "wave5Note": "useOnlineStatus.ts:61-74,146-150 evaluates userRequestedUpdate before !hadControllerAtMount.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-040",
@@ -1263,7 +1302,8 @@
       "commitSha": "5e1b773",
       "verification": "tests/unit/w1a08AttendanceQueue.test.ts (3/3 PASS)",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "attendanceSync.ts:147-231,305-379 quarantines invalid mutations and chunks valid batches (250 items / 96 KiB)."
+      "wave5Note": "attendanceSync.ts:147-231,305-379 quarantines invalid mutations and chunks valid batches (250 items / 96 KiB).",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-041",
@@ -1294,7 +1334,8 @@
       "verification": "tests/unit/w1a09StaleAttendanceRace.test.ts (2/2 PASS)",
       "commit": "710b356, b3be8d4",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "useAttendance.ts:74-88,220,251 merges remoteRecords + remainingQueue against latest inside pure setRecords updater."
+      "wave5Note": "useAttendance.ts:74-88,220,251 merges remoteRecords + remainingQueue against latest inside pure setRecords updater.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-042",
@@ -1322,7 +1363,8 @@
       "verification": "w3GroupBParserTzSw.test.ts (SHELL_CACHE alignment for /manifest.json & /icons/*)",
       "commit": "7aecb09",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Manifest/icons moved to SHELL_CACHE, but CACHE_VERSION remains v39 and handleNavigation (sw.js:139-156) still overwrites active SHELL_CACHE HTML from network."
+      "wave5Note": "Manifest/icons moved to SHELL_CACHE, but CACHE_VERSION remains v39 and handleNavigation (sw.js:139-156) still overwrites active SHELL_CACHE HTML from network.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-043",
@@ -1350,7 +1392,8 @@
       "verification": "w3GroupBParserTzSw.test.ts (10s deferred URL.revokeObjectURL for iOS WebKit)",
       "commit": "7aecb09, e3849c1",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "BackupSection.tsx:202 defers URL.revokeObjectURL by 10_000 ms."
+      "wave5Note": "BackupSection.tsx:202 defers URL.revokeObjectURL by 10_000 ms.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-044",
@@ -1378,7 +1421,8 @@
       "verification": "w3GroupCSafeMigration.test.ts (dated local attendance wins over undated v1)",
       "commit": "e3849c1",
       "wave5Verdict": "REOPENED",
-      "wave5Note": "Live Merge STILL overwrites dated local attendance with undated v1 records: App.tsx:760 -> useAttendance.ts:232-239 stamps updatedAt: r.updatedAt ?? nowIso BEFORE deduplicateAttendanceRecords()."
+      "wave5Note": "Live Merge STILL overwrites dated local attendance with undated v1 records: App.tsx:760 -> useAttendance.ts:232-239 stamps updatedAt: r.updatedAt ?? nowIso BEFORE deduplicateAttendanceRecords().",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-045",
@@ -1410,7 +1454,8 @@
       "verification": "w3_safe_migration_e2e.py Context C (synchronous main.tsx pre-hydration crash recovery PASS)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Synchronous happy-path recovery before createRoot() is fixed, but failed rollback (restored.ok===false) silently boots app on partially wiped storage and triggers sync (see V5-052)."
+      "wave5Note": "Synchronous happy-path recovery before createRoot() is fixed, but failed rollback (restored.ok===false) silently boots app on partially wiped storage and triggers sync (see V5-052).",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-046",
@@ -1439,7 +1484,8 @@
       "verification": "w3GroupCSafeMigration.test.ts (ViewportMigrationCard stays mounted across rapid taps <500ms)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Rapid-tap self-unmount fixed, but iPad is still matched via isIosDevice() and setTimeout(recordSample, 600) polls indefinitely while hidden/focused."
+      "wave5Note": "Rapid-tap self-unmount fixed, but iPad is still matched via isIosDevice() and setTimeout(recordSample, 600) polls indefinitely while hidden/focused.",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-047",
@@ -1467,7 +1513,8 @@
       "verification": "w3GroupCSafeMigration.test.ts (isCheckingSubscription + explicit backup-restored flag)",
       "commit": "e3849c1",
       "wave5Verdict": "VERIFIED_FIXED_LOCAL",
-      "wave5Note": "NotificationsSettingsSection.tsx:38-101,192 & App.tsx:741-747 gate push-restored banner strictly behind writeResult.ok & !isSubscribed."
+      "wave5Note": "NotificationsSettingsSection.tsx:38-101,192 & App.tsx:741-747 gate push-restored banner strictly behind writeResult.ok & !isSubscribed.",
+      "assignedWave5BPackage": "VERIFIED_FIXED_LOCAL (Wave 5)"
     },
     {
       "id": "V5-048",
@@ -1498,7 +1545,8 @@
       "verification": "w3GroupCSafeMigration.test.ts (pre-clear quota rollback, clean Replace settings, seenReleaseIds sync)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "Quota-safe rollback & seenReleaseIds sync fixed, but Replace mode still leaks old optional settings via App.tsx:764 -> useSettings.ts:327-339 spread { ...prev, ...newSettings }."
+      "wave5Note": "Quota-safe rollback & seenReleaseIds sync fixed, but Replace mode still leaks old optional settings via App.tsx:764 -> useSettings.ts:327-339 spread { ...prev, ...newSettings }.",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-049",
@@ -1533,7 +1581,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollCompact() wrapper (kept active useScrollDockProgress), and unreachable duplicate /api/health routes[] entry (preserving 405 Method Not Allowed with Allow: GET). Explicitly preserved src/utils/cn.ts, clsx, and tailwind-merge (actively imported across 18 UI components — correcting earlier MEGA AUDIT false positive).",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "SessionOverviewCard, useScrollCompact wrapper, duplicate /api/health & Gear icon removed (cn.ts preserved); minor dead code remains (SegmentedControl layoutId, useTheme _isChristmas, hybrid25-dome-reveal, src/utils/releaseTracking.ts 0 src callers)."
+      "wave5Note": "SessionOverviewCard, useScrollCompact wrapper, duplicate /api/health & Gear icon removed (cn.ts preserved); minor dead code remains (SegmentedControl layoutId, useTheme _isChristmas, hybrid25-dome-reveal, src/utils/releaseTracking.ts 0 src callers).",
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
     },
     {
       "id": "V5-050",
@@ -1565,7 +1614,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual workarounds. Verified 266/266 frontend + 72/72 backend = 338/338 PASS.",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "docs/TESTING.md updated, but brittle source-regex tests remain (h01UpdateBannerLifecycle.test.ts:51 hardcodes v4.4.2 meta build string)."
+      "wave5Note": "docs/TESTING.md updated, but brittle source-regex tests remain (h01UpdateBannerLifecycle.test.ts:51 hardcodes v4.4.2 meta build string).",
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
     },
     {
       "id": "V5-051",
@@ -1600,7 +1650,8 @@
       "verification": null,
       "wave4Note": "Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/json', and added Latin y->у / Y->У homoglyph normalization in src/utils/attendanceResolution.ts.",
       "wave5Verdict": "PARTIALLY_FIXED",
-      "wave5Note": "offline.html, Share MIME, and y->у homoglyph fixed; minor residuals remain (sw.js:86-90 CHECK_OFFLINE_READY count, BackupSection importError behind modal, security.ts:144 UTF-16 length check, useDeadlines overdueCount midnight memo)."
+      "wave5Note": "offline.html, Share MIME, and y->у homoglyph fixed; minor residuals remain (sw.js:86-90 CHECK_OFFLINE_READY count, BackupSection importError behind modal, security.ts:144 UTF-16 length check, useDeadlines overdueCount midnight memo).",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-052",
@@ -1620,7 +1671,8 @@
       "remediation": "Expose recoveryFailed state from runStartupRecoveryOnce(); block background sync & destructive writes when rollback fails; render dedicated Recovery Safe-Mode banner/retry UI.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent PWA/Safe Migration re-audit."
+      "wave5Note": "Discovered in Wave 5 independent PWA/Safe Migration re-audit.",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-053",
@@ -1640,7 +1692,8 @@
       "remediation": "Add pinned `tsx` to devDependencies in package.json (and workers/api/package.json) and invoke `tsx --test` directly.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Build/CI & Backend audits."
+      "wave5Note": "Discovered in Wave 5 independent Build/CI & Backend audits.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-054",
@@ -1658,7 +1711,8 @@
       "remediation": "Defer pendingDeepLink consumption until releases catalog is hydrated (or await import('./data/releases') on demand in handleOpenWhatsNewManual & deep-link effect).",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit."
+      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-055",
@@ -1676,7 +1730,8 @@
       "remediation": "Track a single pendingSyncOptions / follow-up promise so at most 1 follow-up sync runs after the in-flight request completes.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Corroborated independently by both Frontend and PWA/Sync auditors."
+      "wave5Note": "Corroborated independently by both Frontend and PWA/Sync auditors.",
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
     },
     {
       "id": "V5-056",
@@ -1696,7 +1751,8 @@
       "remediation": "Update engines.node in both package.json files to `>=22.13.0 <23.0.0`.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-057",
@@ -1714,7 +1770,8 @@
       "remediation": "Include public/sw.js and scan multi-line template literals for SQL interpolation.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-058",
@@ -1732,7 +1789,8 @@
       "remediation": "Distinguish 'no such table' from transient D1 failures and return 503 with structured logging on real DB outages.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Backend/D1 audit."
+      "wave5Note": "Discovered in Wave 5 independent Backend/D1 audit.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-059",
@@ -1751,7 +1809,8 @@
       "remediation": "Use matchMedia('(min-width:700px) and (min-aspect-ratio:3/4)') via useSyncExternalStore before lazy-mounting DesktopWinterFrame.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit."
+      "wave5Note": "Discovered in Wave 5 independent Frontend re-audit.",
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
     },
     {
       "id": "V5-060",
@@ -1771,7 +1830,8 @@
       "remediation": "Extract useBackupImportController & useReleaseCatalog hooks and wrap core hook return objects in useMemo (post-audit refactor).",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Architecture review."
+      "wave5Note": "Discovered in Wave 5 independent Architecture review.",
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
     },
     {
       "id": "V5-061",
@@ -1789,7 +1849,8 @@
       "remediation": "Pin connect-src to the exact production Worker origin (or custom API domain) when finalizing production config.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Security re-audit."
+      "wave5Note": "Discovered in Wave 5 independent Security re-audit.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     },
     {
       "id": "V5-062",
@@ -1807,7 +1868,8 @@
       "remediation": "Validate https: + trusted LNU domain allowlist and pass redirect:'error' before wiring freshness cron.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Security re-audit."
+      "wave5Note": "Discovered in Wave 5 independent Security re-audit.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-063",
@@ -1826,7 +1888,8 @@
       "remediation": "Use atomic conditional INSERT ... SELECT ... WHERE COUNT(*) < ? and filter revoked devices in GET /api/push/subscriptions.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Corroborated by Security and Backend auditors."
+      "wave5Note": "Corroborated by Security and Backend auditors.",
+      "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity"
     },
     {
       "id": "V5-064",
@@ -1848,7 +1911,8 @@
       "remediation": "Clean up metadata/env docs and add tsconfig.test.json check in CI during pre-release polish.",
       "status": "OPEN",
       "wave5Verdict": "OPEN",
-      "wave5Note": "Discovered in Wave 5 independent Build/CI audit."
+      "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
+      "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     }
   ],
   "updatedAt": "2026-12-08"
