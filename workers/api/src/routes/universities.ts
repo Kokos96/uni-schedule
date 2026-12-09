@@ -1035,7 +1035,15 @@ export async function handleGetScheduleHistory(
 
   if (!groupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    let indexedHistoryMatch: typeof groupRow = null;
+    let indexedHistoryMatch: {
+      id: string;
+      faculty_id: string | null;
+      group_name: string;
+      last_synced_at: string | null;
+      schedule_source_type: 'dated' | 'recurring' | null;
+      covered_from: string | null;
+      covered_to: string | null;
+    } | null = null;
     try {
       indexedHistoryMatch = await env.DB.prepare(
         `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
