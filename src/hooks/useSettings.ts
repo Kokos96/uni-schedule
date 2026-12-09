@@ -35,6 +35,22 @@ export function buildResetSettings(prev: ResolvedUserSettings): ResolvedUserSett
   };
 }
 
+/**
+ * V5-048: True Replace semantics for Backup Replace import.
+ * Constructs settings cleanly from DEFAULT_SETTINGS + incoming backup payload,
+ * NEVER spreading previous optional fields (universityProfile, selectedElectives,
+ * selectedTrack, selectedParallelGroups).
+ */
+export function buildReplacedSettings(
+  incomingSettings: Partial<UserSettings>
+): ResolvedUserSettings {
+  return normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    ...incomingSettings,
+    seasonal: incomingSettings.seasonal ?? DEFAULT_SETTINGS.seasonal,
+  });
+}
+
 export const DEFAULT_SETTINGS: ResolvedUserSettings = {
   subgroup: 1,
   department: 'sp',
@@ -188,6 +204,7 @@ export function normalizeSettings(raw: unknown): ResolvedUserSettings {
 export interface UseSettingsResult {
   settings: ResolvedUserSettings;
   updateSettings: (newSettings: Partial<UserSettings>) => void;
+  replaceSettings: (incomingSettings: Partial<UserSettings>) => void;
   resetSettings: () => void;
   storageError: StorageErrorCode | null;
   profileSyncStatus: ProfileSyncStatus;
@@ -340,6 +357,16 @@ export const useSettings = (): UseSettingsResult => {
     if (profileSignature(prev) !== profileSignature(next)) queueRef.current?.enqueue(next);
   }, []);
 
+  const replaceSettings = useCallback((incomingSettings: Partial<UserSettings>) => {
+    const prev = settingsRef.current;
+    const next = buildReplacedSettings(incomingSettings);
+    settingsRef.current = next;
+    const saved = writeStorage(SETTINGS_KEY, next);
+    setStorageError(saved.ok ? null : (saved.error ?? 'unknown'));
+    setSettings(next);
+    if (profileSignature(prev) !== profileSignature(next)) queueRef.current?.enqueue(next);
+  }, []);
+
   const resetSettings = useCallback(() => {
     const next = buildResetSettings(settingsRef.current);
     settingsRef.current = next;
@@ -356,6 +383,7 @@ export const useSettings = (): UseSettingsResult => {
   return {
     settings,
     updateSettings,
+    replaceSettings,
     resetSettings,
     storageError,
     profileSyncStatus,

@@ -3,11 +3,12 @@ import {
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
   mergeAttendanceWithRemote,
+  readPendingQueue,
   syncAttendanceWithServer,
   toSyncStatus,
 } from '../services/attendanceSync';
 import { AttendanceRecord, AttendanceStatus } from '../types';
-import { deduplicateAttendanceRecords } from '../utils/backupMerge';
+import { deduplicateAttendanceRecords, resolveAttendanceMerge } from '../utils/backupMerge';
 import { isValidIsoDate } from '../utils/date';
 import { readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 
@@ -229,29 +230,32 @@ export const useAttendance = (): UseAttendanceResult => {
     (incomingRecords: readonly AttendanceRecord[]) => {
       const nowIso = new Date().toISOString();
       const prev = recordsRef.current;
-      const cleanIncoming = sanitizeRecords(incomingRecords).map((r) => ({
-        lessonId: r.lessonId,
-        date: r.date,
-        status: r.status,
-        updatedAt: r.updatedAt ?? nowIso,
+      // V5-044: Do NOT stamp nowIso before conflict resolution — preserve undefined updatedAt on legacy v1
+      const cleanIncoming = sanitizeRecords(incomingRecords);
+      const pendingTombstones = new Map<string, string>();
+      for (const item of readPendingQueue()) {
+        if (item.status === null && item.updatedAt) {
+          pendingTombstones.set(`${item.lessonId}::${item.lessonDate}`, item.updatedAt);
+        }
+      }
+      const { merged, changedWinners } = resolveAttendanceMerge(
+        prev,
+        cleanIncoming,
+        nowIso,
+        pendingTombstones
+      );
+      const mutations = changedWinners.map((rec) => ({
+        lessonId: rec.lessonId,
+        lessonDate: rec.date,
+        status: toSyncStatus(rec.status),
+        updatedAt: rec.updatedAt,
       }));
-      const prevMap = new Map(prev.map((r) => [`${r.lessonId}::${r.date}`, r]));
-      const merged = deduplicateAttendanceRecords([...prev, ...cleanIncoming]);
-      const mutations = merged
-        .filter((rec) => {
-          const old = prevMap.get(`${rec.lessonId}::${rec.date}`);
-          return !old || old.status !== rec.status || (rec.updatedAt ?? '') > (old.updatedAt ?? '');
-        })
-        .map((rec) => ({
-          lessonId: rec.lessonId,
-          lessonDate: rec.date,
-          status: toSyncStatus(rec.status),
-          updatedAt: rec.updatedAt ?? nowIso,
-        }));
       recordsRef.current = merged;
       setRecords(merged);
-      enqueueAttendanceMutations(mutations);
-      triggerSync(merged);
+      if (mutations.length > 0) {
+        enqueueAttendanceMutations(mutations);
+        triggerSync(merged);
+      }
     },
     [triggerSync]
   );

@@ -158,6 +158,7 @@ const AppContent: React.FC = () => {
   const {
     settings,
     updateSettings,
+    replaceSettings,
     resetSettings,
     storageError: settingsStorageError,
     profileSyncStatus,
@@ -642,12 +643,11 @@ const AppContent: React.FC = () => {
       if (!isPartialAttendanceOnly) {
         if (!present || present.settings) {
           const incomingSettings = { ...data.settings };
-          // Preserve existing seasonal preferences if absent in older v2 backups
-          if (!incomingSettings.seasonal && settings.seasonal) {
+          // V5-048: In 'replace' mode, construct clean settings from DEFAULT_SETTINGS so old optional
+          // universityProfile/electives/track/parallelGroups/seasonal never leak into replaced state!
+          if (mode === 'merge' && !incomingSettings.seasonal && settings.seasonal) {
             incomingSettings.seasonal = settings.seasonal;
           }
-          // V5-048: In 'replace' mode, construct clean settings from DEFAULT_SETTINGS so old optional
-          // universityProfile/electives/track/parallelGroups never leak into replaced state!
           nextSettingsPayload =
             mode === 'replace'
               ? {
@@ -761,7 +761,8 @@ const AppContent: React.FC = () => {
       }
 
       if (shouldUpdateSettings) {
-        updateSettings(nextSettingsPayload);
+        if (mode === 'replace') replaceSettings(nextSettingsPayload);
+        else updateSettings(nextSettingsPayload);
       }
       if (shouldUpdateNotes) {
         if (mode === 'replace') replaceNotes(data.notes);
@@ -790,6 +791,7 @@ const AppContent: React.FC = () => {
       replaceRecords,
       mergeRecords,
       updateSettings,
+      replaceSettings,
       replaceNotes,
       mergeNotes,
       replaceDeadlines,

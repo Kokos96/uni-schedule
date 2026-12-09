@@ -32,6 +32,72 @@ export function deduplicateAttendanceRecords(
   return Array.from(map.values());
 }
 
+/**
+ * V5-044: Full-flow attendance Merge conflict resolver.
+ * Resolves precedence BEFORE stamping `nowIso` onto undated legacy v1 records so
+ * dated local records and newer tombstones are NEVER overwritten by undated v1 backups.
+ */
+export function resolveAttendanceMerge(
+  prev: readonly AttendanceRecord[],
+  incoming: readonly AttendanceRecord[],
+  nowIso: string,
+  tombstoneUpdatedAtByKey?: ReadonlyMap<string, string>
+): {
+  merged: AttendanceRecord[];
+  changedWinners: Array<AttendanceRecord & { updatedAt: string }>;
+} {
+  const prevMap = new Map<string, AttendanceRecord>();
+  for (const r of prev) {
+    prevMap.set(`${r.lessonId}::${r.date}`, r);
+  }
+
+  // Filter incoming records against newer delete tombstones before deduplication
+  const filteredIncoming: AttendanceRecord[] = [];
+  for (const rec of incoming) {
+    const key = `${rec.lessonId}::${rec.date}`;
+    const tombstoneIso = tombstoneUpdatedAtByKey?.get(key);
+    if (tombstoneIso && !isIncomingTimestampNewer(tombstoneIso, rec.updatedAt)) {
+      continue;
+    }
+    filteredIncoming.push(rec);
+  }
+
+  // Deduplicate WITHOUT stamping nowIso onto undated incoming records first
+  const rawMerged = deduplicateAttendanceRecords([...prev, ...filteredIncoming]);
+
+  const merged: AttendanceRecord[] = [];
+  const changedWinners: Array<AttendanceRecord & { updatedAt: string }> = [];
+
+  for (const rec of rawMerged) {
+    const key = `${rec.lessonId}::${rec.date}`;
+    const old = prevMap.get(key);
+    const hasValidTs = typeof rec.updatedAt === 'string' && !Number.isNaN(Date.parse(rec.updatedAt));
+    const oldHasValidTs =
+      typeof old?.updatedAt === 'string' && !Number.isNaN(Date.parse(old.updatedAt));
+
+    const isChanged =
+      !old ||
+      old.status !== rec.status ||
+      (hasValidTs && (!oldHasValidTs || Date.parse(rec.updatedAt!) > Date.parse(old!.updatedAt!)));
+
+    if (isChanged) {
+      // Only assign nowIso AFTER the record has won conflict resolution
+      const finalRecord: AttendanceRecord & { updatedAt: string } = {
+        lessonId: rec.lessonId,
+        date: rec.date,
+        status: rec.status,
+        updatedAt: hasValidTs ? rec.updatedAt! : nowIso,
+      };
+      merged.push(finalRecord);
+      changedWinners.push(finalRecord);
+    } else {
+      merged.push(old);
+    }
+  }
+
+  return { merged, changedWinners };
+}
+
 /** Merge items keyed by `id` where newer timestamps win on collision. */
 export function mergeByIdWithTimestamp<T extends { id: string }>(
   current: readonly T[],
