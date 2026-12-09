@@ -524,18 +524,19 @@ export async function handleGetSchedule(
   let effectiveGroupRow = groupRow;
   if (!effectiveGroupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    // V5-030: Indexed B-tree lookup via (university_id, group_name_norm) before falling back to NULL legacy rows
+    // V5-030: Indexed B-tree lookup via (university_id, group_name_norm) LIMIT 2
+    // so ambiguous duplicate normalized labels are never silently merged.
     let indexedMatch: typeof groupRow & { group_name?: string } | null = null;
     try {
-      indexedMatch = await env.DB.prepare(
+      const indexedRes = await env.DB.prepare(
         `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
                 schedule_source_type, covered_from, covered_to
          FROM university_groups
          WHERE university_id = ? AND group_name_norm = ?
-         LIMIT 1`
+         LIMIT 2`
       )
         .bind(universityId, requestedNorm)
-        .first<{
+        .all<{
           id: string;
           faculty_id?: string | null;
           group_name: string;
@@ -545,6 +546,10 @@ export async function handleGetSchedule(
           covered_from: string | null;
           covered_to: string | null;
         }>();
+      const hits = indexedRes.results ?? [];
+      if (hits.length === 1) {
+        indexedMatch = hits[0] ?? null;
+      }
     } catch {
       indexedMatch = null;
     }
@@ -676,18 +681,28 @@ export async function handleGetSchedule(
         isValidIsoDate(fresh.coveredTo);
 
       if (isConfirmedValidEmptyWindow) {
-        const mergedEmptyFrom =
+        const emptyCanMergeCoverage = rangesTouchOrOverlapIso(
+          effectiveGroupRow?.covered_from,
+          effectiveGroupRow?.covered_to,
+          fresh.coveredFrom!,
+          fresh.coveredTo!
+        );
+        const persistedEmptyFrom = emptyCanMergeCoverage
+          ? effectiveGroupRow!.covered_from! < fresh.coveredFrom!
+            ? effectiveGroupRow!.covered_from!
+            : fresh.coveredFrom!
+          : fresh.coveredFrom!;
+        const persistedEmptyTo = emptyCanMergeCoverage
+          ? effectiveGroupRow!.covered_to! > fresh.coveredTo!
+            ? effectiveGroupRow!.covered_to!
+            : fresh.coveredTo!
+          : fresh.coveredTo!;
+        const historyAvailFrom =
           effectiveGroupRow?.covered_from &&
           isValidIsoDate(effectiveGroupRow.covered_from) &&
           effectiveGroupRow.covered_from < fresh.coveredFrom!
             ? effectiveGroupRow.covered_from
             : fresh.coveredFrom!;
-        const mergedEmptyTo =
-          effectiveGroupRow?.covered_to &&
-          isValidIsoDate(effectiveGroupRow.covered_to) &&
-          effectiveGroupRow.covered_to > fresh.coveredTo!
-            ? effectiveGroupRow.covered_to
-            : fresh.coveredTo!;
 
         const resolvedGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
         await env.DB.batch([
@@ -723,7 +738,7 @@ export async function handleGetSchedule(
                  group_name_norm = COALESCE(NULLIF(group_name_norm, ''), ?)
              WHERE id = ?
                AND (last_synced_at IS NULL OR last_synced_at <= ?)`
-          ).bind(now, mergedEmptyFrom, mergedEmptyTo, resolvedGroupNorm, groupKey, now),
+          ).bind(now, persistedEmptyFrom, persistedEmptyTo, resolvedGroupNorm, groupKey, now),
           env.DB.prepare(
             `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
              VALUES (?, ?, 'success', 0, 'valid_empty_window', ?)`
@@ -736,11 +751,11 @@ export async function handleGetSchedule(
               ...fresh,
               fetchedAt: now,
               // V5-017: Return the actual empty slice window [fresh.coveredFrom, fresh.coveredTo]
-              // (NOT mergedEmptyFrom) so frontend mergeScheduleHistory(..., { allowEmptySlice: true })
+              // (NOT persistedEmptyFrom) so frontend mergeScheduleHistory(..., { allowEmptySlice: true })
               // preserves cached autumn lessons while advancing coveredTo!
               coveredFrom: fresh.coveredFrom,
               coveredTo: fresh.coveredTo,
-              historyAvailableFrom: mergedEmptyFrom,
+              historyAvailableFrom: historyAvailFrom,
             },
             cacheHit: false,
             stale: false,
@@ -1045,14 +1060,14 @@ export async function handleGetScheduleHistory(
       covered_to: string | null;
     } | null = null;
     try {
-      indexedHistoryMatch = await env.DB.prepare(
+      const indexedHistoryRes = await env.DB.prepare(
         `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
          FROM university_groups
          WHERE university_id = ? AND group_name_norm = ?
-         LIMIT 1`
+         LIMIT 2`
       )
         .bind(universityId, requestedNorm)
-        .first<{
+        .all<{
           id: string;
           faculty_id: string | null;
           group_name: string;
@@ -1061,6 +1076,10 @@ export async function handleGetScheduleHistory(
           covered_from: string | null;
           covered_to: string | null;
         }>();
+      const hits = indexedHistoryRes.results ?? [];
+      if (hits.length === 1) {
+        indexedHistoryMatch = hits[0] ?? null;
+      }
     } catch {
       indexedHistoryMatch = null;
     }

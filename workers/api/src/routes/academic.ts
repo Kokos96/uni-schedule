@@ -146,7 +146,10 @@ export function isTrustedAcademicSourceUrl(input: string): boolean {
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
     return false;
   }
-  return host === 'lnu.edu.ua' || host.endsWith('.lnu.edu.ua');
+  return (
+    host === 'lnu.edu.ua' ||
+    (host.endsWith('.lnu.edu.ua') && host.length > '.lnu.edu.ua'.length && !host.startsWith('.'))
+  );
 }
 
 export async function handleGetAcademicCalendar(

@@ -33,34 +33,36 @@ CREATE INDEX IF NOT EXISTS idx_ndq_cleanup
   ON notification_delivery_queue(status, updated_at);
 
 -- 2. Backfill & repair ALL university_groups.group_name_norm rows (V5-030)
--- SQLite LOWER() is ASCII-only, so Ukrainian Cyrillic uppercase letters MUST be mapped explicitly
--- to match TypeScript normalizeGroupHomoglyphs() byte-for-byte.
+-- SQLite LOWER() is ASCII-only, so Ukrainian Cyrillic uppercase letters, all 13 Latin homoglyphs
+-- (both cases), and whitespace removal MUST be applied explicitly to match TypeScript
+-- normalizeGroupHomoglyphs() byte-for-byte.
 UPDATE university_groups
-SET group_name_norm = LOWER(TRIM(
+SET group_name_norm = LOWER(
+  REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
     group_name,
     'A', 'а'), 'a', 'а'),
-    'B', 'в'),
+    'B', 'в'), 'b', 'в'),
     'C', 'с'), 'c', 'с'),
     'E', 'е'), 'e', 'е'),
-    'H', 'н'),
+    'H', 'н'), 'h', 'н'),
     'I', 'і'), 'i', 'і'),
     'K', 'к'), 'k', 'к'),
-    'M', 'м'),
+    'M', 'м'), 'm', 'м'),
     'O', 'о'), 'o', 'о'),
     'P', 'р'), 'p', 'р'),
-    'T', 'т'),
+    'T', 'т'), 't', 'т'),
     'X', 'х'), 'x', 'х'),
     'Y', 'у'), 'y', 'у'),
-    '–', '-'), '—', '-'),
     'А', 'а'), 'Б', 'б'), 'В', 'в'), 'Г', 'г'), 'Ґ', 'ґ'), 'Д', 'д'), 'Е', 'е'), 'Є', 'є'), 'Ж', 'ж'), 'З', 'з'),
     'И', 'и'), 'І', 'і'), 'Ї', 'ї'), 'Й', 'й'), 'К', 'к'), 'Л', 'л'), 'М', 'м'), 'Н', 'н'), 'О', 'о'), 'П', 'п'),
     'Р', 'р'), 'С', 'с'), 'Т', 'т'), 'У', 'у'), 'Ф', 'ф'), 'Х', 'х'), 'Ц', 'ц'), 'Ч', 'ч'), 'Ш', 'ш'), 'Щ', 'щ'),
-    'Ь', 'ь'), 'Ю', 'ю'), 'Я', 'я')
-));
+    'Ь', 'ь'), 'Ю', 'ю'), 'Я', 'я'),
+    ' ', ''), char(9), ''), char(10), ''), char(13), '')
+);
