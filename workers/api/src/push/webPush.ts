@@ -38,6 +38,14 @@ export interface PushSendResult {
   errorMessage?: string;
   rttMs?: number;
   providerResponseAt?: string;
+  retryAfterSeconds?: number;
+  attemptsUsed?: number;
+  budgetExhausted?: boolean;
+}
+
+export interface WebPushRetryOptions {
+  /** Synchronous subrequest reservation hook invoked before EVERY fetch() (initial + retries). */
+  tryReserveSubrequest?: () => boolean;
 }
 
 export function base64UrlToBytes(input: string): Uint8Array {
@@ -364,6 +372,20 @@ export async function sendWebPushOnce(
 
     const expired = res.status === 404 || res.status === 410;
     const retryable = res.status === 429 || res.status >= 500;
+    let retryAfterSeconds: number | undefined;
+    const retryAfterHeader = res.headers?.get?.('retry-after');
+    if (retryAfterHeader) {
+      const asNum = Number(retryAfterHeader.trim());
+      if (Number.isFinite(asNum) && asNum > 0) {
+        retryAfterSeconds = Math.min(Math.ceil(asNum), 3600);
+      } else {
+        const parsedDate = Date.parse(retryAfterHeader);
+        if (Number.isFinite(parsedDate)) {
+          const deltaSec = Math.ceil((parsedDate - Date.now()) / 1000);
+          if (deltaSec > 0) retryAfterSeconds = Math.min(deltaSec, 3600);
+        }
+      }
+    }
     return {
       ok: false,
       status: res.status,
@@ -371,6 +393,7 @@ export async function sendWebPushOnce(
       retryable,
       rttMs,
       providerResponseAt,
+      ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       errorMessage: `Push service HTTP ${res.status}`,
     };
   } catch (err) {
@@ -390,19 +413,38 @@ export async function sendWebPushWithRetry(
   subscription: PushSubscriptionKeys,
   payload: PushPayload,
   vapid: VapidConfig,
-  maxRetries: number = 2
+  maxRetries: number = 2,
+  options?: WebPushRetryOptions
 ): Promise<PushSendResult> {
   let attempt = 0;
+  let attemptsUsed = 0;
   let lastResult: PushSendResult = {
     ok: false,
     status: 0,
     expired: false,
     retryable: false,
+    attemptsUsed: 0,
   };
 
   while (attempt <= maxRetries) {
+    if (options?.tryReserveSubrequest && !options.tryReserveSubrequest()) {
+      return {
+        ...lastResult,
+        ok: false,
+        retryable: true,
+        budgetExhausted: true,
+        attemptsUsed,
+        errorMessage: lastResult.errorMessage ?? 'Subrequest budget exhausted',
+      };
+    }
+    attemptsUsed += 1;
     lastResult = await sendWebPushOnce(subscription, payload, vapid);
+    lastResult.attemptsUsed = attemptsUsed;
     if (lastResult.ok || !lastResult.retryable || attempt === maxRetries) {
+      return lastResult;
+    }
+    // If provider sent Retry-After > 2s, defer to durable Cron queue instead of blocking Worker CPU/wall-clock
+    if (lastResult.retryAfterSeconds && lastResult.retryAfterSeconds > 2) {
       return lastResult;
     }
     attempt += 1;

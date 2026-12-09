@@ -689,11 +689,28 @@ export interface CronRunStats {
   deduplicated: number;
   expiredDeleted: number;
   failed: number;
+  deferredByBudget?: number;
+  retried?: number;
+  expiredByLateness?: number;
+  externalRequests?: number;
+  pendingQueueSize?: number;
+  eligible?: number;
   latency: CronLatencyMetrics;
 }
 
 const MAX_SUBSCRIPTIONS_PER_TICK = 25;
 const MAX_CONCURRENT_DELIVERIES = 10;
+const MAX_QUEUE_DELIVERY_ATTEMPTS = 3;
+
+/**
+ * Maximum acceptable delivery lateness (in minutes) before a queued notification
+ * expires and is dropped instead of arriving hours late (V5-026).
+ */
+export function getMaxLatenessMinutesForType(type: string): number {
+  if (type === 'before_lesson' || type === 'before_end') return 15;
+  if (type === 'exam_1h' || type === 'consultation') return 20;
+  return 45;
+}
 
 export interface ScheduledAcademicEventRow {
   id: string;
@@ -924,6 +941,7 @@ export async function pruneOperationalTables(
   const notifCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
   const syncLogCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
   const academicCutoffIso = new Date(nowUtc.getTime() - 180 * 86400 * 1000).toISOString();
+  const queueCutoffIso = new Date(nowUtc.getTime() - 7 * 86400 * 1000).toISOString();
 
   const [r1, r2, r3, r4] = await Promise.all([
     db
@@ -946,6 +964,14 @@ export async function pruneOperationalTables(
       .prepare(`DELETE FROM academic_notification_deliveries WHERE sent_at < ?`)
       .bind(academicCutoffIso)
       .run(),
+    db
+      .prepare(
+        `DELETE FROM notification_delivery_queue
+         WHERE status IN ('sent', 'failed', 'expired') AND updated_at < ?`
+      )
+      .bind(queueCutoffIso)
+      .run()
+      .catch(() => ({ meta: { changes: 0 } })),
   ]);
 
   return {
@@ -966,7 +992,7 @@ export async function runNotificationCron(
   let rttSumMs = 0;
   let rttCount = 0;
 
-  const stats: CronRunStats & { deferredByBudget?: number } = {
+  const stats: CronRunStats = {
     checkedSubscriptions: 0,
     attempted: 0,
     sent: 0,
@@ -974,6 +1000,11 @@ export async function runNotificationCron(
     expiredDeleted: 0,
     failed: 0,
     deferredByBudget: 0,
+    retried: 0,
+    expiredByLateness: 0,
+    externalRequests: 0,
+    pendingQueueSize: 0,
+    eligible: 0,
     latency: {
       scheduledAt: scheduledAtIso,
       cronStartedAt: cronStartedAtIso,
@@ -1007,6 +1038,48 @@ export async function runNotificationCron(
   const maxPushSubrequests =
     Number.isFinite(parsedBudget) && parsedBudget > 0 ? Math.floor(parsedBudget) : 900;
   let pushSubrequestsUsed = 0;
+  const tryReserveSubrequest = (): boolean => {
+    if (pushSubrequestsUsed >= maxPushSubrequests) {
+      return false;
+    }
+    pushSubrequestsUsed += 1;
+    return true;
+  };
+
+  // Detect whether migration 0013 durable delivery queue table is available
+  let hasDurableQueue = false;
+  try {
+    const tableCheck = await env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
+    ).first<{ name?: string }>();
+    hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
+  } catch {
+    hasDurableQueue = false;
+  }
+
+  const nowIsoTick = nowUtc.toISOString();
+  const alreadyPendingKeys = new Set<string>();
+  if (hasDurableQueue) {
+    const expireRes = await env.DB.prepare(
+      `UPDATE notification_delivery_queue
+       SET status = 'expired',
+           updated_at = ?,
+           last_error = 'Expired past max lateness window'
+       WHERE status = 'pending' AND expires_at <= ?`
+    )
+      .bind(nowIsoTick, nowIsoTick)
+      .run();
+    stats.expiredByLateness = expireRes.meta?.changes ?? 0;
+
+    const existingPendingRes = await env.DB.prepare(
+      `SELECT dedup_key FROM notification_delivery_queue WHERE status = 'pending' AND expires_at > ?`
+    )
+      .bind(nowIsoTick)
+      .all<{ dedup_key: string }>();
+    for (const r of existingPendingRes.results ?? []) {
+      alreadyPendingKeys.add(r.dedup_key);
+    }
+  }
 
   const vapid: VapidConfig = {
     publicKey: env.VAPID_PUBLIC_KEY,
@@ -1261,20 +1334,77 @@ export async function runNotificationCron(
         }
       }
 
+      if (candidates.length === 0) {
+        return;
+      }
+
+      stats.eligible = (stats.eligible ?? 0) + candidates.length;
+
+      if (hasDurableQueue) {
+        const enqueueStmts: D1PreparedStatement[] = [];
+        for (const candidate of candidates) {
+          if (alreadyPendingKeys.has(candidate.dedupKey)) {
+            continue;
+          }
+          const maxLateMin = getMaxLatenessMinutesForType(candidate.type);
+          const expiresAtIso = new Date(nowUtc.getTime() + maxLateMin * 60_000).toISOString();
+          enqueueStmts.push(
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO notification_delivery_queue (
+                 id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
+                 academic_event_id, academic_event_date, scheduled_at, expires_at,
+                 status, attempt_count, next_retry_at, created_at, updated_at
+               )
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM notification_logs
+                 WHERE dedup_key = ? AND status = 'sent'
+               )`
+            ).bind(
+              crypto.randomUUID(),
+              candidate.dedupKey,
+              row.user_id,
+              row.device_id,
+              row.sub_id,
+              candidate.type,
+              JSON.stringify(candidate.payload),
+              candidate.academicMeta?.eventId ?? null,
+              candidate.academicMeta?.eventDate ?? null,
+              nowIsoTick,
+              expiresAtIso,
+              nowIsoTick,
+              nowIsoTick,
+              nowIsoTick,
+              candidate.dedupKey
+            )
+          );
+        }
+        if (enqueueStmts.length > 0) {
+          const batchResults =
+            typeof env.DB.batch === 'function'
+              ? await env.DB.batch(enqueueStmts)
+              : await Promise.all(enqueueStmts.map((s) => s.run()));
+          for (const res of batchResults) {
+            const changed = (res as { meta?: { changes?: number } })?.meta?.changes ?? 0;
+            if (changed === 0) {
+              stats.deduplicated += 1;
+            }
+          }
+        }
+        return;
+      }
+
+      // Legacy fallback path (when notification_delivery_queue table is absent in mock tests)
       for (const candidate of candidates) {
-        // V5-026: Reserve subrequest budget SYNCHRONOUSLY before awaiting D1/fetch so concurrent
-        // Promise.allSettled workers never overshoot MAX_PUSH_SUBREQUESTS_PER_TICK.
         if (pushSubrequestsUsed >= maxPushSubrequests) {
           stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
           break;
         }
-        pushSubrequestsUsed += 1;
 
         stats.attempted += 1;
         const logId = crypto.randomUUID();
         const nowIso = nowUtc.toISOString();
 
-        // Atomic deduplication claim via UNIQUE(dedup_key)
         const claimRes = await env.DB.prepare(
           `INSERT OR IGNORE INTO notification_logs (
              id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
@@ -1292,7 +1422,6 @@ export async function runNotificationCron(
           .run();
 
         if (!claimRes.meta.changes) {
-          pushSubrequestsUsed -= 1; // Release reserved slot when already deduplicated
           stats.deduplicated += 1;
           continue;
         }
@@ -1304,8 +1433,16 @@ export async function runNotificationCron(
             auth: row.auth,
           },
           candidate.payload,
-          vapid
+          vapid,
+          2,
+          { tryReserveSubrequest }
         );
+        if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
+          stats.attempted -= 1;
+          stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
+          await env.DB.prepare(`DELETE FROM notification_logs WHERE id = ?`).bind(logId).run().catch(() => {});
+          break;
+        }
         if (typeof sendRes.rttMs === 'number') {
           rttSumMs += sendRes.rttMs;
           rttCount += 1;
@@ -1339,7 +1476,7 @@ export async function runNotificationCron(
               `UPDATE notification_logs SET status = 'expired', error_message = ? WHERE id = ?`
             ).bind(sendRes.errorMessage ?? 'Expired (404/410)', logId),
           ]);
-          break; // Subscription deleted; stop sending more candidates to it
+          break;
         } else {
           stats.failed += 1;
           await env.DB.batch([
@@ -1365,7 +1502,7 @@ export async function runNotificationCron(
   };
 
   for (let i = 0; i < rows.length; i += MAX_SUBSCRIPTIONS_PER_TICK) {
-    if (pushSubrequestsUsed >= maxPushSubrequests) {
+    if (!hasDurableQueue && pushSubrequestsUsed >= maxPushSubrequests) {
       stats.deferredByBudget = (stats.deferredByBudget ?? 0) + (rows.length - i);
       break;
     }
@@ -1396,7 +1533,7 @@ export async function runNotificationCron(
       );
     }
 
-    // Flush successful subscription timestamps in a single D1 batch per chunk
+    // Flush successful subscription timestamps in a single D1 batch per chunk (legacy path)
     if (pendingSuccessSubIds.length > 0) {
       const updateStmts = pendingSuccessSubIds.map(({ subId, nowIso }) =>
         env.DB.prepare(
@@ -1412,6 +1549,255 @@ export async function runNotificationCron(
       }
     }
   }
+
+  // Phase 2 (V5-026): Drain durable pending delivery queue fairly within synchronous subrequest budget
+  if (hasDurableQueue) {
+    interface QueuedDeliveryRow {
+      id: string;
+      dedup_key: string;
+      user_id: string;
+      device_id: string;
+      subscription_id: string;
+      type: string;
+      payload_json: string;
+      academic_event_id: string | null;
+      academic_event_date: string | null;
+      scheduled_at: string;
+      expires_at: string;
+      attempt_count: number;
+      endpoint: string;
+      p256dh: string;
+      auth: string;
+    }
+
+    const dueRes = await env.DB.prepare(
+      `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+              q.payload_json, q.academic_event_id, q.academic_event_date,
+              q.scheduled_at, q.expires_at, q.attempt_count,
+              ps.endpoint, ps.p256dh, ps.auth
+       FROM notification_delivery_queue q
+       JOIN push_subscriptions ps ON ps.id = q.subscription_id
+       JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+       WHERE q.status = 'pending'
+         AND q.next_retry_at <= ?
+         AND q.expires_at > ?
+         AND ps.fail_count < 10
+       ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+       LIMIT ?`
+    )
+      .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
+      .all<QueuedDeliveryRow>();
+
+    const dueItems = dueRes.results ?? [];
+    for (let j = 0; j < dueItems.length; j += MAX_CONCURRENT_DELIVERIES) {
+      if (pushSubrequestsUsed >= maxPushSubrequests) {
+        break;
+      }
+      const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
+      const pendingQueueSuccessSubs: Array<{ subId: string; nowIso: string }> = [];
+
+      await Promise.allSettled(
+        chunk.map(async (item) => {
+          let payload: PushPayload;
+          try {
+            payload = JSON.parse(item.payload_json) as PushPayload;
+          } catch {
+            stats.failed += 1;
+            await env.DB.prepare(
+              `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+            )
+              .bind(nowIsoTick, item.id)
+              .run();
+            return;
+          }
+
+          const sendRes = await sendWebPushWithRetry(
+            {
+              endpoint: item.endpoint,
+              p256dh: item.p256dh,
+              auth: item.auth,
+            },
+            payload,
+            vapid,
+            2,
+            { tryReserveSubrequest }
+          );
+
+          if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
+            return; // Still pending for next Cron tick within expires_at
+          }
+
+          stats.attempted += 1;
+          if (typeof sendRes.rttMs === 'number') {
+            rttSumMs += sendRes.rttMs;
+            rttCount += 1;
+          }
+
+          if (sendRes.ok) {
+            stats.sent += 1;
+            pendingQueueSuccessSubs.push({ subId: item.subscription_id, nowIso: nowIsoTick });
+            const stmts: D1PreparedStatement[] = [
+              env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                 WHERE id = ?`
+              ).bind(nowIsoTick, item.id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'sent', NULL, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'sent',
+                   error_message = NULL,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                nowIsoTick
+              ),
+            ];
+            if (item.academic_event_id && item.academic_event_date) {
+              stmts.push(
+                env.DB.prepare(
+                  `INSERT OR IGNORE INTO academic_notification_deliveries (
+                     id, user_id, event_id, reminder_type, event_date, sent_at
+                   ) VALUES (?, ?, ?, ?, ?, ?)`
+                ).bind(
+                  crypto.randomUUID(),
+                  item.user_id,
+                  item.academic_event_id,
+                  item.type,
+                  item.academic_event_date,
+                  nowIsoTick
+                )
+              );
+            }
+            await env.DB.batch(stmts);
+          } else if (sendRes.expired) {
+            stats.expiredDeleted += 1;
+            await env.DB.batch([
+              env.DB.prepare(`DELETE FROM push_subscriptions WHERE id = ?`).bind(item.subscription_id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'expired', ?, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'expired',
+                   error_message = excluded.error_message,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                sendRes.errorMessage ?? 'Expired (404/410)',
+                nowIsoTick
+              ),
+            ]);
+          } else if (sendRes.retryable || sendRes.budgetExhausted) {
+            const nextAttempts = item.attempt_count + 1;
+            const retryDelaySec = sendRes.retryAfterSeconds ?? 300;
+            const nextRetryIso = new Date(nowUtc.getTime() + retryDelaySec * 1000).toISOString();
+            if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
+              stats.retried = (stats.retried ?? 0) + 1;
+              await env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                 WHERE id = ?`
+              )
+                .bind(nextAttempts, nextRetryIso, sendRes.errorMessage ?? 'Retryable delivery error', nowIsoTick, item.id)
+                .run();
+            } else {
+              stats.failed += 1;
+              await env.DB.batch([
+                env.DB.prepare(
+                  `UPDATE notification_delivery_queue
+                   SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
+                   WHERE id = ?`
+                ).bind(nextAttempts, sendRes.errorMessage ?? 'Retries exhausted', nowIsoTick, item.id),
+                env.DB.prepare(
+                  `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
+                ).bind(item.subscription_id),
+                env.DB.prepare(
+                  `INSERT INTO notification_logs (
+                     id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                   ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
+                   ON CONFLICT(dedup_key) DO UPDATE SET
+                     status = 'failed',
+                     error_message = excluded.error_message,
+                     sent_at = excluded.sent_at`
+                ).bind(
+                  crypto.randomUUID(),
+                  item.user_id,
+                  item.device_id,
+                  item.subscription_id,
+                  item.dedup_key,
+                  item.type,
+                  sendRes.errorMessage ?? 'Retries exhausted',
+                  nowIsoTick
+                ),
+              ]);
+            }
+          } else {
+            stats.failed += 1;
+            await env.DB.batch([
+              env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET status = 'failed', attempt_count = attempt_count + 1, last_error = ?, updated_at = ?
+                 WHERE id = ?`
+              ).bind(sendRes.errorMessage ?? 'Non-retryable delivery error', nowIsoTick, item.id),
+              env.DB.prepare(
+                `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
+              ).bind(item.subscription_id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'failed',
+                   error_message = excluded.error_message,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                sendRes.errorMessage ?? 'Non-retryable delivery error',
+                nowIsoTick
+              ),
+            ]);
+          }
+        })
+      );
+
+      if (pendingQueueSuccessSubs.length > 0) {
+        const subStmts = pendingQueueSuccessSubs.map(({ subId, nowIso }) =>
+          env.DB.prepare(
+            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
+          ).bind(nowIso, subId)
+        );
+        await env.DB.batch(subStmts);
+      }
+    }
+
+    const pendingRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM notification_delivery_queue WHERE status = 'pending' AND expires_at > ?`
+    )
+      .bind(nowIsoTick)
+      .first<{ c: number }>();
+    stats.pendingQueueSize = pendingRow?.c ?? 0;
+    stats.deferredByBudget = stats.pendingQueueSize;
+  }
+
+  stats.externalRequests = pushSubrequestsUsed;
 
   const finishedMs = Date.now();
   stats.latency = {
