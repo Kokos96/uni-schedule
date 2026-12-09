@@ -160,10 +160,19 @@ describe('Wave 5B.2 — V5-017 Independent Re-Verification on Real SQLite 3', ()
         assert.equal(body2.cacheHit, true);
         assert.equal(body2.stale, false);
         assert.equal(body2.schedule.lessons.length, 0);
-        assert.equal(body2.schedule.historyAvailableFrom, '2026-09-01');
+        // Because there was an unfetched gap (2026-11-30 .. 2026-12-06), D1 university_groups.covered_from
+        // must NOT falsely bridge across the gap (reviewer V5-017 gap-guard invariant).
         assert.ok(
           body2.schedule.coveredFrom && body2.schedule.coveredFrom > autumnDate,
           `Cache-hit empty slice coveredFrom (${body2.schedule.coveredFrom}) must stay > ${autumnDate}`
+        );
+        const persistedMeta = db.sqlite
+          .prepare(`SELECT covered_from, covered_to FROM university_groups WHERE id = ?`)
+          .get(groupKey) as { covered_from: string; covered_to: string };
+        assert.equal(
+          persistedMeta.covered_from,
+          body1.schedule.coveredFrom,
+          'Disjoint empty winter window must not falsely claim contiguous coverage across unfetched gap'
         );
 
         // Frontend merge on cache hit MUST ALSO preserve autumn lesson!
