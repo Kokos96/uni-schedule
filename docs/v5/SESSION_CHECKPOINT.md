@@ -1,13 +1,13 @@
-# Uni Schedule v5.0.0 — Session Checkpoint (Post-Wave 5B.1)
+# Uni Schedule v5.0.0 — Session Checkpoint (Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09
-- **Branch:** `v5/wave5b1-data-integrity`
-- **Status:** `OWNER_GATE_READY` (Wave 5B.1 COMPLETED — stopped cleanly at Owner Gate)
-- **Completed:**
-  - `17e1e29`: Documentation integrity sync + `WAVE5B_MASTER_PLAN.md` (`36/36` mapped).
-  - `8c3d4c4`: W5B1-A `V5-052` / `V5-045` fail-safe startup recovery + `<RecoverySafeMode>`.
-  - `15d1102`: W5B1-B `V5-048` true Replace + W5B1-C `V5-044` legacy v1 Merge precedence.
-  - `719cd7d`: W5B1-D `V5-055` single-flight attendance sync + W5B1-E `V5-037` Clear All contract + W5B1-F `V5-046` iPhone migration card lifecycle.
-  - Full regression suite: `357/357 PASS` + Playwright E2E `ALL_PASS` + Independent Review `7/7 VERIFIED_FIXED_LOCAL`.
-- **Pending (Not Authorized Yet):** Wave 5B.2 (`8`), Wave 5B.3 (`8`), Wave 5B.4 (`8`), Wave 5B.5 (`5`), Wave 5B.6 (Re-verification), Wave 6 (Staging + Physical QA).
-- **Next Exact Action:** Await Owner decision on authorizing **Wave 5B.2** (Backend/D1/Cron) or prioritizing **Wave 5B.3** (Academic Continuity `V5-016`/`V5-017` ahead of `2026-12-22`).
+- **Branch:** `v5/wave5b3-academic-parser-pwa`
+- **Status:** `OWNER_GATE_READY` (Wave 5B.3 COMPLETED — stopped cleanly at Owner Gate)
+- **Completed Commits on Wave 5B.3:**
+  - `166274c`: W5B3-A `V5-016` 2027 history backfill & `V5-017` frontend empty-slice persistence.
+  - `30a882e`: W5B3-B `V5-022` `lnuParser` leading metadata spans.
+  - `6da9ac6`: W5B3-C `V5-054` lazy `releases` deep-link deferral & `V5-001` release contract verification.
+  - `7bdd559`: W5B3-D `V5-042` atomic SW `SHELL_CACHE`, `V5-051` hygiene (4/4), `V5-059` reactive `ChristmasMagicSplash`.
+  - `31940e3`: Critical `V5-017` backend fix (`coveredFrom: fresh.coveredFrom`) caught by independent reviewer `e61900ca`.
+- **Test Evidence:** `366/366 PASS` (`294` frontend + `72` backend via local cached `tsx`) + Playwright E2E `ALL_PASS`.
+- **Next Exact Action:** Await Owner Gate decision to authorize **Wave 5B.2** (Backend, D1, Cron & Device Integrity) and confirm disposition on `V5-001` (`4.4.0`/`4.4.0.1` draft) and `V5-037` (Clear All sync scope).

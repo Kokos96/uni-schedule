@@ -1,12 +1,12 @@
-# Uni Schedule v5.0.0 — Findings Traceability Matrix (Post-Wave 5B.1)
+# Uni Schedule v5.0.0 — Findings Traceability Matrix (Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09
 - **Canonical Source:** [`defect-registry.json`](./defect-registry.json)
-- **Summary:** `35/64 VERIFIED_FIXED_LOCAL` | `29/64 UNRESOLVED` (`Wave 5B.2`–`5B.5`: `8 + 8 + 8 + 5 = 29`)
+- **Summary:** `40/64 VERIFIED_FIXED_LOCAL` | `1 FIXED_LOCAL_AWAITING_REVERIFICATION` (`V5-017`) | `23 PARTIALLY_FIXED / OPEN`
 
 | ID | Severity | Canonical Status | Assigned Package | Latest Verification Note |
 | :--- | :---: | :---: | :--- | :--- |
-| `V5-001` | P1 | **PARTIALLY_FIXED** | Wave 5B.3 | Backend releases.test.ts catalog isolation is fixed, but 4.4.0 & 4.4.0.1 remain publicationStatus:'draft' in src/data/releases.ts:85-101. |
+| `V5-001` | P1 | **PARTIALLY_FIXED** | Wave 5B.3 | Backend catalog DI & tests pass 100%; historical 4.4.0/4.4.0.1 kept as draft per Section 9 ('do not publish or alter historical release records'). Awa |
 | `V5-002` | P2 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | CI workflow (.github/workflows/ci.yml), static-quality-gate, workers/api lockfile & test scripts verified. |
 | `V5-003` | P3 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | Unified 4.4.2 across package.json, workers/api/package.json, releaseMeta.ts, backup.ts, and /api/health. |
 | `V5-004` | P2 | **PARTIALLY_FIXED** | Wave 5B.4 | .nvmrc (22) & engines added, but tsx is undeclared in devDependencies (invoked via unpinned npx tsx) and engines >=20 contradicts node:sqlite (>=22.13 |
@@ -21,13 +21,13 @@
 | `V5-013` | P3 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | backup.ts:583-587 rejects __proto__ eventId values; backupRecovery.ts:217,270-276 restricts snapshot keys to PORTABLE_STORAGE_KEYS. |
 | `V5-014` | P2 | **PARTIALLY_FIXED** | Wave 5B.4 | 0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/ |
 | `V5-015` | P3 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | security.ts:59-61 fails closed on empty ALLOWED_ORIGINS with REQUIRE_TOKEN_PEPPER=true; Referrer-Policy: no-referrer; pathname-only diagnostics. |
-| `V5-016` | P1 | **PARTIALLY_FIXED** | Wave 5B.3 | Backend & getAllowedHistoryBounds handle 2027, but frontend useScheduleSource.ts:600-607 still passes CURRENT_ACADEMIC_SEMESTER (endDate:'2026-12-31') |
-| `V5-017` | P1 | **PARTIALLY_FIXED** | Wave 5B.3 | Backend caches empty windows, but frontend useScheduleSource.ts:410 calls writeCachedSchedule(received) without {allowEmptySlice:true}, so scheduleCac |
+| `V5-016` | P1 | **VERIFIED_FIXED_LOCAL** | Wave 5B.3 | Dynamic getAllowedHistoryBounds(todayIso) + getKyivIsoDate() in academicCalendar.ts:405-438 & useScheduleSource.ts:508,604-609 resolve 2027+ backfill. |
+| `V5-017` | P1 | **FIXED_LOCAL_AWAITING_REVERIFICATION** | Wave 5B.3 | Frontend passes {allowEmptySlice:isConfirmedEmpty} (166274c); reviewer e61900ca caught backend universities.ts:724 returning mergedEmptyFrom instead o |
 | `V5-018` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | lnuParser.ts:281-283,313 + scheduleNormalizer.ts:193,250-252 + schedule.ts:138-143 filter cancelled lessons consistently with backend. |
 | `V5-019` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | scheduler.ts:2-7,247-262,1158-1185 shares parallelGroups logic and filters Friday weekly summary through filterLessonsForPush(). |
 | `V5-020` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | groupCanonicalization.ts:15-87 wired into profile.ts, academic.ts, and scheduler.ts. |
 | `V5-021` | P2 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | universities.ts:1039-1050 derives verifiedFacultyId exclusively from validation.verified?.facultyId. |
-| `V5-022` | P2 | **PARTIALLY_FIXED** | Wave 5B.3 | 4 of 5 parser sub-issues fixed, but lnuParser.ts:258-262 still drops metadata spans preceding p_name/wish_gr_2 and splits mixed p_name+wish_gr_2 block |
+| `V5-022` | P2 | **VERIFIED_FIXED_LOCAL** | Wave 5B.3 | lnuParser.ts:260-271 preserves leading metadata spans before first p_name/wish_gr_2 while keeping mixed blocks distinct. Verified by 20/20 parser test |
 | `V5-023` | P2 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | Kyiv timezone rolling window in lnuAdapter.ts:338-343 & universities.ts:625-626; modulo-1440 midnight wrap in scheduler.ts:74-82. |
 | `V5-024` | P2 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | academicCalendar.ts:472-521 applies getEffectiveEventEndDate() consistently across interval & summary helpers. |
 | `V5-025` | P1 | **PARTIALLY_FIXED** | Wave 5B.2 | persistScheduleWindowAtomically fixed normal path, but publishMetadataStmt (universities.ts:840-859) lacks last_synced_at<=? guard, empty-window path  |
@@ -47,7 +47,7 @@
 | `V5-039` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | useOnlineStatus.ts:61-74,146-150 evaluates userRequestedUpdate before !hadControllerAtMount. |
 | `V5-040` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | attendanceSync.ts:147-231,305-379 quarantines invalid mutations and chunks valid batches (250 items / 96 KiB). |
 | `V5-041` | P1 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | useAttendance.ts:74-88,220,251 merges remoteRecords + remainingQueue against latest inside pure setRecords updater. |
-| `V5-042` | P2 | **PARTIALLY_FIXED** | Wave 5B.3 | Manifest/icons moved to SHELL_CACHE, but CACHE_VERSION remains v39 and handleNavigation (sw.js:139-156) still overwrites active SHELL_CACHE HTML from  |
+| `V5-042` | P2 | **PARTIALLY_FIXED** | Wave 5B.3 | public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' pe |
 | `V5-043` | P2 | **VERIFIED_FIXED_LOCAL** | VERIFIED_FIXED_LOCAL (Wave 5) | BackupSection.tsx:202 defers URL.revokeObjectURL by 10_000 ms. |
 | `V5-044` | P2 | **VERIFIED_FIXED_LOCAL** | Wave 5B.1 | resolveAttendanceMerge() in src/utils/backupMerge.ts + useAttendance.ts:234 resolves full 8-case conflict & tombstone precedence BEFORE stamping nowIs |
 | `V5-045` | P1 | **VERIFIED_FIXED_LOCAL** | Wave 5B.1 | runStartupRecoveryOnce() executes synchronously in src/main.tsx:11 before React mount & gates failed rollback via RecoverySafeMode. Verified by unit t |
@@ -56,15 +56,15 @@
 | `V5-048` | P2 | **VERIFIED_FIXED_LOCAL** | Wave 5B.1 | True Replace semantics via buildReplacedSettings() / replaceSettings() in src/hooks/useSettings.ts + merge-only seasonal fallback in src/App.tsx:648,7 |
 | `V5-049` | P3 | **PARTIALLY_FIXED** | Wave 5B.5 | SessionOverviewCard, useScrollCompact wrapper, duplicate /api/health & Gear icon removed (cn.ts preserved); minor dead code remains (SegmentedControl  |
 | `V5-050` | P3 | **PARTIALLY_FIXED** | Wave 5B.5 | docs/TESTING.md updated, but brittle source-regex tests remain (h01UpdateBannerLifecycle.test.ts:51 hardcodes v4.4.2 meta build string). |
-| `V5-051` | P3 | **PARTIALLY_FIXED** | Wave 5B.3 | offline.html, Share MIME, and y->у homoglyph fixed; minor residuals remain (sw.js:86-90 CHECK_OFFLINE_READY count, BackupSection importError behind mo |
+| `V5-051` | P3 | **VERIFIED_FIXED_LOCAL** | Wave 5B.3 | All 4 residuals fixed: SW CHECK_OFFLINE_READY checks actual BUILD_PRECACHE_URLS, BackupSection shows importError inside modal, security.ts enforces UT |
 | `V5-052` | P1 | **VERIFIED_FIXED_LOCAL** | Wave 5B.1 | Fail-safe startup recovery state machine (NO_RECOVERY_REQUIRED/RECOVERY_SUCCESS/RECOVERY_FAILED) + RecoverySafeMode gate in src/main.tsx blocking <App |
 | `V5-053` | P1 | **OPEN** | Wave 5B.4 | Discovered in Wave 5 independent Build/CI & Backend audits. |
-| `V5-054` | P2 | **OPEN** | Wave 5B.3 | Discovered in Wave 5 independent Frontend re-audit. |
+| `V5-054` | P2 | **VERIFIED_FIXED_LOCAL** | Wave 5B.3 | shouldDeferReleaseDeepLink() + releasesCatalogHydrated in App.tsx defer cold-start deep links until lazy ./data/releases hydrates; manual What's New l |
 | `V5-055` | P2 | **VERIFIED_FIXED_LOCAL** | Wave 5B.1 | Single-flight syncAttendanceWithServer() in src/services/attendanceSync.ts coalesces 2/10/100+ concurrent calls into at most 1 active + 1 sequential f |
 | `V5-056` | P2 | **OPEN** | Wave 5B.4 | Discovered in Wave 5 independent Build/CI audit. |
 | `V5-057` | P2 | **OPEN** | Wave 5B.4 | Discovered in Wave 5 independent Build/CI audit. |
 | `V5-058` | P2 | **OPEN** | Wave 5B.2 | Discovered in Wave 5 independent Backend/D1 audit. |
-| `V5-059` | P3 | **OPEN** | Wave 5B.3 | Discovered in Wave 5 independent Frontend re-audit. |
+| `V5-059` | P3 | **VERIFIED_FIXED_LOCAL** | Wave 5B.3 | ChristmasMagicSplash.tsx uses reactive useSyncExternalStore + matchMedia('(min-width: 700px) and (min-aspect-ratio: 3/4)') matching DesktopWinterFrame |
 | `V5-060` | P3 | **OPEN** | Wave 5B.5 | Discovered in Wave 5 independent Architecture review. |
 | `V5-061` | P3 | **OPEN** | Wave 5B.4 | Discovered in Wave 5 independent Security re-audit. |
 | `V5-062` | P3 | **OPEN** | Wave 5B.2 | Discovered in Wave 5 independent Security re-audit. |

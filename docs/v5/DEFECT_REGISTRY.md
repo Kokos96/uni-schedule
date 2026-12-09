@@ -1,11 +1,13 @@
-# Uni Schedule v5.0.0 — Defect Registry (Post-Wave 5B.1)
+# Uni Schedule v5.0.0 — Defect Registry (Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09
-- **Active Branch:** `v5/wave5b1-data-integrity`
+- **Active Branch:** `v5/wave5b3-academic-parser-pwa`
 - **Total Findings:** **`64`** (`51` original + `13` Wave 5 new)
-- **`VERIFIED_FIXED_LOCAL`:** **`35`** (`28` Wave 5 + `7` Wave 5B.1)
-- **Unresolved Total:** **`29`** (`PARTIALLY_FIXED`: `18`, `REOPENED`: `0`, `OPEN`: `11`)
-- **Remaining Unresolved by Severity:** **`P0: 0 | P1: 6 | P2: 14 | P3: 9`**
+- **`VERIFIED_FIXED_LOCAL`:** **`40`** (`28` Wave 5 + `7` Wave 5B.1 + `5` Wave 5B.3)
+- **`FIXED_LOCAL_AWAITING_REVERIFICATION`:** **`1`** (`V5-017` — backend empty-slice fix `31940e3` applied post-review)
+- **Unresolved Total (Non-Verified):** **`24`** (`PARTIALLY_FIXED`: `14`, `FIXED_LOCAL_AWAITING_REVERIFICATION`: `1`, `OPEN`: `9`)
+- **Remaining Non-Verified by Severity:** **`P0: 0 | P1: 5 | P2: 12 | P3: 7`**
+- **Deferred Owner Issue:** **Wave 5C / Notion `U59`** (cross-faculty exams/credits diagnostics — deferred until after Wave 5B.1–5B.6).
 
 | ID | Severity | Domain | Canonical Status | Title |
 | :--- | :---: | :--- | :---: | :--- |
@@ -24,13 +26,13 @@
 | `V5-013` | P3 | Cybersecurity / Safe Migration | **VERIFIED_FIXED_LOCAL** | Backup v3 minor hardening gaps: eventId value-level prototype key injection & unfiltered recovery journal keys |
 | `V5-014` | P2 | Supply Chain / Dependencies | **PARTIALLY_FIXED** | Missing workers/api/package-lock.json & 4 dev-dependency npm audit advisories in root lockfile |
 | `V5-015` | P3 | Cybersecurity / Privacy | **VERIFIED_FIXED_LOCAL** | Permissive localhost CORS fallback, workers_dev=true, and diagnostics 'no URLs' claim includes controllerScript origin |
-| `V5-016` | P1 | Academic Integrity | **PARTIALLY_FIXED** | DATE BOMB (2027-01-01): Hardcoded single-semester bounds (2026-09-01..2026-12-31) break history backfill & builtin mode |
-| `V5-017` | P1 | Academic Integrity / Caching | **PARTIALLY_FIXED** | Empty active window during Winter Session/Vacation causes D1 cache-miss stampede & infinite frontend refresh loop |
+| `V5-016` | P1 | Academic Integrity | **VERIFIED_FIXED_LOCAL** | DATE BOMB (2027-01-01): Hardcoded single-semester bounds (2026-09-01..2026-12-31) break history backfill & builtin mode |
+| `V5-017` | P1 | Academic Integrity / Caching | **FIXED_LOCAL_AWAITING_REVERIFICATION** | Empty active window during Winter Session/Vacation causes D1 cache-miss stampede & infinite frontend refresh loop |
 | `V5-018` | P1 | Academic Integrity | **VERIFIED_FIXED_LOCAL** | Cancelled LNU lessons are suppressed in backend Push but silently rendered as active classes on frontend |
 | `V5-019` | P1 | Academic Integrity / Push | **VERIFIED_FIXED_LOCAL** | Frontend/Backend parity drift in parallel-subgroup & Friday weekly summary filtering |
 | `V5-020` | P1 | Academic Integrity | **VERIFIED_FIXED_LOCAL** | Missing homoglyph canonicalization in PUT /api/profile, GET /api/academic/calendar & Push Cron |
 | `V5-021` | P2 | Academic Integrity / Security | **VERIFIED_FIXED_LOCAL** | Untrusted facultyId in handleGetScheduleHistory can poison shared university_groups.faculty_id in D1 |
-| `V5-022` | P2 | Parsers / Academic Integrity | **PARTIALLY_FIXED** | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
+| `V5-022` | P2 | Parsers / Academic Integrity | **VERIFIED_FIXED_LOCAL** | LNU HTML parser silently corrupts/drops lessons on literal '<', leading spans, mixed wish_gr_2, 'Підгрупа 1', and '8:30' |
 | `V5-023` | P2 | Academic Integrity / Timezone | **VERIFIED_FIXED_LOCAL** | UTC vs Europe/Kyiv midnight rollover drift in Worker schedule window & unreachable 23:56-23:59 Push times |
 | `V5-024` | P2 | Academic Integrity | **VERIFIED_FIXED_LOCAL** | Multi-day academic session events (endDate) truncated to start date in session interval & summary calculations |
 | `V5-025` | P1 | Backend / Database | **PARTIALLY_FIXED** | Concurrent GET /api/schedule refreshes can wipe or 2x duplicate schedule_entries in D1 |
@@ -59,15 +61,15 @@
 | `V5-048` | P2 | Safe Migration / Data Integrity | **VERIFIED_FIXED_LOCAL** | Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state |
 | `V5-049` | P3 | Architecture / Cleanup | **PARTIALLY_FIXED** | Dead code & unused dependencies: clsx, tailwind-merge, cn.ts, SessionOverviewCard.tsx, useScrollCompact, duplicate /api/health, unused props/CSS |
 | `V5-050` | P3 | QA / Testing | **PARTIALLY_FIXED** | Brittle source-regex unit tests (8 files) & untested hooks/services + outdated docs/TESTING.md |
-| `V5-051` | P3 | PWA / Backend / Domain | **PARTIALLY_FIXED** | Minor PWA/API/domain hygiene: CHECK_OFFLINE_READY asset count, offline.html 'ФЕП-33с', BackupSection error hidden behind modal + Share MIME charset, minor Worker/attendance edges |
+| `V5-051` | P3 | PWA / Backend / Domain | **VERIFIED_FIXED_LOCAL** | Minor PWA/API/domain hygiene: CHECK_OFFLINE_READY asset count, offline.html 'ФЕП-33с', BackupSection error hidden behind modal + Share MIME charset, minor Worker/attendance edges |
 | `V5-052` | P1 | Safe Migration / Data Integrity | **VERIFIED_FIXED_LOCAL** | Failed startup crash-recovery rollback boots app on partially wiped localStorage, allows sync/writes, and drops recovery errors |
 | `V5-053` | P1 | CI / Supply Chain | **OPEN** | Unpinned, undeclared `tsx` invoked via `npx tsx --test` in package scripts and GitHub Actions CI |
-| `V5-054` | P2 | Frontend / UX | **OPEN** | Lazy `releases` chunk race breaks early manual 'What's New' click and permanently swallows cold-start `?view=release` deep links |
+| `V5-054` | P2 | Frontend / UX | **VERIFIED_FIXED_LOCAL** | Lazy `releases` chunk race breaks early manual 'What's New' click and permanently swallows cold-start `?view=release` deep links |
 | `V5-055` | P2 | Frontend / Sync | **VERIFIED_FIXED_LOCAL** | Concurrent `syncAttendanceWithServer()` calls while sync is in flight launch parallel `runAttendanceSync()` executions |
 | `V5-056` | P2 | Build / QA | **OPEN** | `engines.node` (`>=20.0.0 <23.0.0`) contradicts `node:sqlite` requirement (Node >= 22.13+ unflagged) |
 | `V5-057` | P2 | Build / Security QA | **OPEN** | `scripts/static-quality-gate.mjs` excludes `public/sw.js` and misses multi-line SQL template interpolation |
 | `V5-058` | P2 | Backend / Reliability | **OPEN** | Broad `catch {}` blocks in `workers/api/src/routes/academic.ts` swallow genuine D1 outages as `200 OK []` |
-| `V5-059` | P3 | Frontend / Seasonal UX | **OPEN** | `ChristmasMagicSplash.tsx` non-reactive `window.innerWidth >= 1024` check breaks resize and blocks 700..1023px tablets |
+| `V5-059` | P3 | Frontend / Seasonal UX | **VERIFIED_FIXED_LOCAL** | `ChristmasMagicSplash.tsx` non-reactive `window.innerWidth >= 1024` check breaks resize and blocks 700..1023px tablets |
 | `V5-060` | P3 | Architecture / Maintainability | **OPEN** | `src/App.tsx` remains a 1,219-LOC God Component with unmemoized hook return objects |
 | `V5-061` | P3 | Security / CSP | **OPEN** | Broad `connect-src https://*.workers.dev` wildcard in `vercel.json` CSP |
 | `V5-062` | P3 | Security / Defense-in-Depth | **OPEN** | Unvalidated `row.source_url` outbound `HEAD` fetch with redirects enabled in `checkAcademicSourcesFreshness()` |

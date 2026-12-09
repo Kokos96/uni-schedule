@@ -12,7 +12,8 @@
     "wave4Head": "v5/wave4-perf-cleanup-qa",
     "wave5Head": "v5/wave5-independent-reaudit",
     "toolchainCandidateHead": "cff096ac6915c18e6c29803548697cd9d254e390",
-    "wave5b1Head": "v5/wave5b1-data-integrity"
+    "wave5b1Head": "v5/wave5b1-data-integrity",
+    "wave5b3Head": "v5/wave5b3-academic-parser-pwa"
   },
   "summary": {
     "totalFindings": 64,
@@ -30,20 +31,21 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "PARTIALLY_FIXED": 18,
-      "VERIFIED_FIXED_LOCAL": 35,
-      "OPEN": 11
+      "PARTIALLY_FIXED": 14,
+      "VERIFIED_FIXED_LOCAL": 40,
+      "FIXED_LOCAL_AWAITING_REVERIFICATION": 1,
+      "OPEN": 9
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
-      "P1": 6,
-      "P2": 14,
-      "P3": 9
+      "P1": 5,
+      "P2": 12,
+      "P3": 7
     },
     "originalFindings": 51,
     "newWave5Findings": 13,
-    "verifiedFixedLocal": 35,
-    "unresolvedTotal": 29
+    "verifiedFixedLocal": 40,
+    "unresolvedTotal": 24
   },
   "findings": [
     {
@@ -76,7 +78,10 @@
       "verification": "workers/api/tests/releases.test.ts (4/4 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Backend releases.test.ts catalog isolation is fixed, but 4.4.0 & 4.4.0.1 remain publicationStatus:'draft' in src/data/releases.ts:85-101.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "6da9ac6",
+      "wave5b3Verdict": "PARTIALLY_FIXED",
+      "wave5b3Note": "Backend catalog DI & tests pass 100%; historical 4.4.0/4.4.0.1 kept as draft per Section 9 ('do not publish or alter historical release records'). Awaits Owner disposition (accept as by-design internal drafts vs publish later)."
     },
     {
       "id": "V5-002",
@@ -555,13 +560,16 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Unit + API tests pass for dates in Dec 2026, Jan 2027 (winter session), and Feb–Jun 2027 (Spring semester).",
       "rollback": "Revert semester resolver commit.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "a8a4497",
       "verification": "tests/unit/w1a01AcademicDateBomb.test.ts (4/4 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Backend & getAllowedHistoryBounds handle 2027, but frontend useScheduleSource.ts:600-607 still passes CURRENT_ACADEMIC_SEMESTER (endDate:'2026-12-31'), blocking >=2027-01-01 on-demand backfill.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "166274c",
+      "wave5b3Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b3Note": "Dynamic getAllowedHistoryBounds(todayIso) + getKyivIsoDate() in academicCalendar.ts:405-438 & useScheduleSource.ts:508,604-609 resolve 2027+ backfill. Verified by independent reviewer e61900ca."
     },
     {
       "id": "V5-017",
@@ -585,13 +593,16 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Empty valid LNU window caches cleanly, advances covered_to, shows 'free_day', and makes 0 repeat upstream requests within TTL.",
       "rollback": "Revert handleGetSchedule empty-window handling.",
-      "status": "PARTIALLY_FIXED",
+      "status": "FIXED_LOCAL_AWAITING_REVERIFICATION",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "c5fee22",
       "verification": "workers/api/tests/w1a02WinterCache.test.ts (1/1 PASS)",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Backend caches empty windows, but frontend useScheduleSource.ts:410 calls writeCachedSchedule(received) without {allowEmptySlice:true}, so scheduleCache.ts:203 discards valid empty Winter Session windows when prior lessons exist.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "166274c+31940e3",
+      "wave5b3Verdict": "FIXED_LOCAL_AWAITING_REVERIFICATION",
+      "wave5b3Note": "Frontend passes {allowEmptySlice:isConfirmedEmpty} (166274c); reviewer e61900ca caught backend universities.ts:724 returning mergedEmptyFrom instead of fresh.coveredFrom, which was fixed in 31940e3 (preserving autumn cache while advancing coveredTo). Awaiting Wave 5B.6 re-verification."
     },
     {
       "id": "V5-018",
@@ -733,14 +744,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "New parser unit tests pass for all 4 edge cases alongside all existing LNU fixtures.",
       "rollback": "Revert parser changes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts + lnuParser.test.ts (19/19 PASS)",
       "commit": "7aecb09",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "4 of 5 parser sub-issues fixed, but lnuParser.ts:258-262 still drops metadata spans preceding p_name/wish_gr_2 and splits mixed p_name+wish_gr_2 blocks.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "30a882e",
+      "wave5b3Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b3Note": "lnuParser.ts:260-271 preserves leading metadata spans before first p_name/wish_gr_2 while keeping mixed blocks distinct. Verified by 20/20 parser tests & reviewer e61900ca."
     },
     {
       "id": "V5-023",
@@ -1369,7 +1383,10 @@
       "commit": "7aecb09",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Manifest/icons moved to SHELL_CACHE, but CACHE_VERSION remains v39 and handleNavigation (sw.js:139-156) still overwrites active SHELL_CACHE HTML from network.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "7bdd559",
+      "wave5b3Verdict": "PARTIALLY_FIXED",
+      "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover."
     },
     {
       "id": "V5-043",
@@ -1661,14 +1678,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Each sub-item verified by targeted unit test.",
       "rollback": "Revert individual small fixes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": null,
       "verification": null,
       "wave4Note": "Wave 4 (b8d6932): Removed hardcoded group ФЕП-33с from public/offline.html, normalized BackupSection Web Share MIME to clean 'application/json', and added Latin y->у / Y->У homoglyph normalization in src/utils/attendanceResolution.ts.",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "offline.html, Share MIME, and y->у homoglyph fixed; minor residuals remain (sw.js:86-90 CHECK_OFFLINE_READY count, BackupSection importError behind modal, security.ts:144 UTF-16 length check, useDeadlines overdueCount midnight memo).",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "7bdd559",
+      "wave5b3Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b3Note": "All 4 residuals fixed: SW CHECK_OFFLINE_READY checks actual BUILD_PRECACHE_URLS, BackupSection shows importError inside modal, security.ts enforces UTF-8 byte cap via TextEncoder, useDeadlines(todayIso) updates overdueCount across midnight. Verified by reviewer e61900ca."
     },
     {
       "id": "V5-052",
@@ -1729,10 +1749,13 @@
       "reproduction": "Cold-load /?view=release&version=4.4.2 with empty localStorage and throttled releases-*.js chunk -> deep link discarded.",
       "root_cause": "Wave 4 lazy-loading of ./data/releases without waiting for builtinReleasesCatalog hydration before consuming pendingDeepLink.",
       "remediation": "Defer pendingDeepLink consumption until releases catalog is hydrated (or await import('./data/releases') on demand in handleOpenWhatsNewManual & deep-link effect).",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Frontend re-audit.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "6da9ac6",
+      "wave5b3Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b3Note": "shouldDeferReleaseDeepLink() + releasesCatalogHydrated in App.tsx defer cold-start deep links until lazy ./data/releases hydrates; manual What's New loads on demand. Verified by unit tests, Playwright E2E, and reviewer e61900ca."
     },
     {
       "id": "V5-055",
@@ -1830,10 +1853,13 @@
       "reproduction": "Open splash at 800x600 or resize 412px -> 1280px -> DesktopWinterFrame never mounts.",
       "root_cause": "Wave 4 lazy-load guard used static >=1024 check instead of shared matchMedia hook.",
       "remediation": "Use matchMedia('(min-width:700px) and (min-aspect-ratio:3/4)') via useSyncExternalStore before lazy-mounting DesktopWinterFrame.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Frontend re-audit.",
-      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity"
+      "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
+      "wave5b3Commit": "7bdd559",
+      "wave5b3Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b3Note": "ChristmasMagicSplash.tsx uses reactive useSyncExternalStore + matchMedia('(min-width: 700px) and (min-aspect-ratio: 3/4)') matching DesktopWinterFrame.tsx:3 with full listener cleanup. Verified by reviewer e61900ca."
     },
     {
       "id": "V5-060",
@@ -1938,5 +1964,13 @@
       "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain"
     }
   ],
-  "updatedAt": "2026-12-08"
+  "updatedAt": "2026-12-08",
+  "deferredOwnerIssues": [
+    {
+      "notionId": "U59",
+      "package": "Wave 5C",
+      "status": "DEFERRED_OWNER_REPORTED",
+      "summary": "FEKT displays winter exams/credits, whereas Faculty of Foreign Languages shows none despite prior materials; other faculties unchecked; root cause unknown. Scheduled AFTER Wave 5B.1-5B.6 and BEFORE final v5.0.0 QA/release."
+    }
+  ]
 }
