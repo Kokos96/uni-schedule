@@ -1,15 +1,13 @@
-# Uni Schedule v5.0.0 — Defect Registry (Post-Wave 5 Independent Re-Audit)
+# Uni Schedule v5.0.0 — Defect Registry (Post-Wave 5B.1)
 
-- **Updated:** 2026-12-08
-- **Active Branch:** `v5/wave5-independent-reaudit` (`38bf68e` code baseline — STRICT AUDIT FREEZE)
-- **Total Findings:** **`64`** (`51` original + `13` new Wave 5 findings)
-- **VERIFIED_FIXED_LOCAL:** **`28`**
-- **PARTIALLY_FIXED:** **`22`**
-- **REOPENED:** **`1`** (`V5-044`)
-- **OPEN (New Wave 5):** **`13`** (`V5-052`..`V5-064`)
-- **Non-Verified / Remaining by Severity:** **`P0: 0 | P1: 9 | P2: 18 | P3: 9`**
+- **Updated:** 2026-12-09
+- **Active Branch:** `v5/wave5b1-data-integrity`
+- **Total Findings:** **`64`** (`51` original + `13` Wave 5 new)
+- **`VERIFIED_FIXED_LOCAL`:** **`35`** (`28` Wave 5 + `7` Wave 5B.1)
+- **Unresolved Total:** **`29`** (`PARTIALLY_FIXED`: `18`, `REOPENED`: `0`, `OPEN`: `11`)
+- **Remaining Unresolved by Severity:** **`P0: 0 | P1: 6 | P2: 14 | P3: 9`**
 
-| ID | Severity | Domain | Wave 5 Status | Title |
+| ID | Severity | Domain | Canonical Status | Title |
 | :--- | :---: | :--- | :---: | :--- |
 | `V5-001` | P1 | Backend / QA | **PARTIALLY_FIXED** | Backend releases.test.ts fails due to unisolated production RELEASES_CATALOG + 4.4.0/4.4.0.1 left as draft |
 | `V5-002` | P2 | CI/CD / Governance | **VERIFIED_FIXED_LOCAL** | Missing GitHub Actions CI workflows, root lint script, and workers/api test script |
@@ -47,25 +45,25 @@
 | `V5-034` | P1 | Frontend / Functional Bug | **VERIFIED_FIXED_LOCAL** | DeadlinesView hardcodes static ФЕП-33с scheduleData instead of active group schedule |
 | `V5-035` | P1 | Frontend / UX / Gestures | **VERIFIED_FIXED_LOCAL** | W01-B swipe-to-dismiss wasDismissedBySwipeRef exit optimization is dead under AnimatePresence (~400ms phantom exit & touch block) |
 | `V5-036` | P1 | Frontend / Accessibility | **VERIFIED_FIXED_LOCAL** | Nested Escape closes outer ModalDrawer instead of inner PremiumSelect + missing focus trap in mobile PremiumSelect |
-| `V5-037` | P2 | Frontend / Data Integrity / Sync | **PARTIALLY_FIXED** | 'Clear All Data on Device' omits academicCompletions and fails to clear/tombstone attendance sync (data resurrects) |
+| `V5-037` | P2 | Frontend / Data Integrity / Sync | **VERIFIED_FIXED_LOCAL** | 'Clear All Data on Device' omits academicCompletions and fails to clear/tombstone attendance sync (data resurrects) |
 | `V5-038` | P2 | Frontend / UX / Architecture | **PARTIALLY_FIXED** | Frontend UX/a11y/arch P2 issues: SidebarNav hardcoded ФЕП-33с badge, ArrowKey leak behind modals, unmemoized hook returns, impure state updaters, <44px touch targets |
 | `V5-039` | P1 | PWA / Service Worker | **VERIFIED_FIXED_LOCAL** | Update Banner deadlock on first-visit sessions (hadControllerAtMount blocks user-confirmed reload) |
 | `V5-040` | P1 | Sync / Offline / Backup | **VERIFIED_FIXED_LOCAL** | Unchunked attendance sync permanently poisons queue when >500 mutations or lessonId >128 chars |
 | `V5-041` | P1 | Sync / Data Integrity | **VERIFIED_FIXED_LOCAL** | Stale recordsRef.current passed synchronously to syncAttendanceWithServer can wipe newly toggled/imported attendance |
 | `V5-042` | P2 | PWA / Offline | **PARTIALLY_FIXED** | SW cache bucket mismatch (/manifest.json & /icons/* precached in SHELL_CACHE, fetched from ASSET_CACHE) & network-first HTML split-brain |
 | `V5-043` | P2 | PWA / iOS / Backup | **VERIFIED_FIXED_LOCAL** | Synchronous URL.revokeObjectURL() right after link.click() breaks JSON download on iOS Safari / WebKit |
-| `V5-044` | P2 | Backup / Data Integrity | **REOPENED** | Legacy v1 undated backup records overwrite newer dated local attendance records during Merge |
-| `V5-045` | P1 | Safe Migration / Data Integrity | **PARTIALLY_FIXED** | Safe Migration crash recovery runs AFTER React hydration without rehydrating state — corrupted state overwrites recovered localStorage |
-| `V5-046` | P1 | Safe Migration / iOS UX | **PARTIALLY_FIXED** | ViewportMigrationCard self-unmounts on tap/focus and never recovers due to spanMs < 500ms without follow-up timer |
+| `V5-044` | P2 | Backup / Data Integrity | **VERIFIED_FIXED_LOCAL** | Legacy v1 undated backup records overwrite newer dated local attendance records during Merge |
+| `V5-045` | P1 | Safe Migration / Data Integrity | **VERIFIED_FIXED_LOCAL** | Safe Migration crash recovery runs AFTER React hydration without rehydrating state — corrupted state overwrites recovered localStorage |
+| `V5-046` | P1 | Safe Migration / iOS UX | **VERIFIED_FIXED_LOCAL** | ViewportMigrationCard self-unmounts on tap/focus and never recovers due to spanMs < 500ms without follow-up timer |
 | `V5-047` | P1 | Safe Migration / UX | **VERIFIED_FIXED_LOCAL** | False-positive 'Restored from Backup' push banner flashes on every Settings visit & misattributes expired subscriptions |
-| `V5-048` | P2 | Safe Migration / Data Integrity | **PARTIALLY_FIXED** | Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state |
+| `V5-048` | P2 | Safe Migration / Data Integrity | **VERIFIED_FIXED_LOCAL** | Safe Migration P2 edge cases: QuotaExceeded rollback in-place failure, Replace leaks old optional settings, stale seenReleaseIds React state |
 | `V5-049` | P3 | Architecture / Cleanup | **PARTIALLY_FIXED** | Dead code & unused dependencies: clsx, tailwind-merge, cn.ts, SessionOverviewCard.tsx, useScrollCompact, duplicate /api/health, unused props/CSS |
 | `V5-050` | P3 | QA / Testing | **PARTIALLY_FIXED** | Brittle source-regex unit tests (8 files) & untested hooks/services + outdated docs/TESTING.md |
 | `V5-051` | P3 | PWA / Backend / Domain | **PARTIALLY_FIXED** | Minor PWA/API/domain hygiene: CHECK_OFFLINE_READY asset count, offline.html 'ФЕП-33с', BackupSection error hidden behind modal + Share MIME charset, minor Worker/attendance edges |
-| `V5-052` | P1 | Safe Migration / Data Integrity | **OPEN** | Failed startup crash-recovery rollback boots app on partially wiped localStorage, allows sync/writes, and drops recovery errors |
+| `V5-052` | P1 | Safe Migration / Data Integrity | **VERIFIED_FIXED_LOCAL** | Failed startup crash-recovery rollback boots app on partially wiped localStorage, allows sync/writes, and drops recovery errors |
 | `V5-053` | P1 | CI / Supply Chain | **OPEN** | Unpinned, undeclared `tsx` invoked via `npx tsx --test` in package scripts and GitHub Actions CI |
 | `V5-054` | P2 | Frontend / UX | **OPEN** | Lazy `releases` chunk race breaks early manual 'What's New' click and permanently swallows cold-start `?view=release` deep links |
-| `V5-055` | P2 | Frontend / Sync | **OPEN** | Concurrent `syncAttendanceWithServer()` calls while sync is in flight launch parallel `runAttendanceSync()` executions |
+| `V5-055` | P2 | Frontend / Sync | **VERIFIED_FIXED_LOCAL** | Concurrent `syncAttendanceWithServer()` calls while sync is in flight launch parallel `runAttendanceSync()` executions |
 | `V5-056` | P2 | Build / QA | **OPEN** | `engines.node` (`>=20.0.0 <23.0.0`) contradicts `node:sqlite` requirement (Node >= 22.13+ unflagged) |
 | `V5-057` | P2 | Build / Security QA | **OPEN** | `scripts/static-quality-gate.mjs` excludes `public/sw.js` and misses multi-line SQL template interpolation |
 | `V5-058` | P2 | Backend / Reliability | **OPEN** | Broad `catch {}` blocks in `workers/api/src/routes/academic.ts` swallow genuine D1 outages as `200 OK []` |

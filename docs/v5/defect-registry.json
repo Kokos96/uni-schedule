@@ -11,7 +11,8 @@
     "safeMigrationSubBranch": "v5/wave3-safe-migration-sub",
     "wave4Head": "v5/wave4-perf-cleanup-qa",
     "wave5Head": "v5/wave5-independent-reaudit",
-    "toolchainCandidateHead": "cff096ac6915c18e6c29803548697cd9d254e390"
+    "toolchainCandidateHead": "cff096ac6915c18e6c29803548697cd9d254e390",
+    "wave5b1Head": "v5/wave5b1-data-integrity"
   },
   "summary": {
     "totalFindings": 64,
@@ -29,19 +30,20 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "PARTIALLY_FIXED": 22,
-      "VERIFIED_FIXED_LOCAL": 28,
-      "REOPENED": 1,
-      "OPEN": 13
+      "PARTIALLY_FIXED": 18,
+      "VERIFIED_FIXED_LOCAL": 35,
+      "OPEN": 11
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
-      "P1": 9,
-      "P2": 18,
+      "P1": 6,
+      "P2": 14,
       "P3": 9
     },
     "originalFindings": 51,
-    "newWave5Findings": 13
+    "newWave5Findings": 13,
+    "verifiedFixedLocal": 35,
+    "unresolvedTotal": 29
   },
   "findings": [
     {
@@ -1200,14 +1202,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty.",
       "rollback": "Revert handleClearAll/clearRecords.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
       "commit": "2cd3586",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Attendance Clear All enqueues tombstones, but App.tsx:812-822 only removes localStorage key for academic completions instead of calling academicCalendar.replaceCompletions({}), leaving stale UI and server resurrection.",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "719cd7d",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "handleClearAll() in src/App.tsx:814 calls academicCalendar.replaceCompletions({}) (clearing state & enqueueing delete tombstones) and BackupSection.tsx:711-718 aligns confirmation dialog copy with actual sync scope. Verified by Playwright E2E and independent reviewer fe9d9903."
     },
     {
       "id": "V5-038",
@@ -1415,14 +1420,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit test confirms dated local record wins over undated incoming v1 record.",
       "rollback": "Revert condition.",
-      "status": "REOPENED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (dated local attendance wins over undated v1)",
       "commit": "e3849c1",
       "wave5Verdict": "REOPENED",
       "wave5Note": "Live Merge STILL overwrites dated local attendance with undated v1 records: App.tsx:760 -> useAttendance.ts:232-239 stamps updatedAt: r.updatedAt ?? nowIso BEFORE deduplicateAttendanceRecords().",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "15d1102",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "resolveAttendanceMerge() in src/utils/backupMerge.ts + useAttendance.ts:234 resolves full 8-case conflict & tombstone precedence BEFORE stamping nowIso onto winning undated v1 records. Verified by behavioral tests and independent reviewer fe9d9903."
     },
     {
       "id": "V5-045",
@@ -1448,14 +1456,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "E2E test with pre-seeded recovery journal proves UI immediately renders pre-import snapshot and survives subsequent sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3_safe_migration_e2e.py Context C (synchronous main.tsx pre-hydration crash recovery PASS)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Synchronous happy-path recovery before createRoot() is fixed, but failed rollback (restored.ok===false) silently boots app on partially wiped storage and triggers sync (see V5-052).",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "8c3d4c4",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "runStartupRecoveryOnce() executes synchronously in src/main.tsx:11 before React mount & gates failed rollback via RecoverySafeMode. Verified by unit tests, Playwright E2E, and independent reviewer fe9d9903."
     },
     {
       "id": "V5-046",
@@ -1478,14 +1489,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit + Playwright tests confirm card stays mounted across rapid taps/focus events and recovers after keyboard close.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (ViewportMigrationCard stays mounted across rapid taps <500ms)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Rapid-tap self-unmount fixed, but iPad is still matched via isIosDevice() and setTimeout(recordSample, 600) polls indefinitely while hidden/focused.",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "719cd7d",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "isEligibleIphonePwaDevice() in src/utils/viewportCapability.ts excludes iPad/iPadOS MacIntel/>=700px tablets; transient polling bounded to MAX_TRANSIENT_RECHECKS=5 and halted when hidden or text-input-focused. Physical iPhone acceptance remains gated for Wave 5B.6 / Wave 6."
     },
     {
       "id": "V5-047",
@@ -1539,14 +1553,17 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Unit tests cover quota-swap rollback, clean Replace without field leaks, and immediate seenReleaseIds state sync.",
       "rollback": "Keep Safe Migration unmerged until fixed.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 Safe Migration)",
       "commitSha": null,
       "verification": "w3GroupCSafeMigration.test.ts (pre-clear quota rollback, clean Replace settings, seenReleaseIds sync)",
       "commit": "e3849c1",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Quota-safe rollback & seenReleaseIds sync fixed, but Replace mode still leaks old optional settings via App.tsx:764 -> useSettings.ts:327-339 spread { ...prev, ...newSettings }.",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "15d1102",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "True Replace semantics via buildReplacedSettings() / replaceSettings() in src/hooks/useSettings.ts + merge-only seasonal fallback in src/App.tsx:648,764. Verified by behavioral tests and independent reviewer fe9d9903."
     },
     {
       "id": "V5-049",
@@ -1669,10 +1686,13 @@
       "reproduction": "Seed valid uni_schedule_import_recovery_v1, throw QuotaExceededError on 2nd setItem during reload -> app boots with missing keys, 0 error UI, sync fires, journal stays.",
       "root_cause": "No safe-mode gate or error surface when startup rollback fails, plus deleting all keys before verifying quota headroom.",
       "remediation": "Expose recoveryFailed state from runStartupRecoveryOnce(); block background sync & destructive writes when rollback fails; render dedicated Recovery Safe-Mode banner/retry UI.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent PWA/Safe Migration re-audit.",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "8c3d4c4",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "Fail-safe startup recovery state machine (NO_RECOVERY_REQUIRED/RECOVERY_SUCCESS/RECOVERY_FAILED) + RecoverySafeMode gate in src/main.tsx blocking <App />, sync & writes on failed rollback while retaining journal. Verified by 10 fault-injection tests, Playwright E2E, and independent reviewer fe9d9903."
     },
     {
       "id": "V5-053",
@@ -1728,10 +1748,13 @@
       "reproduction": "Throttle /api/attendance/sync and trigger 3 rapid toggles -> 2 parallel runAttendanceSync calls run simultaneously when request #1 settles.",
       "root_cause": "Missing single-flight follow-up queue flag / promise reassignment.",
       "remediation": "Track a single pendingSyncOptions / follow-up promise so at most 1 follow-up sync runs after the in-flight request completes.",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Corroborated independently by both Frontend and PWA/Sync auditors.",
-      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration"
+      "assignedWave5BPackage": "Wave 5B.1 — Data Integrity & Safe Migration",
+      "wave5b1Commit": "719cd7d",
+      "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
+      "wave5b1Note": "Single-flight syncAttendanceWithServer() in src/services/attendanceSync.ts coalesces 2/10/100+ concurrent calls into at most 1 active + 1 sequential follow-up wave + mid-flight auth identity guard. Verified by unit tests, independent microtask concurrency probe, and reviewer fe9d9903."
     },
     {
       "id": "V5-056",
