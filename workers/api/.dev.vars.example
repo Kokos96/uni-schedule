@@ -1,8 +1,12 @@
 # Local Wrangler secrets template (never commit real .dev.vars)
 # Copy to workers/api/.dev.vars for local `wrangler dev` testing
 
-# Optional HMAC pepper mixed with SHA-256 syncToken hashing (recommended in production)
+# REQUIRED when REQUIRE_TOKEN_PEPPER="true" (production & staging):
+# HMAC pepper mixed with SHA-256 syncToken hashing (use >=32 random hex chars)
 TOKEN_PEPPER=replace-with-local-random-hex-pepper
+
+# Optional admin bearer token for /api/admin/releases/* (leave unset unless administering releases)
+# RELEASE_ADMIN_TOKEN=replace-with-strong-random-admin-token
 
 # Comma-separated CORS allowlist overriding wrangler.toml [vars] if needed
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:4173

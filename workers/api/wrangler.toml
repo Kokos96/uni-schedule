@@ -24,7 +24,7 @@ workers_dev = true
 
 [env.staging.vars]
 REQUIRE_TOKEN_PEPPER = "true"
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:4173,https://uni-schedule-git-feat-final-hardening.vercel.app,https://uni-schedule-lw02zf1wk-kokos96.vercel.app,https://uni-schedule-7akhw5030-kokos96.vercel.app"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:4173,https://uni-schedule-opal.vercel.app"
 SCHEDULE_CACHE_TTL_SECONDS = "21600"
 GROUPS_CACHE_TTL_SECONDS = "86400"
 

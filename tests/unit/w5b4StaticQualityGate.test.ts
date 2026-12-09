@@ -36,8 +36,8 @@ describe('Wave 5B.4 — V5-057 Static Quality Gate Coverage & Negative Fixtures'
 
     const violations = scanSourceContent('public/sw.js', badSw);
     assert.equal(violations.length, 2);
-    assert.ok(violations.some((v) => v.includes('[no-console-log]')));
-    assert.ok(violations.some((v) => v.includes('[no-eval]')));
+    assert.ok(violations.some((v: string) => v.includes('[no-console-log]')));
+    assert.ok(violations.some((v: string) => v.includes('[no-eval]')));
   });
 
   it('passes clean parameterized SQL and clean Service Worker code', () => {

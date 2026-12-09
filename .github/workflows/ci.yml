@@ -44,6 +44,9 @@ jobs:
       - name: Frontend TypeScript typecheck
         run: npm run typecheck
 
+      - name: Frontend unit tests TypeScript typecheck
+        run: npm run typecheck:tests
+
       - name: Backend TypeScript typecheck
         run: npm run typecheck:api
 
