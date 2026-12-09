@@ -70,19 +70,16 @@ function authorizeReleaseAdmin(
   request: Request,
   env: Env
 ): { ok: true } | { ok: false; status: number; code: string; message: string } {
-  const expected = env.RELEASE_ADMIN_TOKEN?.trim();
-  if (!expected) {
-    return {
-      ok: false,
-      status: 503,
-      code: 'ADMIN_DISABLED',
-      message: 'Механізм публікації релізів не активовано на сервері',
-    };
-  }
+  const expected = env.RELEASE_ADMIN_TOKEN?.trim() ?? '';
   const authHeader = request.headers.get('Authorization') ?? '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const supplied = match?.[1]?.trim() ?? '';
-  if (!supplied || !timingSafeEqualSecret(supplied, expected)) {
+
+  // V5-010: Eliminate 503 ADMIN_DISABLED configuration oracle — always execute constant-time
+  // comparison and return identical 401 UNAUTHORIZED whether admin token is unset, missing, or wrong.
+  const compareTarget = expected || '__unconfigured_admin_token_sentinel__';
+  const matches = timingSafeEqualSecret(supplied, compareTarget);
+  if (!expected || !supplied || !matches) {
     return {
       ok: false,
       status: 401,

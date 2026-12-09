@@ -257,20 +257,22 @@ async function sha256Hex(input: string): Promise<string> {
 }
 
 describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate', () => {
-  it('enforces admin endpoint safety: 503 disabled, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft', async () => {
+  it('enforces admin endpoint safety: 401 fail-closed without 503 oracle, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft', async () => {
     const db = new MockReleaseD1();
     const envNoToken = { DB: db as unknown as D1Database } as unknown as Env;
 
-    // 1. Missing RELEASE_ADMIN_TOKEN -> 503 fail-closed
-    const r503 = await worker.fetch(
+    // 1. Missing RELEASE_ADMIN_TOKEN -> 401 UNAUTHORIZED fail-closed (no 503 ADMIN_DISABLED oracle — V5-010)
+    const rUnconfigured = await worker.fetch(
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer any-guess' },
         body: JSON.stringify({ version: '4.3.0' }),
       }),
       envNoToken
     );
-    assert.equal(r503.status, 503);
+    assert.equal(rUnconfigured.status, 401);
+    const unconfBody = (await rUnconfigured.json()) as { error?: { code?: string } };
+    assert.equal(unconfBody.error?.code, 'UNAUTHORIZED');
 
     const env = { DB: db as unknown as D1Database, RELEASE_ADMIN_TOKEN: 'super-secret-admin' } as unknown as Env;
     const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer super-secret-admin' };
