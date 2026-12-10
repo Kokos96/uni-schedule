@@ -102,7 +102,6 @@ export const LessonNotesDrawer: React.FC<LessonNotesDrawerProps> = ({
         <div className="space-y-5">
           {onCreateDeadline && (
             <SegmentedControl<DrawerTab>
-              layoutId="lesson-drawer-tab"
               ariaLabel="Розділ картки пари"
               fullWidth
               size="sm"

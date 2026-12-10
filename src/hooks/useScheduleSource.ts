@@ -183,9 +183,9 @@ export function useScheduleSource(
     return toAppScheduleBundle(cachedSchedule);
   }, [hasMatchingCache, cachedSchedule]);
 
-  const schedule = bundle ? bundle.schedule : isBuiltin ? scheduleData : [];
-  const teachers = bundle ? bundle.teachers : isBuiltin ? teachersData : [];
-  const classrooms = bundle ? bundle.classrooms : isBuiltin ? classroomsData : [];
+  const schedule = useMemo(() => bundle ? bundle.schedule : isBuiltin ? scheduleData : [], [bundle, isBuiltin]);
+  const teachers = useMemo(() => bundle ? bundle.teachers : isBuiltin ? teachersData : [], [bundle, isBuiltin]);
+  const classrooms = useMemo(() => bundle ? bundle.classrooms : isBuiltin ? classroomsData : [], [bundle, isBuiltin]);
 
   const scheduleMap = useMemo(
     () => (bundle ? createLessonsMap(bundle.schedule) : isBuiltin ? defaultLessonsMap : new Map()),
@@ -706,7 +706,7 @@ export function useScheduleSource(
     setHistoryError(null);
   }, []);
 
-  return {
+  return useMemo(() => ({
     schedule,
     teachers,
     classrooms,
@@ -742,5 +742,38 @@ export function useScheduleSource(
     loadFullSemesterHistory,
     hasDepartments: isBuiltin || hasDepartmentSupportForGroup(profile?.universityId, profile?.groupId),
     clearCachedSchedule,
-  };
+  }), [
+    schedule,
+    teachers,
+    classrooms,
+    scheduleMap,
+    teachersMap,
+    classroomsMap,
+    bundle,
+    availableElectives,
+    availableTracks,
+    availableParallelGroups,
+    parallelState,
+    isBuiltin,
+    hasMatchingCache,
+    cachedSchedule,
+    syncStatus,
+    syncError,
+    getLessonsForDate,
+    getUnfilteredParallelLessonsForDate,
+    getDateAvailability,
+    activateGroupSchedule,
+    syncGroupSchedule,
+    historyStatus,
+    historyRequestedIso,
+    historyProgress,
+    historyError,
+    availableHistoryRange,
+    isFullSemesterLoaded,
+    loadHistoryForDate,
+    loadFullSemesterHistory,
+    profile?.universityId,
+    profile?.groupId,
+    clearCachedSchedule
+  ]);
 }

@@ -178,7 +178,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
             options={FILTER_OPTIONS}
             value={filterMode}
             onChange={setFilterMode}
-            layoutId="stats-period-mode"
             ariaLabel="Період аналітики відвідуваності"
             size="md"
           />

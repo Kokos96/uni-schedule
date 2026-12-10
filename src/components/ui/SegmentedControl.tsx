@@ -13,7 +13,6 @@ export interface SegmentedControlProps<T extends string> {
   options: Array<SegmentedOption<T>>;
   value: T;
   onChange: (value: T) => void;
-  layoutId?: string;
   ariaLabel?: string;
   size?: 'sm' | 'md';
   fullWidth?: boolean;

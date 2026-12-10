@@ -47,7 +47,6 @@ export const AppearanceSettingsSection: React.FC<AppearanceSettingsSectionProps>
           options={THEME_OPTIONS}
           value={resolved.theme}
           onChange={(nextTheme) => onUpdate({ theme: nextTheme })}
-          layoutId="settings-theme-mode"
           ariaLabel="Тема інтерфейсу"
           size="sm"
           fullWidth

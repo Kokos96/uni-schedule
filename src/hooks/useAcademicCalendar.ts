@@ -345,7 +345,7 @@ export function useAcademicCalendar({
     void flushPendingCompletions();
   }, [completions, flushPendingCompletions]);
 
-  const visibleEvents = loadedProfileKey === profileKey ? events : [];
+  const visibleEvents = useMemo(() => loadedProfileKey === profileKey ? events : [], [loadedProfileKey, profileKey, events]);
   const visibleFacultySource = loadedProfileKey === profileKey ? facultySource : null;
 
   const getEventsForDate = useCallback(
@@ -363,7 +363,7 @@ export function useAcademicCalendar({
     [visibleEvents, completions, todayIso]
   );
 
-  return {
+  return useMemo(() => ({
     events: visibleEvents,
     facultySource: visibleFacultySource,
     completions,
@@ -376,5 +376,18 @@ export function useAcademicCalendar({
     replaceCompletions,
     mergeCompletions,
     refresh,
-  };
+  }), [
+    visibleEvents,
+    visibleFacultySource,
+    completions,
+    sessionSummary,
+    isLoading,
+    isOfflineCached,
+    getEventsForDate,
+    isEventCompleted,
+    toggleEventCompleted,
+    replaceCompletions,
+    mergeCompletions,
+    refresh
+  ]);
 }

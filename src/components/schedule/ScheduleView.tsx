@@ -657,7 +657,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           )}
 
           <SegmentedControl<DesktopScheduleMode>
-            layoutId={`schedule-mode-${isDesktop ? 'desktop' : 'mobile'}`}
             ariaLabel="Режим перегляду розкладу"
             size="sm"
             value={activeMode}

@@ -182,7 +182,6 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="overflow-x-auto pb-0.5">
           <SegmentedControl<DeadlineFilter>
-            layoutId="deadlines-filter"
             ariaLabel="Фільтр дедлайнів"
             size="sm"
             value={filter}

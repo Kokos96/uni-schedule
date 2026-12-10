@@ -465,7 +465,6 @@ export const ProfileSettingsSection: React.FC<ProfileSettingsSectionProps> = ({
             options={SUBGROUP_OPTIONS}
             value={String(resolved.subgroup) as SubgroupString}
             onChange={(val) => onUpdate({ subgroup: val === '2' ? 2 : 1 })}
-            layoutId="settings-subgroup"
             ariaLabel="Підгрупа для лабораторних"
             fullWidth
           />

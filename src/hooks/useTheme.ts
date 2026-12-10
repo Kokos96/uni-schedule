@@ -23,8 +23,7 @@ export interface UseThemeResult {
  * Resolve the user preference; SeasonalThemeProvider commits the complete palette atomically.
  */
 export const useTheme = (
-  theme: ThemeMode = 'dark',
-  _isChristmas: boolean = false
+  theme: ThemeMode = 'dark'
 ): UseThemeResult => {
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemPrefersDark);
 
