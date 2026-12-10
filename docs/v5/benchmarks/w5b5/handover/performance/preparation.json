@@ -1,0 +1,98 @@
+[
+  {
+    "variant": "A",
+    "sha": "a07777d79de0237aa612c121e30f8ec1362fe118",
+    "worktree": "/home/kostia/projects/rozklad-w5b5-perf-A",
+    "builds": [
+      {
+        "trial": 0,
+        "seconds": 22.768941909,
+        "exitCode": 0
+      },
+      {
+        "trial": 1,
+        "seconds": 19.738205214000004,
+        "exitCode": 0
+      },
+      {
+        "trial": 2,
+        "seconds": 23.572515732,
+        "exitCode": 0
+      }
+    ],
+    "node": "22.23.5",
+    "artifact": "/mnt/c/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is/work/w5b5/performance/A/dist"
+  },
+  {
+    "variant": "B",
+    "sha": "eafee081e94b2b2af34f129be1d631aef0157352",
+    "worktree": "/home/kostia/projects/rozklad-w5b5-perf-B",
+    "builds": [
+      {
+        "trial": 0,
+        "seconds": 14.994345837999987,
+        "exitCode": 0
+      },
+      {
+        "trial": 1,
+        "seconds": 17.078933820000003,
+        "exitCode": 0
+      },
+      {
+        "trial": 2,
+        "seconds": 14.362213526000005,
+        "exitCode": 0
+      }
+    ],
+    "node": "22.23.5",
+    "artifact": "/mnt/c/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is/work/w5b5/performance/B/dist"
+  },
+  {
+    "variant": "C",
+    "sha": "e0cb1ec8af2dc3e05f5305366b05d539ab33d187",
+    "worktree": "/home/kostia/projects/rozklad-w5b5-perf-C",
+    "builds": [
+      {
+        "trial": 0,
+        "seconds": 7.868815468999998,
+        "exitCode": 0
+      },
+      {
+        "trial": 1,
+        "seconds": 7.5653744489999895,
+        "exitCode": 0
+      },
+      {
+        "trial": 2,
+        "seconds": 7.376403715000009,
+        "exitCode": 0
+      }
+    ],
+    "node": "22.23.5",
+    "artifact": "/mnt/c/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is/work/w5b5/performance/C/dist"
+  },
+  {
+    "variant": "D",
+    "sha": "3bc21a9e6ab5c4d1d617e4246f36d8ff796b07d3",
+    "worktree": "/home/kostia/projects/rozklad",
+    "builds": [
+      {
+        "trial": 0,
+        "seconds": 9.755945112000006,
+        "exitCode": 0
+      },
+      {
+        "trial": 1,
+        "seconds": 9.810490039000001,
+        "exitCode": 0
+      },
+      {
+        "trial": 2,
+        "seconds": 7.99561967599999,
+        "exitCode": 0
+      }
+    ],
+    "node": "22.23.5",
+    "artifact": "/mnt/c/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is/work/w5b5/performance/D/dist"
+  }
+]
