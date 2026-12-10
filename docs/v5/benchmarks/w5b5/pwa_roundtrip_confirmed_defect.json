@@ -1,0 +1,41 @@
+{
+  "result": "FAIL",
+  "scope": "LOCAL synthetic cache revisions only; source SW39 unchanged",
+  "legs": [],
+  "oldTabErrors": [],
+  "failedRequests": [
+    {
+      "url": "http://127.0.0.1:4284/assets/SettingsView-BPjHUVQX.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/Trash.es-CBE2eA43.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/Users.es-CYqb2oS8.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/UniversitySelectorCard-BRGJbhtb.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/registry-DfPyMSCS.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/CaretDown.es-BRqROVW5.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/MagnifyingGlass.es-DTsy47f3.js",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "cacheKeysAfterActivation": [
+    "rozklad-shell-qa-D",
+    "rozklad-assets-qa-D"
+  ],
+  "error": "Locator.wait_for: Timeout 10000ms exceeded.\nCall log:\n  - waiting for get_by_test_id(\"backup-copy-btn\") to be visible\n"
+}

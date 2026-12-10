@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+ok 1 - W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+  ---
+  duration_ms: 30.302591
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 223.229375

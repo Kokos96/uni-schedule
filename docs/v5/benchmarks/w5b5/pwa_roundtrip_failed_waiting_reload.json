@@ -1,0 +1,28 @@
+{
+  "result": "FAIL",
+  "scope": "LOCAL synthetic cache revisions only; source SW39 revision unchanged; repaired worker logic served for forward and rollback artifacts; B/D UI artifacts unchanged",
+  "legs": [
+    {
+      "from": "qa-B",
+      "to": "qa-D",
+      "waitingOfflineReload": "PASS",
+      "offlineActivation": "PASS",
+      "lazyRoutes": "PASS",
+      "dataPreserved": "PASS",
+      "secondTabErrors": [],
+      "cacheKeys": [
+        "rozklad-assets-qa-B",
+        "rozklad-shell-qa-D",
+        "rozklad-assets-qa-D"
+      ]
+    }
+  ],
+  "oldTabErrors": [],
+  "failedRequests": [],
+  "cacheKeysAfterActivation": [
+    "rozklad-assets-qa-B",
+    "rozklad-shell-qa-D",
+    "rozklad-assets-qa-D"
+  ],
+  "error": "Locator.wait_for: Timeout 30000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"\u041e\u043d\u043e\u0432\u0438\u0442\u0438\", exact=True) to be visible\n"
+}

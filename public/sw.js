@@ -3,6 +3,8 @@ const SHELL_CACHE = `rozklad-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `rozklad-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
 const NAV_NETWORK_TIMEOUT_MS = 2500;
+// Local cache metadata only: live document IDs lease older immutable chunks across updates.
+const ASSET_CLIENTS_URL = new URL('/__sw_asset_clients__', self.location.origin).href;
 
 const OFFLINE_URL = '/offline.html';
 const CRITICAL_SHELL_URLS = ['/', '/index.html', OFFLINE_URL, '/manifest.json'];
@@ -57,11 +59,40 @@ self.addEventListener('activate', (event) => {
       const shellCache = await caches.open(SHELL_CACHE);
       const hasShell = Boolean(await shellCache.match('/index.html') || (await shellCache.match('/')));
       if (hasShell) {
+        await (await caches.open(ASSET_CACHE)).delete(ASSET_CLIENTS_URL);
         const keys = await caches.keys();
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const liveIds = new Set(windows.map((client) => client.id));
         await Promise.all(
           keys
             .filter((key) => key.startsWith('rozklad-') && !ACTIVE_CACHES.has(key))
-            .map((key) => caches.delete(key))
+            .map(async (key) => {
+              if (key.startsWith('rozklad-assets-')) {
+                const oldAssets = await caches.open(key);
+                const metadata = await oldAssets.match(ASSET_CLIENTS_URL);
+                let leasedIds = [...liveIds];
+                if (metadata) {
+                  try {
+                    const savedIds = await metadata.json();
+                    if (Array.isArray(savedIds) && savedIds.every((id) => typeof id === 'string')) {
+                      leasedIds = savedIds.filter((id) => liveIds.has(id));
+                    }
+                  } catch {
+                    // Invalid metadata: conservatively retain for currently open documents.
+                  }
+                }
+                if (leasedIds.length > 0) {
+                  try {
+                    await oldAssets.put(ASSET_CLIENTS_URL, new Response(JSON.stringify(leasedIds)));
+                  } catch {
+                    // Advisory metadata must never prevent activation under storage pressure.
+                    // Keep the old assets conservatively; retry collection at a later activation.
+                  }
+                  return;
+                }
+              }
+              await caches.delete(key);
+            })
         );
       }
       await self.clients.claim();
@@ -180,6 +211,19 @@ async function cacheFirst(request, cacheName) {
     : await cache.match(request);
   if (cached) {
     return cached;
+  }
+  // A still-open older document may request a lazy chunk after another tab updated.
+  // Search only same-origin build-asset caches, never API/shell or cross-origin entries.
+  const assetUrl = new URL(request.url);
+  if (cacheName === ASSET_CACHE && assetUrl.origin === self.location.origin && assetUrl.pathname.startsWith('/assets/')) {
+    for (const name of await caches.keys()) {
+      if (name !== ASSET_CACHE && name.startsWith('rozklad-assets-')) {
+        const oldAssets = await caches.open(name);
+        const retained = (await oldAssets.match(request, { ignoreVary: true })) ||
+          (await oldAssets.match(assetUrl.pathname, { ignoreVary: true }));
+        if (retained) return retained;
+      }
+    }
   }
   const networkResponse = await fetch(request);
   if (networkResponse && (networkResponse.ok || networkResponse.type === 'opaque')) {

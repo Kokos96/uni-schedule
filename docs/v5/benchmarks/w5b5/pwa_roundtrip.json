@@ -1,0 +1,72 @@
+{
+  "result": "PASS",
+  "scope": "LOCAL synthetic cache revisions only; source SW39 revision unchanged; repaired worker logic served for forward and rollback artifacts; B/D UI artifacts unchanged",
+  "legs": [
+    {
+      "from": "qa-B",
+      "to": "qa-D",
+      "waitingOfflineReload": "PASS",
+      "offlineActivation": "PASS",
+      "lazyRoutes": "PASS",
+      "dataPreserved": "PASS",
+      "secondTabErrors": [],
+      "cacheKeys": [
+        "rozklad-assets-qa-B",
+        "rozklad-shell-qa-D",
+        "rozklad-assets-qa-D"
+      ]
+    },
+    {
+      "from": "qa-D",
+      "to": "qa-B",
+      "waitingOfflineReload": "not repeated; forward leg covers reload",
+      "offlineActivation": "PASS",
+      "lazyRoutes": "PASS",
+      "dataPreserved": "PASS",
+      "secondTabErrors": [],
+      "cacheKeys": [
+        "rozklad-assets-qa-D",
+        "rozklad-shell-qa-B",
+        "rozklad-assets-qa-B"
+      ]
+    },
+    {
+      "from": "qa-B",
+      "to": "qa-E",
+      "waitingOfflineReload": "not repeated; forward leg covers reload",
+      "offlineActivation": "PASS",
+      "lazyRoutes": "PASS",
+      "dataPreserved": "PASS",
+      "secondTabErrors": [],
+      "cacheKeys": [
+        "rozklad-assets-qa-B",
+        "rozklad-shell-qa-E",
+        "rozklad-assets-qa-E"
+      ]
+    }
+  ],
+  "oldTabErrors": [],
+  "failedRequests": [],
+  "trace": [
+    {
+      "phase": "before-update",
+      "target": "D",
+      "version": "qa-B"
+    },
+    {
+      "phase": "before-update",
+      "target": "B",
+      "version": "qa-D"
+    },
+    {
+      "phase": "before-update",
+      "target": "E",
+      "version": "qa-B"
+    }
+  ],
+  "cacheKeysAfterActivation": [
+    "rozklad-assets-qa-B",
+    "rozklad-shell-qa-E",
+    "rozklad-assets-qa-E"
+  ]
+}
