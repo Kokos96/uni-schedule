@@ -1,0 +1,3 @@
+tests/unit/w1a03CancelledLessons.test.ts(9,11): error TS2741: Property 'universityName' is missing in type '{ universityId: string; groupId: string; groupName: string; fetchedAt: string; sourceType: "dated"; coveredFrom: string; coveredTo: string; warnings: never[]; lessons: ({ id: string; universityId: string; ... 7 more ...; status: "active"; } | { ...; })[]; }' but required in type 'NormalizedSchedule'.
+tests/unit/w5b3AcademicContinuity.test.ts(41,30): error TS2353: Object literal may only specify known properties, and 'universityName' does not exist in type 'ScheduleLesson'.
+workers/api/node_modules/@cloudflare/workers-types/index.ts(1540,27): error TS2315: Type 'Uint8Array' is not generic.

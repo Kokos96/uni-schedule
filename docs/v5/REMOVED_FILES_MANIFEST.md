@@ -6,3 +6,7 @@
 | Removed File | Commit | Reason | Verification |
 | :--- | :---: | :--- | :--- |
 | `src/components/schedule/SessionOverviewCard.tsx` | `b8d6932` | Confirmed `0` callers across `src/`, `workers/`, and `tests/` | `npm run check:all` (`338/338 PASS`, `tsc --noEmit` 0 errors) |
+
+
+## Wave5B.5 hygiene removals (bb40fb8; reversible via git revert)
+No files or dependencies deleted in this package. Removed unused test helper sha256Hex from workers/api/tests/releases.test.ts (no callers, strict noUnusedLocals); unused normalizeGroupHomoglyphs import in workers/api/tests/v4321ScheduleHistory.test.ts; unused addDaysIso import in workers/api/tests/w5b2V5017RealSqlite.test.ts; only the unused pub statement-construction binding in the stale-refresh case of workers/api/tests/w1a06D1Concurrency.test.ts (other used pub bindings retained). Backend88tests PASS. No infrastructure/history/untracked deletion.

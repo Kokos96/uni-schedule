@@ -1,0 +1,38 @@
+tests/unit/parallelGroupsAndIntegrity.test.ts(33,68): error TS2353: Object literal may only specify known properties, and 'course' does not exist in type 'Pick<StudentSelection, "groupName" | "groupId" | "facultyId">'.
+tests/unit/v4321SemesterHistory.test.ts(209,5): error TS2345: Argument of type 'Map<string, { id: string; name: string; type: "Лекція"; day: number; number: number; startTime: string; endTime: string; weekType: "both"; teacherId: string; classroomId: string; }>' is not assignable to parameter of type 'Map<string, Lesson>'.
+  Property 'order' is missing in type '{ id: string; name: string; type: "Лекція"; day: number; number: number; startTime: string; endTime: string; weekType: "both"; teacherId: string; classroomId: string; }' but required in type 'Lesson'.
+tests/unit/v432StabilityAndOffline.test.ts(306,5): error TS2345: Argument of type 'Map<string, { id: string; name: string; type: "Лекція"; day: number; number: number; startTime: string; endTime: string; weekType: "both"; teacherId: string; classroomId: string; }>' is not assignable to parameter of type 'Map<string, Lesson>'.
+  Property 'order' is missing in type '{ id: string; name: string; type: "Лекція"; day: number; number: number; startTime: string; endTime: string; weekType: "both"; teacherId: string; classroomId: string; }' but required in type 'Lesson'.
+tests/unit/v433HistoricalAttendance.test.ts(192,40): error TS2353: Object literal may only specify known properties, and 'elective' does not exist in type 'LessonFilterProfile'.
+tests/unit/v4341AcademicEmptyDays.test.tsx(7,29): error TS2307: Cannot find module '../../types' or its corresponding type declarations.
+tests/unit/v4341AcademicEmptyDays.test.tsx(112,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type 'Map<string, { id: string; name: string; department: string; role: string; }>' is not assignable to type 'Map<string, Teacher>'.
+      Type '{ id: string; name: string; department: string; role: string; }' is missing the following properties from type 'Teacher': fullName, subjects
+        Type 'Map<string, { id: string; name: string; building: string; }>' is not assignable to type 'Map<string, Classroom>'.
+          Property 'code' is missing in type '{ id: string; name: string; building: string; }' but required in type 'Classroom'.
+tests/unit/v4341AcademicEmptyDays.test.tsx(113,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type 'Map<string, { id: string; name: string; department: string; role: string; }>' is not assignable to type 'Map<string, Teacher>'.
+      Type '{ id: string; name: string; department: string; role: string; }' is missing the following properties from type 'Teacher': fullName, subjects
+        Type 'Map<string, { id: string; name: string; building: string; }>' is not assignable to type 'Map<string, Classroom>'.
+          Property 'code' is missing in type '{ id: string; name: string; building: string; }' but required in type 'Classroom'.
+tests/unit/v4341AcademicExperience.test.tsx(144,11): error TS2739: Type '{ events: AcademicEvent[]; facultySource: FacultyAcademicSource; completions: { cr_14: { eventId: string; completed: boolean; updatedAt: string; }; }; ... 6 more ...; refresh: () => Promise<...>; }' is missing the following properties from type 'UseAcademicCalendarResult': replaceCompletions, mergeCompletions
+tests/unit/v434AcademicExperience.test.ts(62,58): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'onOpenPlan' does not exist in type 'Attributes & AcademicDayEventsProps'.
+tests/unit/v440SeasonalEdition.test.tsx(136,9): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ preferences: SeasonalPreferences; todayDate: Date; isDark: true; }' is not assignable to parameter of type 'Attributes & SeasonalThemeProviderProps'.
+      Property 'children' is missing in type '{ preferences: SeasonalPreferences; todayDate: Date; isDark: true; }' but required in type 'SeasonalThemeProviderProps'.
+tests/unit/w1a03CancelledLessons.test.ts(19,9): error TS2741: Property 'universityId' is missing in type '{ id: string; date: string; dayOfWeek: number; number: number; startTime: string; endTime: string; subject: string; lessonType: string; status: "active"; }' but required in type 'ScheduleLesson'.
+tests/unit/w1a03CancelledLessons.test.ts(30,9): error TS2741: Property 'universityId' is missing in type '{ id: string; date: string; dayOfWeek: number; number: number; startTime: string; endTime: string; subject: string; lessonType: string; status: "cancelled"; }' but required in type 'ScheduleLesson'.
+tests/unit/w3GroupAUxA11y.test.ts(60,13): error TS2322: Type '"lecture"' is not assignable to type 'LessonType'.
+tests/unit/w3GroupAUxA11y.test.ts(70,13): error TS2322: Type '"practice"' is not assignable to type 'LessonType'.
+tests/unit/w3GroupBParserTzSw.test.ts(39,9): error TS2353: Object literal may only specify known properties, and 'universityId' does not exist in type 'Pick<StudentSelection, "groupName" | "groupId" | "facultyId">'.
+tests/unit/w3GroupBParserTzSw.test.ts(67,11): error TS2739: Type '{ id: string; universityId: string; scopeType: "group"; groupId: string; eventType: "credit"; subject: string; date: string; endDate: string; confirmationStatus: "confirmed"; }' is missing the following properties from type 'AcademicEvent': academicYear, semesterId, lastVerifiedAt
+tests/unit/w5b3AcademicContinuity.test.ts(18,3): error TS2322: Type '{ universityId: string; universityName?: string | undefined; facultyId: string; groupId: string; groupName: string; fetchedAt: string; sourceType: "dated" | "recurring"; coveredFrom: string; ... 5 more ...; warnings: string[]; }' is not assignable to type 'NormalizedSchedule'.
+  Types of property 'universityName' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+workers/api/node_modules/@cloudflare/workers-types/index.ts(1540,27): error TS2315: Type 'Uint8Array' is not generic.

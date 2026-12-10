@@ -1,0 +1,6 @@
+workers/api/tests/helpers/realSqliteD1.ts(3,50): error TS2307: Cannot find module 'node:sqlite' or its corresponding type declarations.
+workers/api/tests/releases.test.ts(254,16): error TS6133: 'sha256Hex' is declared but its value is never read.
+workers/api/tests/v4321ScheduleHistory.test.ts(4,1): error TS6133: 'normalizeGroupHomoglyphs' is declared but its value is never read.
+workers/api/tests/w1a06D1Concurrency.test.ts(164,11): error TS6133: 'pub' is declared but its value is never read.
+workers/api/tests/w2FollowupRealD1.test.ts(11,3): error TS2741: Property 'universityId' is missing in type '{ id: string; date: string; dayOfWeek: number; number: number; startTime: string; endTime: string; subject: string; lessonType: string; teacher: string; room: string; building: string; subgroup: undefined; isElective: false; status: "active"; }' but required in type 'ScheduleLesson'.
+workers/api/tests/w5b2V5017RealSqlite.test.ts(7,10): error TS6133: 'addDaysIso' is declared but its value is never read.

@@ -1,0 +1,117 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+
+workers/api/node_modules/miniflare/node_modules/@cloudflare/workers-types/experimental/index.ts(1661,27): error TS2315: Type 'Uint8Array' is not generic.
+workers/api/node_modules/miniflare/node_modules/@cloudflare/workers-types/index.ts(1540,27): error TS2315: Type 'Uint8Array' is not generic.
+workers/api/tests/localApiMatrix.test.mjs(29,22): error TS7006: Parameter 'args' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(37,20): error TS7006: Parameter 'method' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(37,28): error TS7006: Parameter 'pathname' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(37,38): error TS7006: Parameter 'scenario' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(37,48): error TS7006: Parameter 'status' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(37,56): error TS7006: Parameter 'codeOrOk' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(41,25): error TS7006: Parameter 'baseUrl' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(41,34): error TS7006: Parameter 'pathname' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(42,11): error TS2339: Property 'method' does not exist on type '{}'.
+workers/api/tests/localApiMatrix.test.mjs(42,27): error TS2339: Property 'token' does not exist on type '{}'.
+workers/api/tests/localApiMatrix.test.mjs(42,34): error TS2339: Property 'headers' does not exist on type '{}'.
+workers/api/tests/localApiMatrix.test.mjs(42,48): error TS2339: Property 'body' does not exist on type '{}'.
+workers/api/tests/localApiMatrix.test.mjs(67,7): error TS7034: Variable 'wranglerProc' implicitly has type 'any' in some locations where its type cannot be determined.
+workers/api/tests/localApiMatrix.test.mjs(171,9): error TS7005: Variable 'wranglerProc' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(175,15): error TS7005: Variable 'wranglerProc' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(178,11): error TS2810: Expected 1 argument, but got 0. 'new Promise()' needs a JSDoc hint to produce a 'resolve' that can be called without arguments.
+workers/api/tests/localApiMatrix.test.mjs(180,9): error TS7005: Variable 'wranglerProc' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(182,11): error TS2810: Expected 1 argument, but got 0. 'new Promise()' needs a JSDoc hint to produce a 'resolve' that can be called without arguments.
+workers/api/tests/localApiMatrix.test.mjs(231,44): error TS7006: Parameter 'u' implicitly has an 'any' type.
+workers/api/tests/localApiMatrix.test.mjs(232,44): error TS7006: Parameter 'u' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(19,22): error TS7006: Parameter 'args' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(27,27): error TS7006: Parameter 'bytes' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(43,33): error TS18048: 'jwk.d' is possibly 'undefined'.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(68,7): error TS7034: Variable 'proxy' implicitly has type 'any' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(69,7): error TS7034: Variable 'db' implicitly has type 'any' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(70,7): error TS7034: Variable 'schedulerMod' implicitly has type 'any' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(71,7): error TS7034: Variable 'pushServer' implicitly has type 'any' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(73,9): error TS7034: Variable 'receivedPushes' implicitly has type 'any[]' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(109,13): error TS7034: Variable 'chunks' implicitly has type 'any[]' in some locations where its type cannot be determined.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(112,36): error TS7005: Variable 'chunks' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(126,7): error TS7005: Variable 'pushServer' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(127,7): error TS7005: Variable 'pushServer' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(128,22): error TS7005: Variable 'pushServer' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(130,9): error TS2810: Expected 1 argument, but got 0. 'new Promise()' needs a JSDoc hint to produce a 'resolve' that can be called without arguments.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(136,9): error TS7005: Variable 'pushServer' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(137,38): error TS7005: Variable 'pushServer' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(137,61): error TS2810: Expected 1 argument, but got 0. 'new Promise()' needs a JSDoc hint to produce a 'resolve' that can be called without arguments.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(139,9): error TS7005: Variable 'proxy' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(151,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(155,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(161,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(171,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(182,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(193,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(205,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(216,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(228,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(239,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(250,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(259,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(260,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(263,9): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(271,34): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(278,31): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(285,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(286,30): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(290,30): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(307,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(314,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(315,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(318,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(321,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(326,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(331,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(336,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(341,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(354,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(367,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(375,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(383,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(388,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(395,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(402,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(409,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(414,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(421,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(433,26): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(436,24): error TS7005: Variable 'receivedPushes' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(442,28): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(450,28): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(459,32): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(464,18): error TS7005: Variable 'receivedPushes' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(469,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(470,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(473,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(476,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(481,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(486,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(491,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(496,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(501,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(506,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(514,7): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(524,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(526,33): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(528,15): error TS7005: Variable 'receivedPushes' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(530,31): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(532,18): error TS7005: Variable 'receivedPushes' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(534,31): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(536,18): error TS7005: Variable 'receivedPushes' implicitly has an 'any[]' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(544,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(549,26): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(550,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(552,25): error TS7005: Variable 'schedulerMod' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(554,27): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(563,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(568,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(573,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(578,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(583,11): error TS7005: Variable 'db' implicitly has an 'any' type.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(586,29): error TS7005: Variable 'db' implicitly has an 'any' type.

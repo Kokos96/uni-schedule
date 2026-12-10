@@ -1,0 +1,4 @@
+scripts/static-quality-gate.mjs(31,35): error TS7006: Parameter 'relPath' implicitly has an 'any' type.
+scripts/static-quality-gate.mjs(31,44): error TS7006: Parameter 'content' implicitly has an 'any' type.
+scripts/static-quality-gate.mjs(66,15): error TS7006: Parameter 'dir' implicitly has an 'any' type.
+scripts/static-quality-gate.mjs(66,20): error TS7006: Parameter 'out' implicitly has an 'any[]' type.

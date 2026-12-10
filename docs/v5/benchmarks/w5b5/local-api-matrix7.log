@@ -1,0 +1,86 @@
+TAP version 13
+# [MATRIX] GET /api/health | success -> 200 (ok)
+# [MATRIX] GET /api/health | forbidden_origin -> 403 (FORBIDDEN_ORIGIN)
+# [MATRIX] POST /api/health | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/push/vapid-public-key | success -> 200 (ok)
+# [MATRIX] GET /api/push/vapid-public-key | public_with_token -> 200 (ok)
+# [MATRIX] POST /api/push/vapid-public-key | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities | success -> 200 (ok)
+# [MATRIX] DELETE /api/universities | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities/lnu/faculties | success -> 200 (ok)
+# [MATRIX] GET /api/universities/unknown/faculties | unknown_uni -> 404 (NOT_FOUND)
+# [MATRIX] POST /api/universities/lnu/faculties | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities/lnu/groups | success -> 200 (ok)
+# [MATRIX] GET /api/universities/lnu/groups?course=9 | invalid_course -> 400 (VALIDATION_ERROR)
+# [MATRIX] PUT /api/universities/lnu/groups | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/schedule | success_cache_hit -> 200 (ok)
+# [MATRIX] GET /api/schedule | missing_group -> 400 (VALIDATION_ERROR)
+# [MATRIX] POST /api/schedule | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] POST /api/auth/register | success_userA -> 201 (ok)
+# [MATRIX] POST /api/auth/register | success_userB -> 201 (ok)
+# [MATRIX] POST /api/auth/register | invalid_json -> 400 (BAD_REQUEST)
+# [MATRIX] GET /api/auth/register | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/devices | no_auth -> 401 (UNAUTHORIZED)
+# [MATRIX] GET /api/devices | success -> 200 (ok)
+# [MATRIX] GET /api/devices | idor_isolation -> 200 (ok)
+# [MATRIX] POST /api/devices | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] POST /api/devices/link | success -> 201 (ok)
+# [MATRIX] GET /api/devices/link | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] POST /api/devices/rotate | success -> 200 (ok)
+# [MATRIX] DELETE /api/devices/rotate | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] DELETE /api/devices/:id | idor_blocked -> 404 (NOT_FOUND)
+# [MATRIX] DELETE /api/devices/:id | success -> 200 (ok)
+# [MATRIX] GET /api/devices/:id | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/profile | unconfigured -> 404 (NOT_FOUND)
+# [MATRIX] POST /api/profile | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] PUT /api/profile | success -> 200 (ok)
+# [MATRIX] PUT /api/profile | invalid_subgroup -> 400 (VALIDATION_ERROR)
+# [MATRIX] PUT /api/profile | idor_isolated -> 200 (ok)
+# [MATRIX] PUT /api/profile | builtin_transition_and_stale_rejection -> 200 (ok)
+# [MATRIX] POST /api/push/subscriptions | success -> 201 (ok)
+# [MATRIX] POST /api/push/subscriptions | invalid_scheme -> 400 (VALIDATION_ERROR)
+# [MATRIX] GET /api/push/subscriptions | success -> 200 (ok)
+# [MATRIX] GET /api/push/subscriptions | idor_isolated -> 200 (ok)
+# [MATRIX] DELETE /api/push/subscriptions/:id | idor_blocked -> 404 (NOT_FOUND)
+# [MATRIX] DELETE /api/push/subscriptions/:id | success -> 200 (ok)
+# [MATRIX] GET /api/notifications/preferences | success -> 200 (ok)
+# [MATRIX] PUT /api/notifications/preferences | success_partial -> 200 (ok)
+# [MATRIX] PUT /api/notifications/preferences | invalid_time -> 400 (VALIDATION_ERROR)
+# Subtest: workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
+    # Subtest: verifies all 20 endpoints across 6 scenarios + rate limiting without token leaks
+    not ok 1 - verifies all 20 endpoints across 6 scenarios + rate limiting without token leaks
+      ---
+      duration_ms: 8355.381694
+      type: 'test'
+      location: '/home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:210:3'
+      failureType: 'testCodeFailure'
+      error: 'date is not defined'
+      code: 'ERR_TEST_FAILURE'
+      name: 'ReferenceError'
+      stack: |-
+        TestContext.<anonymous> (file:///home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:689:27)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1442:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    1..1
+not ok 1 - workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
+  ---
+  duration_ms: 17074.244212
+  type: 'suite'
+  location: '/home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:70:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17208.180368
