@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
@@ -265,7 +265,7 @@ export const useAttendance = (): UseAttendanceResult => {
     replaceRecords([]);
   }, [replaceRecords]);
 
-  return {
+  return useMemo(() => ({
     records,
     toggleAttendance,
     setAttendance,
@@ -274,5 +274,5 @@ export const useAttendance = (): UseAttendanceResult => {
     mergeRecords,
     clearRecords,
     storageError,
-  };
+  }), [records, toggleAttendance, setAttendance, getStatus, replaceRecords, mergeRecords, clearRecords, storageError]);
 };

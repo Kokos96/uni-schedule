@@ -1,11 +1,13 @@
-# Wave 4 — Performance Before vs After
+# Wave5B.5 performance — primary matrix and limitations
 
-| Metric | Baseline (Wave 3 `f217b2e`) | Wave 4 (`e51187f`) | Delta |
-| :--- | :---: | :---: | :---: |
-| Entry JS (`index-*.js`) Raw | `578.07 kB` | **`395.56 kB`** | **`-182.51 kB` (`-31.6%`)** |
-| Entry JS (`index-*.js`) Gzip | `171.36 kB` | **`115.28 kB`** | **`-56.08 kB` (`-32.7%`)** |
-| Entry CSS (`index-*.css`) Raw | `81.19 kB` | **`74.48 kB`** | **`-6.71 kB` (`-8.3%`)** |
-| Vite `>500 kB` Chunk Warnings | `1` | **`0`** | Resolved |
-| Backend Cron Benchmark (`100` subs, SQLite 3) | `265` D1 stmts | `265` D1 stmts (`93.41 ms`) | `0` regression |
-| Backend Cron Benchmark (`1,000` subs, SQLite 3) | `2,101` D1 stmts | `2,101` D1 stmts (`910.70 ms`) | `0` regression |
-| Backend Cron Benchmark (`5,000` subs, SQLite 3) | `10,261` D1 stmts | `10,261` D1 stmts (`3,248.07 ms`) | `0` regression |
+Raw: benchmarks/w5b5/performance_raw.json; original per-document derivation mistake retained in performance_raw_initial.json. Machine summaries performance_summary.json. Secondary networkidle diagnostic separate warm_methodology_diagnostic.json, not substituted for primary measurements. Full methodology and artifacts in AGENT_HANDOVER; no rerun of primary A/B/C/D.
+
+A=a07777d production-source, B=eafee081, C=e0cb1ec, D=3bc21a9(runtime097). 3 counterbalanced repeats each, Chromium412x915/dark/reducedMotion/cachedliveprofile/fixeddate/API503fixture/HTTP1.1threaded/externalsblocked. UIready means main-content exists and no inert startup, not networkidle. Medians cold/warm/offline ms: A611/497/502,B604/480/475,C599/497/461,D622/488/505. Ranges overlap; no statistical speedup claim. OfflineD differs fromC by44ms median;3 noisy samples do not prove no regression. All raw samples retained.
+
+Entry UTF8 bytes/gzip9 A555669/156145,B413033/116462,C389223/105289,D390316/105652. Target<400k/<125k met at D;1093rawbytes larger thanC. Vite5 historical raw display counted UTF16codeunits (A527645/B401634), Vite8 counts bytes. Compare identical definitions only. Python gzip9 differs from Vite compressor. TotalJS,CSS,precache bytes/count,server request/body counts,FCP,longtasks,CDP ScriptDuration/TaskDuration,heap,DOMmutations,lazy-first-use and3buildtimes perartifact are in rawJSON/preparation metadata. Initialserverbodybytes includeSWinstall/precache, not gzipCDNwire.
+
+CDP per-document AFTER counters used for ScriptDuration/TaskDuration, not subtraction across documentreset. ScriptDuration is JSexecution, not isolated parse/eval or CPU%. Heap noGC/leakproof. Full-app Reactrender counts not measured; hookdriver counts derivedrecomputations only (3→0 on unrelated renders), no misleading renderclaim. First-useSettings/Backup latency observed against real compiledlazyUI. Node22.23.5 pinned.
+
+Secondary matchedA/D warm UIready median448/438ms but networkidle551/658ms. Extra quietwait gap affects historical networkidle comparisons; causal historical warmregression elimination remains UNPROVEN. Do not closeV5-005 solely from changedmeasurementendpoint.12 fullmotion component imports remain intentionally because existinglayout/gesture/motionfeatureuse cannot be dropped; DOM/React/profiler proof limits explicit.
+
+Later source changes to settings/attendance identity, calendar transaction, navigation and manualunmount guard require finalD artifact metrics/targeted finaltiming before finalacceptance; originalmatrix preserved as interim, not relabelledfinal. No UI/UX/functionality/security sacrificed for scores.

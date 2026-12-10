@@ -130,9 +130,8 @@ const AppContent: React.FC = () => {
   const { toast } = useToast();
 
   const [launchPhase, setLaunchPhase] = useState<LaunchPhase>(() => getInitialLaunchPhase());
-  const [activeTab, setActiveTab] = useState<TabType>('schedule');
+  const [{ activeTab, tabDirection }, setNavigation] = useState<{ activeTab: TabType; tabDirection: number }>({ activeTab: 'schedule', tabDirection: 0 });
   useRouteScroll(activeTab);
-  const [tabDirection, setTabDirection] = useState<number>(0);
 
   const { todayDate, todayIso, refreshToday } = useTodayDate();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
@@ -370,10 +369,9 @@ const AppContent: React.FC = () => {
   }, [settings.scheduleSourceMode, settings.subgroup, scheduleSource, updateSettings]);
 
   const handleTabChange = useCallback((nextTab: TabType) => {
-    setActiveTab((prevTab) => {
-      if (prevTab === nextTab) return prevTab;
-      setTabDirection(TAB_ORDER[nextTab] > TAB_ORDER[prevTab] ? 1 : -1);
-      return nextTab;
+    setNavigation((previous) => previous.activeTab === nextTab ? previous : {
+      activeTab: nextTab,
+      tabDirection: TAB_ORDER[nextTab] > TAB_ORDER[previous.activeTab] ? 1 : -1,
     });
   }, []);
 

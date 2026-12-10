@@ -79,6 +79,14 @@ export function useAcademicCalendar({
     readStorage<Record<string, AcademicEventCompletion>>(ACADEMIC_COMPLETIONS_KEY, {})
   );
 
+  const completionsRef = useRef(completions);
+  // Execute domain/storage work once, outside React's replayable state updater.
+  const applyCompletionTransaction = useCallback((transaction: (previous: Record<string, AcademicEventCompletion>) => Record<string, AcademicEventCompletion>) => {
+    const next = transaction(completionsRef.current);
+    completionsRef.current = next;
+    setCompletions(next);
+  }, []);
+
   const [isLoading, setIsLoading] = useState(false);
   const [isOfflineCached, setIsOfflineCached] = useState(false);
   const [loadedProfileKey, setLoadedProfileKey] = useState(profileKey);
@@ -203,7 +211,7 @@ export function useAcademicCalendar({
           };
           if (!ownsRequest()) return;
           if (Array.isArray(compData.completions)) {
-            setCompletions((prev) => {
+            applyCompletionTransaction((prev) => {
               const merged: Record<string, AcademicEventCompletion> = { ...prev };
               const pendingIds = new Set(
                 readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []).map((item) => item.eventId)
@@ -226,7 +234,7 @@ export function useAcademicCalendar({
     } finally {
       if (ownsRequest()) setIsLoading(false);
     }
-  }, [enabled, universityId, facultyId, groupName, profileKey, flushPendingCompletions]);
+  }, [enabled, universityId, facultyId, groupName, profileKey, flushPendingCompletions, applyCompletionTransaction]);
 
   useEffect(() => {
     void refresh();
@@ -248,7 +256,7 @@ export function useAcademicCalendar({
   const toggleEventCompleted = useCallback(
     (eventId: string, note?: string) => {
       const nowIso = new Date().toISOString();
-      setCompletions((prev) => {
+      applyCompletionTransaction((prev) => {
         const existing = prev[eventId];
         const nextItem: AcademicEventCompletion = {
           eventId,
@@ -266,13 +274,13 @@ export function useAcademicCalendar({
         return updated;
       });
     },
-    []
+    [applyCompletionTransaction]
   );
 
   const replaceCompletions = useCallback(
     (nextCompletions: Readonly<Record<string, AcademicEventCompletion>>) => {
       const nowIso = new Date().toISOString();
-      setCompletions((prev) => {
+      applyCompletionTransaction((prev) => {
         const normalized: Record<string, AcademicEventCompletion> = {};
         const mutations: AcademicEventCompletion[] = [];
 
@@ -309,12 +317,12 @@ export function useAcademicCalendar({
         return normalized;
       });
     },
-    []
+    [applyCompletionTransaction]
   );
 
   const mergeCompletions = useCallback(
     (incomingCompletions: Readonly<Record<string, AcademicEventCompletion>>) => {
-      setCompletions((prev) => {
+      applyCompletionTransaction((prev) => {
         const merged = mergeAcademicCompletionsMap(prev, incomingCompletions);
         const mutations: AcademicEventCompletion[] = [];
         for (const [eventId, item] of Object.entries(merged)) {
@@ -338,7 +346,7 @@ export function useAcademicCalendar({
         return merged;
       });
     },
-    []
+    [applyCompletionTransaction]
   );
 
   useEffect(() => {

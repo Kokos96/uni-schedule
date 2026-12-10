@@ -42,6 +42,11 @@ export function useReleaseCommunication({launchPhase,isUnconfigured,notesDrawerO
     typeof window !== 'undefined' ? parseReleaseDeepLink(window.location.search) : null
   );
   const autoWhatsNewHandledRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   // Hydrate built-in release catalog lazily + background fetch from API (graceful offline fallback)
   useEffect(() => {
@@ -198,6 +203,7 @@ export function useReleaseCommunication({launchPhase,isUnconfigured,notesDrawerO
     // V5-054: If clicked before background hydration completes, load catalog on demand
     void import('../data/releases')
       .then(({ RELEASES_CATALOG, getPublishedReleases }) => {
+        if (!mountedRef.current) return;
         const builtinPublished = getPublishedReleases();
         setBuiltinReleasesCatalog(RELEASES_CATALOG);
         setPublishedReleases((prev) => mergeReleaseCatalogsCore(prev, builtinPublished));

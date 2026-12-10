@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStoredDeviceAuth, readProfileFromBackend, syncProfileToBackend } from '../services/apiClient';
 import { ProfileSyncQueue, profileSignature, type ProfileSyncStatus } from '../services/profileSyncQueue';
 import {
@@ -380,7 +380,7 @@ export const useSettings = (): UseSettingsResult => {
     queueRef.current?.confirmLocalIntent();
   }, []);
 
-  return {
+  return useMemo(() => ({
     settings,
     updateSettings,
     replaceSettings,
@@ -390,5 +390,5 @@ export const useSettings = (): UseSettingsResult => {
     profileSyncError,
     confirmProfileOverwrite,
     isHydratingRemoteProfile,
-  };
+  }), [settings, updateSettings, replaceSettings, resetSettings, storageError, profileSyncStatus, profileSyncError, confirmProfileOverwrite, isHydratingRemoteProfile]);
 };
