@@ -213,7 +213,9 @@ describe('Wave 3 Group C (V5-012, V5-013, V5-044..V5-048): Safe Migration Stabil
     assert.match(notifSrc, /isBackupPushRestored/);
 
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
-    assert.match(appSrc, /mode === 'replace'\s*\?\s*\{\s*\.\.\.DEFAULT_SETTINGS/s);
+    assert.match(appSrc, /prepareBackupWritePlan\(/);
+    const planSrc = fs.readFileSync(path.join(ROOT, 'src/utils/backupWritePlan.ts'), 'utf8');
+    assert.match(planSrc, /mode === 'replace'\s*\?\s*\{\s*\.\.\.DEFAULT_SETTINGS/s);
     assert.match(appSrc, /setSeenReleaseIds/);
 
     // Verify buildBackupPayload never includes syncToken / device auth

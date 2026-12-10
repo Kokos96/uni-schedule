@@ -108,7 +108,9 @@ describe('Wave 3 Group A (V5-033..V5-038): Frontend UX & Accessibility fixes', (
     assert.match(attSrc, /replaceRecords\(\[\]\)/);
 
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
-    assert.match(appSrc, /uni_schedule_academic_completions_v1/);
+    assert.match(appSrc, /prepareBackupWritePlan\(/);
+    const planSrc = fs.readFileSync(path.join(ROOT, 'src/utils/backupWritePlan.ts'), 'utf8');
+    assert.match(planSrc, /uni_schedule_academic_completions_v1/);
 
     const sidebarSrc = fs.readFileSync(path.join(ROOT, 'src/components/layout/SidebarNav.tsx'), 'utf8');
     assert.match(sidebarSrc, /scheduleSourceMode === 'unconfigured'/);
