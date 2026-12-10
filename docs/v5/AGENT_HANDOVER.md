@@ -1,4 +1,4 @@
-# Wave 5B.5 — AGENT HANDOVER / PAUSED_SAFE
+# Wave 5B.5 — AGENT HANDOVER / IN_PROGRESS
 
 Owner requested context handover and immediate safe pause on 2026-12-10. Do not resume implementation until an explicit OWNER COMMAND: RESUME EXECUTION. No tests/builds/audits were run while saving this handover.
 
@@ -80,3 +80,9 @@ NO PUSH, deployment (includingstaging), remote migrations, production/infrastruc
 4 Interimreview and rawbackup/performanceJSON; then exactnextaction above. Prior originalmaster's prerequisite report list retained in verbatimcopy; don't reread whole repo/repeat completed audits.
 
 This is a safe context handover, NOT Wave completion or Owner Gate approval.
+
+
+## OWNER RESUME from8738812 — Backup/Recovery package (2026-12-10)
+Status IN_PROGRESS; prior PAUSED_SAFE revoked by explicit OWNER RESUME. ActualHEAD87388124fd77be59ea68f576a18f51e353bebcfc matched, tracked tree clean, historical untracked preserved. Targeted Backup/Recovery PASS at unchanged runtime097612b: v3export excludes auth, offlineMerge, idempotentMerge, Replace removes absent optionalsettings, offlineReload preserves replacement, pre-mount recovery safe-mode blocks main, Retry restores snapshot and clearsjournal; pageerrors0. Raw backup_recovery_behavior.json and runner under benchmarks/w5b5/handover.
+Harness-only causes: hover paused toast timer caused pointer interception; race clicking a toast that expired caused another harness timeout. Move pointer away and wait for actual dismissal; no forceclick/assertion weakening. Seeding now sessionStorage-once to preserve reload data. Earlier failed initial/race JSON retained. Application unchanged; no product defect established by these failures. A Python encoding preflight failure and interrupted redundant original-harness invocation made no source changes.
+Next exact action: local-only PWA update/rollback+multi-tab data-preservation/browser gestures and attendance acceptance; complete architecture/performance documentary gaps then final exact-SHA matrix/review. Do not repeat completed primarybenchmarks or toolchain integration. No push/deploy/remote/production/STRUM/H01/nextWave.

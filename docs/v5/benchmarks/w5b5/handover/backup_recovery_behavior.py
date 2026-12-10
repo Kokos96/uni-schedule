@@ -12,13 +12,15 @@ server=ThreadingHTTPServer(('127.0.0.1',4283),partial(H,directory=str(root)));th
 note={'id':'fixture-note','lessonId':'lnu_fep33s_dec10_1','content':'original fixture','updatedAt':'2026-12-10T08:00:00Z'}
 attendance=[{'lessonId':'lnu_fep33s_dec10_1','date':'2026-12-10','status':'present','updatedAt':'2026-12-10T08:00:00Z'}]
 seed={'uni_schedule_notes_v1':[note],'uni_schedule_attendance_v1':attendance,'uni_schedule_seen_releases_v1':['rel_4_4_2'],'uni_schedule_last_installed_version_v1':'4.4.2'}
-script="Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.__backupJSON=t}});"+"for(const[k,v]of Object.entries("+json.dumps(seed)+"))localStorage.setItem(k,JSON.stringify(v));"
+script="Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>window.__backupJSON=t}});"+"if(!sessionStorage.getItem('__backupFixtureSeeded')){for(const[k,v]of Object.entries("+json.dumps(seed)+"))localStorage.setItem(k,JSON.stringify(v));sessionStorage.setItem('__backupFixtureSeeded','1');}"
 def guard(route):
  if route.request.url.startswith('http://127.0.0.1:4283/') and route.request.method in ['GET','HEAD']:route.continue_()
  else:route.abort()
 def ready(p):p.wait_for_function("() => !!document.getElementById('main-content')&&!document.querySelector('[inert]')")
 def read(p,key):return p.evaluate('(key)=>JSON.parse(localStorage.getItem(key)||"null")',key)
 def apply(p,payload,mode):
+ p.mouse.move(0,0)
+ p.get_by_role('button',name='Закрити сповіщення',exact=True).first.wait_for(state='hidden',timeout=10000)
  p.locator('input[type=file]').set_input_files({'name':'isolated-fixture.json','mimeType':'application/json','buffer':json.dumps(payload).encode()});dialog=p.get_by_role('dialog',name='Підтвердження імпорту');dialog.wait_for();p.get_by_test_id('backup-apply-'+mode+'-btn').click();dialog.wait_for(state='detached');assert p.evaluate('() => localStorage.getItem("uni_schedule_import_recovery_v1")===null')
 try:
  with sync_playwright() as pw:
@@ -37,4 +39,6 @@ try:
   fault=script+"localStorage.setItem('uni_schedule_import_recovery_v1',"+json.dumps(json.dumps(journal))+");localStorage.setItem('uni_schedule_notes_v1','[]');window.__blockRecovery=true;const originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(window.__blockRecovery&&k==='uni_schedule_notes_v1')throw new DOMException('isolated quota fixture','QuotaExceededError');return originalSetItem.call(this,k,v);};"
   c.add_init_script(fault);p=c.new_page();isolate(p);p.goto('http://127.0.0.1:4283/');p.get_by_test_id('recovery-safe-mode').wait_for();assert p.locator('#main-content').count()==0;p.evaluate('() => {window.__blockRecovery=false}');p.get_by_test_id('recovery-safe-retry-btn').click();ready(p);assert read(p,'uni_schedule_notes_v1')==[note];assert read(p,'uni_schedule_import_recovery_v1') is None;report['scenarios'].append({'preMountSafeMode':'PASS','retryRestoresSnapshot':'PASS','journalCleared':'PASS'});c.close();b.close()
  report['result']='PASS';print(json.dumps(report),flush=True)
+except Exception as e:
+ report.update(result='FAIL',error=str(e));raise
 finally:server.shutdown();server.server_close();(out/'backup_recovery_behavior.json').write_text(json.dumps(report,indent=2))

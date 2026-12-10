@@ -1,4 +1,4 @@
-# Wave5B.5 — PAUSED_SAFE (CONTEXT HANDOVER)
+# Wave5B.5 — IN_PROGRESS (OWNER RESUMED)
 
 Latest pause note is at the end; prior entries are historical.
 
@@ -99,3 +99,9 @@ Branch v5/wave5b5-architecture-performance-cleanup; pre-handover HEAD3bc21a9e6ab
 Since last checkpoint: A/B/C local comparator worktrees/artifacts prepared;3builds+3counterbalanced browser repeats each A/B/C/D saved. Primary warm medians A497/D488ms overlap; no causal fix/speedup proven. Corrected per-document CDP derivations and original retained. Raw performance JSON/build logs/scripts and interim reviewer report saved under benchmarks/w5b5[/handover]. No runtime changes.
 Latest Backup/Recovery browser harness FAILED on success-toast intercept of second Merge; initialMerge succeeded. Also seed-on-reload harness defect found, not yet fixed. No source regression established. Exact next action ON RESUME: sessionStorage-guard fixture seeding, wait/dismiss toast accessibly, preservefailedattempt and rerun targeted Backup/Recovery; then remaining PWAupdate/rollback/multi-tab/attendance/gestures, methodology diagnostic/maps/finalmatrix/review. Full details in handover.
 No tests/builds/audits on pause. No known active processes/subagents. Sevenfindings notclosed; canonical54verified/9partial/1open unchanged. Production4.4.2/SW39 FROZEN; no push/deploy/remote migrations/STRUM/H01/nextwave. StopPAUSED_SAFE.
+
+
+## OWNER RESUME from8738812 — Backup/Recovery package (2026-12-10)
+Status IN_PROGRESS; prior PAUSED_SAFE revoked by explicit OWNER RESUME. ActualHEAD87388124fd77be59ea68f576a18f51e353bebcfc matched, tracked tree clean, historical untracked preserved. Targeted Backup/Recovery PASS at unchanged runtime097612b: v3export excludes auth, offlineMerge, idempotentMerge, Replace removes absent optionalsettings, offlineReload preserves replacement, pre-mount recovery safe-mode blocks main, Retry restores snapshot and clearsjournal; pageerrors0. Raw backup_recovery_behavior.json and runner under benchmarks/w5b5/handover.
+Harness-only causes: hover paused toast timer caused pointer interception; race clicking a toast that expired caused another harness timeout. Move pointer away and wait for actual dismissal; no forceclick/assertion weakening. Seeding now sessionStorage-once to preserve reload data. Earlier failed initial/race JSON retained. Application unchanged; no product defect established by these failures. A Python encoding preflight failure and interrupted redundant original-harness invocation made no source changes.
+Next exact action: local-only PWA update/rollback+multi-tab data-preservation/browser gestures and attendance acceptance; complete architecture/performance documentary gaps then final exact-SHA matrix/review. Do not repeat completed primarybenchmarks or toolchain integration. No push/deploy/remote/production/STRUM/H01/nextWave.
