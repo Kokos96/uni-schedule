@@ -1,0 +1,2 @@
+# Preserve raw command output (CLI tables and terminal blank lines are evidence).
+docs/v5/benchmarks/**/*.log -whitespace
