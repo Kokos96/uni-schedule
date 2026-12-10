@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { handleGetSchedule } from '../src/routes/universities';
 import type { Env } from '../src/types';
 import { RealSqliteD1 } from './helpers/realSqliteD1';
-import { addDaysIso, getKyivIsoDate } from '../../../src/utils/academicCalendar';
+import { getKyivIsoDate } from '../../../src/utils/academicCalendar';
 import { mergeScheduleHistory } from '../../../src/hooks/scheduleCache';
 import type { NormalizedSchedule } from '../../../src/integrations/universities/types';
 

@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '../../src/hooks/useSettings';
 import type { UniScheduleBackupData } from '../../src/types/backup';
 
 const backup = (): UniScheduleBackupData => ({ settings: { ...DEFAULT_SETTINGS }, attendance: [], notes: [], deadlines: [] });
-const snapshot = () => ({ records: [], settings: { ...DEFAULT_SETTINGS, selectedTrack: 'legacy' }, notes: [], deadlines: [], completions: {}, seenReleases: ['old'] });
+const snapshot = () => ({ records: [], settings: { ...DEFAULT_SETTINGS, selectedTrack: 2 }, notes: [], deadlines: [], completions: {}, seenReleases: ['old'] });
 
 test('backup write plan Replace removes old optional settings and never mutates snapshots', () => {
   const state = snapshot();
@@ -40,6 +40,6 @@ test('absent backup sections preserve existing settings and never create unrelat
   const presentSections = {attendance:true,settings:false,seasonal:false,notes:false,deadlines:false,academicCompletions:false,statsOnlyMyLessons:false,notificationPreferences:false,seenReleases:false};
   const plan = prepareBackupWritePlan('replace', {...backup(),seenReleases:['new']}, {presentSections}, snapshot(), DEFAULT_SETTINGS);
   assert.deepEqual(Object.keys(plan.writes), ['uni_schedule_attendance_v1']);
-  assert.equal(plan.nextSettingsPayload.selectedTrack, 'legacy');
+  assert.equal(plan.nextSettingsPayload.selectedTrack, 2);
   assert.equal(plan.shouldUpdateSettings, false);
 });

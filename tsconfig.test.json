@@ -1,14 +1,23 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "allowJs": true,
     "noUnusedLocals": false,
-    "noUnusedParameters": false
+    "noUnusedParameters": false,
+    "allowImportingTsExtensions": true,
+    "checkJs": true
   },
   "include": [
     "src",
-    "tests/unit/w5b1*.test.ts",
-    "tests/unit/w5b4*.test.ts"
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "scripts/**/*.ts",
+    "vite.config.ts",
+    "scripts/*.mjs",
+    "postcss.config.js",
+    "tailwind.config.js"
   ]
 }

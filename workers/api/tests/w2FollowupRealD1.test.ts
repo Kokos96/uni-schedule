@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import type { ScheduleLesson } from '../../../../src/integrations/universities/types';
+import type { ScheduleLesson } from '../../../src/integrations/universities/types';
 import { persistScheduleWindowAtomically } from '../src/utils/schedulePersistence';
 import { RealSqliteD1 } from './helpers/realSqliteD1';
 
@@ -9,7 +9,7 @@ const MIGRATIONS_DIR = path.join(process.cwd(), 'workers/api/migrations');
 
 function makeLesson(id: string, date: string, pairNumber: number, subject: string): ScheduleLesson {
   return {
-    id,
+    id, universityId: 'lnu',
     date,
     dayOfWeek: 1,
     number: pairNumber,

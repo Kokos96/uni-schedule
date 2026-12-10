@@ -36,7 +36,6 @@ describe('Wave 3 Group B (V5-022, V5-023, V5-024, V5-042, V5-043): Parser, Timez
     const parsed = parseLnuScheduleHtml(
       html,
       {
-        universityId: 'lnu',
         facultyId: '1004',
         groupId: 'lnu:TEST-11',
         groupName: 'TEST-11',
@@ -65,7 +64,7 @@ describe('Wave 3 Group B (V5-022, V5-023, V5-024, V5-042, V5-043): Parser, Timez
 
   it('V5-024: preserves multi-day event endDate in session interval and upcoming/overdue summary', () => {
     const multiDayCredit: AcademicEvent = {
-      id: 'ev_multi',
+      id: 'ev_multi', academicYear: '2026-2027', semesterId: '2026-autumn', lastVerifiedAt: '2026-12-07T10:00:00Z',
       universityId: 'lnu',
       scopeType: 'group',
       groupId: 'lnu:TEST-11',

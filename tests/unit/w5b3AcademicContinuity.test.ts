@@ -16,7 +16,7 @@ import type { NormalizedSchedule } from '../../src/integrations/universities/typ
 
 function makeSchedule(overrides: Partial<NormalizedSchedule> = {}): NormalizedSchedule {
   return {
-    universityId: 'lnu',
+    universityId: 'lnu', universityName: 'ЛНУ',
     groupId: 'lnu-fep-33s',
     groupName: 'ФЕП-33с',
     facultyId: 'fekt',

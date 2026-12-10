@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "workers-types"
+    ],
+    "allowImportingTsExtensions": true,
+    "typeRoots": [
+      "../../node_modules/@types",
+      "./node_modules/@cloudflare"
+    ],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.mjs"
+  ]
+}

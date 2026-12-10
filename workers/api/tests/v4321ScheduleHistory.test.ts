@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { webcrypto } from 'node:crypto';
-import { normalizeGroupHomoglyphs } from '../../../src/integrations/universities/lnu/lnuParser';
 import worker from '../src/index';
 import type { Env } from '../src/types';
 

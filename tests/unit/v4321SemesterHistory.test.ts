@@ -190,6 +190,7 @@ test('profile switch isolates schedules across different faculties/groups and at
         id: 'lnu_fep_sep',
         name: 'Пара ФЕП',
         type: 'Лекція' as const,
+        order: 1,
         day: 1,
         number: 1,
         startTime: '08:30',

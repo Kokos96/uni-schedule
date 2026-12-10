@@ -152,6 +152,8 @@ describe('v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)', 
       isEventCompleted: (id) => Boolean(completions[id as keyof typeof completions]?.completed),
       toggleEventCompleted: () => {},
       refresh: async () => {},
+      replaceCompletions: () => {},
+      mergeCompletions: () => {},
     };
 
     const html = renderToStaticMarkup(createElement(DirectoryView, {

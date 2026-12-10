@@ -28,6 +28,7 @@ const RULES = [
 const SQL_VERB_RE = /\b(?:SELECT|INSERT|UPDATE|DELETE)\b/i;
 const TEMPLATE_LITERAL_RE = /`([^`]*\$\{[^`]*)`/gs;
 
+/** @param {string} relPath @param {string} content */
 export function scanSourceContent(relPath, content) {
   const rel = relPath.replace(/\\/g, '/');
   const violations = [];
@@ -63,6 +64,7 @@ export function scanSourceContent(relPath, content) {
   return violations;
 }
 
+/** @param {string} dir @param {string[]} out @returns {string[]} */
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

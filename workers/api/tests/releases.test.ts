@@ -251,10 +251,6 @@ class MockReleaseD1 {
   }
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate', () => {
   it('enforces admin endpoint safety: 401 fail-closed without 503 oracle, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft', async () => {

@@ -111,7 +111,7 @@ class TransactionalScheduleMockD1 {
 
 function makeLesson(id: string, date: string, subject: string): ScheduleLesson {
   return {
-    id,
+    id, universityId: 'lnu',
     date,
     dayOfWeek: 1,
     number: 1,
@@ -161,7 +161,7 @@ describe('W1A-06 (V5-025): Concurrent D1 Schedule Writes & Atomic Replacement', 
 
   it('prevents a stale refresh finishing AFTER a newer refresh from wiping or overwriting newer rows', async () => {
     const db = new TransactionalScheduleMockD1();
-    const pub = db.prepare('UPDATE university_groups SET last_synced_at = ? WHERE id = ?').bind('T', 'lnu:ФЕП-33с');
+
 
     // Newer refresh (T2) commits first with updated subject + new lesson l3
     await persistScheduleWindowAtomically({

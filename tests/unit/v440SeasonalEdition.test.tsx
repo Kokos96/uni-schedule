@@ -133,7 +133,7 @@ describe('v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI', ()
     const settingsHtml = renderToStaticMarkup(
       createElement(
         SeasonalThemeProvider,
-        { preferences: resolved.seasonal, todayDate: localDate(2026, 12, 20), isDark: true },
+        { preferences: resolved.seasonal, todayDate: localDate(2026, 12, 20), isDark: true, children: null },
         createElement(SeasonalSettingsSection, { resolved, onUpdate: () => {} })
       )
     );

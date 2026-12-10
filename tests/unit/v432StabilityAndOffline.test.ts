@@ -284,6 +284,7 @@ test('filterRecordsBySettings preserves historical builtin + live IDs and NEVER 
         id: 'lnu_fep33s_d1_p1',
         name: 'Цифрова обробка інформації',
         type: 'Лекція' as const,
+        order: 1,
         day: 1,
         number: 1,
         startTime: '08:30',

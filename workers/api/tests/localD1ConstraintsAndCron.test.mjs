@@ -16,6 +16,7 @@ const ROOT_DIR = path.resolve(WORKER_DIR, '..', '..');
 const WRANGLER_BIN = path.join(WORKER_DIR, 'node_modules', '.bin', 'wrangler');
 const ESBUILD_BIN = path.join(ROOT_DIR, 'node_modules', '.bin', 'esbuild');
 
+/** @param {string[]} args */
 function runWrangler(args) {
   return execFileSync(WRANGLER_BIN, args, {
     cwd: WORKER_DIR,
@@ -24,6 +25,7 @@ function runWrangler(args) {
   });
 }
 
+/** @param {Uint8Array} bytes */
 function bytesToBase64Url(bytes) {
   return Buffer.from(bytes)
     .toString('base64')
@@ -40,6 +42,7 @@ async function generateTestVapidKeys() {
   );
   const jwk = await crypto.webcrypto.subtle.exportKey('jwk', kp.privateKey);
   const pubRaw = new Uint8Array(await crypto.webcrypto.subtle.exportKey('raw', kp.publicKey));
+  assert.ok(jwk.d, 'Exported private JWK must contain d');
   const privBytes = Buffer.from(jwk.d.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
   return {
     publicKey: bytesToBase64Url(pubRaw),
@@ -65,11 +68,18 @@ async function generateSubscriberKeys() {
 describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () => {
   let persistDir = '';
   let schedulerBundlePath = '';
-  let proxy = null;
-  let db = null;
-  let schedulerMod = null;
-  let pushServer = null;
+  /** @type {import('wrangler').PlatformProxy<{DB:D1Database}>} */
+  let proxy;
+  /** @type {D1Database} */
+  let db;
+  /** @type {typeof import('../src/push/scheduler')} */
+  let schedulerMod;
+  /** @type {import('node:http').Server} */
+  let pushServer;
   let pushBaseUrl = '';
+  const originalFetch = globalThis.fetch;
+  const fixturePushOrigin = 'https://fcm.googleapis.com';
+  /** @type {Array<{method:string|undefined,url:string|undefined,authorization:string,contentEncoding:string,bodyBytes:number}>} */
   const receivedPushes = [];
 
   before(async () => {
@@ -101,11 +111,13 @@ describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () 
 
     proxy = await getPlatformProxy({
       configPath: path.join(WORKER_DIR, 'wrangler.toml'),
+      envFiles: [],
       persist: { path: path.join(persistDir, 'v3') },
     });
     db = proxy.env.DB;
 
     pushServer = http.createServer((req, res) => {
+      /** @type {Buffer[]} */
       const chunks = [];
       req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
@@ -126,15 +138,26 @@ describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () 
       pushServer.on('error', reject);
       pushServer.listen(0, '127.0.0.1', () => {
         const addr = pushServer.address();
+        assert.ok(addr && typeof addr !== 'string');
         pushBaseUrl = `http://127.0.0.1:${addr.port}`;
-        resolve();
+        resolve(undefined);
       });
     });
+    // Preserve the production endpoint validator; route only synthetic provider requests
+    // to this test's loopback HTTP recorder. No real provider delivery is possible.
+    globalThis.fetch = (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.origin !== fixturePushOrigin || !url.pathname.startsWith('/push/')) {
+        throw new Error('Blocked non-fixture fetch in isolated Cron test');
+      }
+      return originalFetch(pushBaseUrl + url.pathname, init);
+    };
   });
 
   after(async () => {
+    globalThis.fetch = originalFetch;
     if (pushServer) {
-      await new Promise((resolve) => pushServer.close(() => resolve()));
+      await new Promise((resolve) => pushServer.close(() => resolve(undefined)));
     }
     if (proxy) {
       await proxy.dispose();
@@ -346,7 +369,7 @@ describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () 
           'sub-active',
           'u-cron-active',
           'd-cron-active',
-          `${pushBaseUrl}/push/active`,
+          `${fixturePushOrigin}/push/active`,
           subKeysActive.p256dh,
           subKeysActive.auth,
           now
@@ -359,7 +382,7 @@ describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () 
           'sub-disabled',
           'u-cron-disabled',
           'd-cron-disabled',
-          `${pushBaseUrl}/push/disabled`,
+          `${fixturePushOrigin}/push/disabled`,
           subKeysDisabled.p256dh,
           subKeysDisabled.auth,
           now
@@ -497,12 +520,12 @@ describe('Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios', () 
         .prepare(
           'INSERT INTO push_subscriptions (id, user_id, device_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )
-        .bind('sub-kyiv-dst', 'u-kyiv-dst', 'd-kyiv-dst', `${pushBaseUrl}/push/kyiv-dst`, subKeysKyivSummer.p256dh, subKeysKyivSummer.auth, now),
+        .bind('sub-kyiv-dst', 'u-kyiv-dst', 'd-kyiv-dst', `${fixturePushOrigin}/push/kyiv-dst`, subKeysKyivSummer.p256dh, subKeysKyivSummer.auth, now),
       db
         .prepare(
           'INSERT INTO push_subscriptions (id, user_id, device_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )
-        .bind('sub-ny-tz', 'u-ny-tz', 'd-ny-tz', `${pushBaseUrl}/push/ny-tz`, subKeysNy.p256dh, subKeysNy.auth, now),
+        .bind('sub-ny-tz', 'u-ny-tz', 'd-ny-tz', `${fixturePushOrigin}/push/ny-tz`, subKeysNy.p256dh, subKeysNy.auth, now),
       db
         .prepare(
           `INSERT INTO notification_preferences

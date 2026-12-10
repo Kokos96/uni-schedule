@@ -17,7 +17,7 @@ describe('W1B-03 (V5-027): Server-side outbound fetch timeout hardening', () => 
         throw err;
       }) as typeof fetch;
 
-      const adapter = new LnuAdapter({ proxyBaseUrl: '' });
+      const adapter = new LnuAdapter('');
 
       // 1. getFaculties falls back to verified default list on timeout
       const faculties = await adapter.getFaculties();

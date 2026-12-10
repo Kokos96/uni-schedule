@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ScheduleView } from '../../src/components/schedule/ScheduleView';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../../src/hooks/useSettings';
-import type { Lesson } from '../../types';
+import type { Lesson } from '../../src/types';
 import type { AcademicEvent, FacultyAcademicSource } from '../../src/utils/academicCalendar';
 import type { ScheduleDateAvailability } from '../../src/hooks/useScheduleSource';
 
@@ -44,7 +44,7 @@ const ordinaryLesson: Lesson = {
   endTime: '11:30',
   teacherId: 't_polovynko',
   classroomId: 'r_128t',
-  weekParity: 'both',
+  weekType: 'both',
 };
 
 function renderDay(opts: {
@@ -109,8 +109,8 @@ function renderDay(opts: {
       },
     }),
     onUpdateSettings: () => {},
-    teachersMap: new Map([['t_polovynko', { id: 't_polovynko', name: 'Половинко І.І.', department: 'ФЕКТ', role: 'проф.' }]]),
-    classroomsMap: new Map([['r_128t', { id: 'r_128t', name: '128/Т', building: 'корп. Т' }]]),
+    teachersMap: new Map([['t_polovynko', { id: 't_polovynko', fullName: 'Половинко І.І.', department: 'ФЕКТ', subjects: [] }]]),
+    classroomsMap: new Map([['r_128t', { id: 'r_128t', code: '128/Т', building: 'корп. Т' }]]),
     getAttendanceStatus: () => null,
     onToggleAttendance: () => {},
     notes: [],

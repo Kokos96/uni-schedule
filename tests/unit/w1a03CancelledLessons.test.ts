@@ -7,7 +7,7 @@ import { filterLessons } from '../../src/utils/schedule';
 describe('W1A-03 (V5-018): Cancelled Lessons Domain Contract & Parity', () => {
   it('propagates cancelled status into app bundle and excludes cancelled lessons from active filterLessons while preserving raw record', () => {
     const normalized: NormalizedSchedule = {
-      universityId: 'lnu',
+      universityId: 'lnu', universityName: 'ЛНУ',
       groupId: 'ФЕП-33с',
       groupName: 'ФЕП-33с',
       fetchedAt: '2026-12-07T10:00:00.000Z',
@@ -17,7 +17,7 @@ describe('W1A-03 (V5-018): Cancelled Lessons Domain Contract & Parity', () => {
       warnings: [],
       lessons: [
         {
-          id: 'les-active',
+          id: 'les-active', universityId: 'lnu',
           date: '2026-12-07',
           dayOfWeek: 1,
           number: 1,
@@ -28,7 +28,7 @@ describe('W1A-03 (V5-018): Cancelled Lessons Domain Contract & Parity', () => {
           status: 'active',
         },
         {
-          id: 'les-cancelled',
+          id: 'les-cancelled', universityId: 'lnu',
           date: '2026-12-07',
           dayOfWeek: 1,
           number: 2,

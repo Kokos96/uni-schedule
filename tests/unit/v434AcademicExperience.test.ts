@@ -59,7 +59,7 @@ describe('v4.3.4 academic session behavior', () => {
     const semester: AcademicEvent = { ...base, id: 'semester', scopeType: 'university', eventType: 'semester_start', subject: 'Новий семестр', date: '2027-02-09' };
     const html = renderToStaticMarkup(React.createElement(AcademicDayEvents, {
       events: period, allEvents: [...period, semester], selectedIso: '2027-01-20',
-      isCompleted: () => false, onSelectEvent: () => {}, onOpenPlan: () => {},
+      isCompleted: () => false, onSelectEvent: () => {},
     }));
     assert.match(html, /Зимові канікули/);
     assert.match(html, /Період перескладань/);
