@@ -1,0 +1,4 @@
+from pathlib import Path
+base=Path('work/w5b5');s=(base/'pwa_roundtrip.py').read_text(encoding='utf-8');s=s.replace("'D':base/'D/dist','E':base/'D/dist'", "'D':Path('work/w5b5/final-dist'),'E':Path('work/w5b5/final-dist')").replace('outputs/w5b5','outputs/w5b5/final-browser')
+s=s.replace("c.add_init_script(\"localStorage.setItem", "c.add_init_script(\"if(!localStorage.getItem('uni_schedule_attendance_v1'))localStorage.setItem('uni_schedule_attendance_v1',JSON.stringify([{lessonId:'qa-lesson',date:'2026-12-10',status:'present',updatedAt:'2026-12-10T08:00:00Z'}]));if(!localStorage.getItem('uni_schedule_deadlines_v1'))localStorage.setItem('uni_schedule_deadlines_v1',JSON.stringify([{id:'qa-deadline',title:'synthetic retained deadline',dueDate:'2027-01-01',priority:'normal',completed:false,createdAt:'2026-12-10T08:00:00Z'}]));localStorage.setItem")
+(base/'final_pwa_roundtrip.py').write_text(s,encoding='utf-8')

@@ -1,3 +1,49 @@
+# LATEST OWNER STATE — PAUSED_SAFE — 2026-12-10
+
+**Do not continue until explicit OWNER COMMAND: RESUME EXECUTION.** Owner demanded immediate pause; no new tests/builds/audits/checks were started after it. The already-running finalmatrix had completed when interrupted; its existing final output was collected and preserved. Reviewer completed; no known active command sessions remain. Interrupt request to reviewer was aborted because it had completed; no new agent tasks.
+
+- Repository /home/kostia/projects/rozklad; branch **v5/wave5b5-architecture-performance-cleanup**.
+- Exact final implementation HEAD before this pause-docs commit: **96c58c75a9f5f88b2a419fdf8f4858736dc4c416**. The commit containing this note is the newest safe checkpoint; `git rev-parse HEAD` resolves its exactSHA (self-SHA cannot be embedded). Final owner reply records checkpointSHA. Do not reset to8738812/c329359.
+- Production **v4.4.2/SW39/a07777d79de0237aa612c121e30f8ec1362fe118 FROZEN**. No push/deploy/remote migrations/production changes. STRUM untouched, no nextwave.
+
+## Completed since prior pause8738812
+- **a22aed7bf0e0778316273b5c72c293c9859b723b**: Backup/Recovery harnessfixed (hover-pausedtoast, fixtureseed-onreload) andbehaviorPASS. Failedfixtureattempts preserved; noapplicationbug inBackupscenario.
+- **6df5d55**: confirmedactualSWmulti-tab defect fixed locally: activation deleted oldchunks neededbyoldtaboffline; retain oldassetcaches bylive documentleases, sameorigin/assets-onlyfallback, advisorymetadataquota catch. UnitVMfault/lifecyclePASS. SWrevisionstill39, only syntheticqa versions inlocaltests. Conservative growthwhilelong-livedtabsremain, GCnextactivation; documentedresidual.
+- **e38b95e28d68fe52665edc556aa7e240da3c43ae**: stableuseSettings/useAttendance results (earlierschedule/calendaralreadystable); ref-backed calendarcompletiontransactions outsideReactupdater; atomicnavigationtab/direction; manualreleaselazyunmountguard; removeonlystrayliteralSQLannotation(validdynamicannotationretained). Newactualhook/servicebrowserdrivers, StrictMode/negativecontrolsPASS.
+- **6cb64a4681b902d26182f756d4a73411a0631cf4**: LF source/docsrestored afterWindowsCRLF; rawCLIlogs preservedwithnarrow.gitattributesrawlogwhitespaceexception; no code/testlintrelaxation. Two previouscoreattempts passedcodechecks but failedaddedbaselinewhitespacegate; rawfailedresults retained(final-e38-attempt/final-6cb-attempt). These are not relabelledPASS.
+- **96c58c75a9f5f88b2a419fdf8f4858736dc4c416**: independentlyconfirmed16unusedruntimeexports+associatedSectionRuleProps+unusedScheduleLessontypeimport removed from7files; nofiles/dependenciesdeleted. ManifestJSONexact. Firsttargetedtypecheckcaughtimport, thenfixed. docs/TESTING updated. Compatibility/dynamicaliasesretained. ReviewerremovalverificationPASS; no newimportedges.
+
+## Existing final results — do not repeat unchanged checks
+**Exact96c58c7 core regression matrix PASS**, raw **benchmarks/w5b5/final-96/results.json** and individual.log files:
+- root/API clean npmci; full andruntimeauditsroot/API0advisories;
+- frontend/API/fulltest-script-configtypes/staticgatePASS;
+- frontend**305/305**, backend**88/88**=**393/393**PASS;
+- actual localWrangler/D1/API/Cron MJS**5/5PASS** separately (20endpointmatrix+4localruntimecases), ephemeralDB/testVAPID, syntheticHTTPS providerinterceptedloopback, noactualpush;
+- productionbuild/WranglerdryrunPASS; workingtree+baseline-to-candidate diffcheckPASS; typecheckedfilelists saved.
+The finalmatrixwasrunningbeforepauseandcompletedbeforeCtrl-Ccollection; no newchecklaunchedonpause. No sourcechanges after96.
+
+**Browser PASS belongs to6cb artifact, NOT96 finalcleanup artifact yet:** raw **benchmarks/w5b5/browser-6cb/**. Backup/exportofflineMerge+idempotency/Replace+settingscleanup/reload/RecoverySafeMode+retry; releasesmobile/desktop/CSP/deeplinks/offline; touchshortsnapback/longdismiss/reducedmotion/Escape/DayWeek/themes/320overflow; attendance2isolatedidentities100calls→2HTTPwaves/offlinequeueack; StrictModecompletion2mutations→4writes+Replace/Merge/stablehooks; releaseunmountnegativecontrol1before/0after. SyntheticPWA qa-B→D→B→E oldtabchunkpreservation+datapreservation(settings/notes/attendance/deadlines)+offlineactivation+cacheGC PASS. Rollback uses repairedworker+oldUI/precache, not exacthistoricalunsafeSW. ForwardwaitingofflineReloadPASS; rollbackextra waitingreloadwasintermittent/notclaimedresolved. No physicaliPhone/WebKit/nativeproof.
+
+## Performance and architecture state
+Original3repeatcounterbalanced A/B/C/D primarymatrix preserved, D=097runtime. Additional **performance_final_d.json measured6cb artifact**:3samplesmedianscold541.0/warm453.5/offline460.4ms;entry390674bytes/gzip9=105749,totalJS1157313,CSS78003/15891,39precacheassets1448100bytes. This is pre96exportcleanup, NOT final96benchmark. Secondarywarmnetworkidlediagnostic stillseparate; do notclaimhistoricalcausalwarmfix. Browserrendercounts remainhook-derived/calculationcounts, notfullAppProfiler.
+Independent96provisionalmetrics:147→149productionmodules,40482→40357sourceLOC,App1253→939; runtimecyclesprior0, no addededges. Independentread-only finalsource/removalreviewPASS(no blockingintroduceddefect); **whole-wave finalreview awaitingfinalresults**. SavedINDEPENDENT_REVIEW_96_PROVISIONAL.md. V5-005retainPARTIALLY_FIXEDpendingcausalevidence; sixotherfindingsfinaldispositionsnotyetrecorded. Canonicalregistryunchanged54verified/9partial/1open; its summaryfields currentlyinconsistenthistoricalduplicates (byStatuscurrentcorrect vsoldby_status/verifiedFixedLocal/unresolvedTotal), refreshconsistentlyonlyafterfinalreview. No findingsclosedprematurely.
+
+## NEXT EXACT ACTION AFTER OWNER RESUME
+1 Verify actualcheckpoint/treeandreadthislatestnote. **Do not repeat96corematrix/audits/installs/build** unless sourcechanges/failurejustify. DistinWSLrepo nowcontainsfresh96build; Windows **work/w5b5/final-dist still6cbartifact**.
+2 Copy `/home/kostia/projects/rozklad/dist/` into a NEW localWindows artifactfolder(e.gwork/w5b5/final-96-dist), preserving6cbartifact. Adapt saved finalbrowser/PWA scripts tothatfolder andactual96SHA/outputfolder; run remainingfinal-artifact browseracceptance against96 (necessarysourcecleanupchangedhashes). Regenerateupdatedhookdriversifneeded aftersourcechanges; real attendance/domain/unmount implementationunchangedby16exportremovals, but finalprovenance mustexplicit.
+3 Capture final96artifactmetrics+3Donlystartuprepeats sameconditions, notfullunchangedA/B/Cbenchmarkrerun; primary/6cbsamplesstaylabelledtheirSHA. Runenabledcalendar/keyboarda11yscenarios ifremaining scope demands; nativephysicaliPhoneNOTTESTED isresidual, noH01experiments.
+4 Refreshcoverage denominator from **final-96/root-typechecked-files.log/api-typechecked-files.log** andtrackedrelevantfiles; finalcoverageprior100predates5browserdrivers+newunit. ExistingallfilescompilerPASS, counting/docsnotdone.
+5 Finalindependentreview of96matrix+browser/performance evidence. Complete requiredreports/registry/traceability (originalmasterfull27OwnerGatefields), classify7findingseparately, no unsupportedclosure. Architecture/removal/performancepartialreportsupdated; manyrequiredreportheadersstaleandneedconciseupdate/links. Preservewarm/cachestorage/rollbacklimits; no unmodifiedhistoricalrollbackclaim.
+6 Docs-onlyfinalcheckpoint, exactimplementation96SHA+finalcheckpointSHA, OwnerGateSTOP. Ifsourcefixneeded commitandretestaffectedscenarios andfinalsingle-SHAmatrixasrequired; do notpretend96evidencecoversnewruntime.
+
+## Remaining limits / toolpaths
+All authorizedscope/criteria retained verbatim **WAVE5B5_OWNER_MASTER_PROMPT.md**; originalfullhandover belowhistorical. No push/deploy/staging/remoteD1/production/infrastructuredeletion/destructiveuserdata/H01/PWAidentitychange/unapproveddesign/STRUM/nextWave5B.6/5C. Localcommitsallowed. V5-001historicaldrafts,V5-037clearcontract,V5-063cap10,V5-042RCcachebump remainowner/releasegates; U59deferred. Node22.23.5 explicitWSLPATH,tsx4.23.15,TS5.9.3. `wsl -d Ubuntu -u root -- runuser -u kostia -- ...`. rg unavailable inWSL(usegrep/find). PythonWindowsread_textneedsencodingutf-8 orPYTHONUTF8=1; preferWSLfilewrites forLF (UNCoccasionallyErr22). NoAPIsecretsprinted.
+Windowsworkspace C:/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is; originalswork/w5b5 andoutputs/w5b5 preserved, includingscreenshots/videos outsideGit. ExistingdetachedperfworktreesA/B/Cretained. Finalbrowserrunners/helperscopiedbenchmarks/w5b5/handover; originalfixtureshelperdependency path inolderhandover. Historicaluntrackedrootprogressnotes/icons/diagnostics preserveduncommitted. No unsavedsourceeditsknown; all newevidence/docs saved bythischeckpoint.
+
+This is **PAUSED_SAFE, not completedWave5B.5/OwnerGateapproval**.
+
+---
+
 # Wave 5B.5 — AGENT HANDOVER / IN_PROGRESS
 
 Owner requested context handover and immediate safe pause on 2026-12-10. Do not resume implementation until an explicit OWNER COMMAND: RESUME EXECUTION. No tests/builds/audits were run while saving this handover.

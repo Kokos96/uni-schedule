@@ -1,0 +1,20 @@
+{
+  "implementation": "6cb64a4681b902d26182f756d4a73411a0631cf4",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "backupExport": "PASS",
+      "offlineMerge": "PASS",
+      "idempotentMerge": "PASS",
+      "offlineReplace": "PASS",
+      "noOptionalSettingsLeak": "PASS",
+      "offlineReload": "PASS",
+      "pageErrors": []
+    },
+    {
+      "preMountSafeMode": "PASS",
+      "retryRestoresSnapshot": "PASS",
+      "journalCleared": "PASS"
+    }
+  ]
+}
