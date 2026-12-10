@@ -1,4 +1,4 @@
-# PAUSED_SAFE — OWNER IMMEDIATE SAFE PAUSE / Wave 5B.5
+# Wave5B.5 — IN PROGRESS (OWNER RESUMED)
 
 Latest pause note is at the end; prior entries are historical.
 
@@ -81,3 +81,13 @@ Remaining scope: full A behavior acceptance (PWA update/rollback/multiple tabs, 
 NEXT EXACT ACTION ON RESUME: read this note; verify checkpoint SHA/tree, inspect saved cleanup-types/tests/build logs and confirmed-cleanup.json; DO NOT redo toolchain/baseline/hygiene. Finish behavioral acceptance of current refactor, starting release/deep-link/modal and nonempty live cached schedule/profile/date transitions; then perform pending controlled performance matrix. Update architecture/removal/coverage evidence before final combined acceptance. Do not treat existing interim PASS as final-wave acceptance.
 
 Production4.4.2/SW39/a07777d FROZEN. No push/deploy/remote migrations/production changes/H01/STRUM/next wave. All existing untracked archives/icons/diagnostics preserved. Windows auxiliary scripts/artifacts: C:/Users/lev68/Documents/Codex/2026-11-30/project-handover-antigravity-codex-this-is/work/w5b5 and outputs/w5b5. This is PAUSED_SAFE, not Owner Gate completion.
+
+
+## OWNER RESUME — 2026-12-10 / resume from097612b (IN PROGRESS)
+Actual HEAD097612b verified; no newer tracked changes at resume; all historical untracked preserved. Toolchain/core/unit/cleanup integration NOT repeated. Owner RESUME revokes prior PAUSED_SAFE instruction; strict production freeze remains.
+New targeted behavior evidence at runtime097612b:
+- Real React+hook browser before311c43d/after097612b with nonempty two-group cached dated schedules: subgroup1→2, dateDec10→11, profileA→B all exact expected ids; before/after snapshots equal; no A lesson visible in any B transition. Tests/browser/liveCache.tsx is separately typechecked (root targeted tsc exit0), not a new unit count. Raw live_cache_parity.json. Calendar event semantics not covered by this fixture; no physical iPhone claim.
+- Latest saved build index-CKFF4GyA.js390.31kB matched prior cleanup log (no new build necessary). Actual CSP browser mobile390x844+desktop1366x768: cold release4.4.2 deep link, URL cleanup, seen persistence, SW OPEN_DEEP_LINK history message, single modal, offline release deep link all PASS; pageerrors0. Raw release_behavior.json. First attempt had ambiguous two close buttons; harness corrected to aria-labelled header close, no product change/assertion relaxation.
+- Targeted fixture artifact builders/runners remain Windows work/w5b5/{build_live_cache.mjs,run_live_cache.py,release_behavior.py}; independent fresh contexts and deny-external-request rules; no real records/notifications.
+Remaining: PWA install/update/rollback/multiple tabs, browser Backup/Recovery/attendance/gestures, same-condition repeated A/B/C/D startup/performance+warm reload conclusion, full architecture/cycle/dead-code evidence, final exactSHA regression+independent review/registry/OwnerGate. Seven findings remain unresolved for final acceptance.
+NEXT EXACT ACTION: prepare preserved local baseline worktrees/artifacts A=a07777d,B=eafee081,C=e0cb1ec and currentD for controlled performance and local PWA comparators; do not rebuild already validated currentD unless source changes. Then finish remaining behavior matrix and performance measurements. NO push/deploy/remote migrations/production/H01/STRUM/nextWave actions.

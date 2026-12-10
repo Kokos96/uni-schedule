@@ -1,0 +1,84 @@
+[
+  {
+    "variant": "before",
+    "sourceBaseline": "311c43d",
+    "bundleSha256": "c777d52b784a83e886489c9bfd51f5637266179ea4171969d55e93301d75296f",
+    "states": [
+      {
+        "group": "A",
+        "subgroup": 1,
+        "date": "2026-12-10",
+        "ids": [
+          "A-d10-s1"
+        ]
+      },
+      {
+        "group": "A",
+        "subgroup": 2,
+        "date": "2026-12-10",
+        "ids": [
+          "A-d10-s2"
+        ]
+      },
+      {
+        "group": "A",
+        "subgroup": 2,
+        "date": "2026-12-11",
+        "ids": [
+          "A-d11-s2"
+        ]
+      },
+      {
+        "group": "B",
+        "subgroup": 2,
+        "date": "2026-12-11",
+        "ids": [
+          "B-d11-s2"
+        ]
+      }
+    ],
+    "noCrossProfileLeak": true,
+    "pageErrors": []
+  },
+  {
+    "variant": "after",
+    "sourceBaseline": "311c43d",
+    "bundleSha256": "2cb15035349c55d34558b9493074f54404e1403031aa022e72374fb2ae304eb4",
+    "states": [
+      {
+        "group": "A",
+        "subgroup": 1,
+        "date": "2026-12-10",
+        "ids": [
+          "A-d10-s1"
+        ]
+      },
+      {
+        "group": "A",
+        "subgroup": 2,
+        "date": "2026-12-10",
+        "ids": [
+          "A-d10-s2"
+        ]
+      },
+      {
+        "group": "A",
+        "subgroup": 2,
+        "date": "2026-12-11",
+        "ids": [
+          "A-d11-s2"
+        ]
+      },
+      {
+        "group": "B",
+        "subgroup": 2,
+        "date": "2026-12-11",
+        "ids": [
+          "B-d11-s2"
+        ]
+      }
+    ],
+    "noCrossProfileLeak": true,
+    "pageErrors": []
+  }
+]
