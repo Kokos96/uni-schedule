@@ -1,0 +1,5 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+
+src/integrations/universities/normalizers/scheduleNormalizer.ts(18,35): error TS6196: 'ScheduleLesson' is declared but never used.

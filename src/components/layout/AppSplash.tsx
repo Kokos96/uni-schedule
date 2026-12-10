@@ -19,10 +19,6 @@ export function getInitialLaunchPhase(): LaunchPhase {
   return hasCompletedColdSplash ? 'done' : 'sunrise';
 }
 
-export function resetSplashForTest(): void {
-  hasCompletedColdSplash = false;
-}
-
 export interface AppSplashProps {
   phase: LaunchPhase;
   onPhaseChange: (phase: LaunchPhase) => void;

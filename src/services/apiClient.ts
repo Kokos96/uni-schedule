@@ -185,8 +185,3 @@ export async function readProfileFromBackend(): Promise<ProfileReadResult> {
   if (!data?.profile || !Number.isInteger(data.profile.revision)) return { status: 'unavailable' };
   return { status: 'ok', profile: data.profile };
 }
-
-export async function fetchProfileFromBackend(): Promise<RemoteStudentProfile | null> {
-  const result = await readProfileFromBackend();
-  return result.status === 'ok' ? result.profile : null;
-}

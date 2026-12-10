@@ -102,19 +102,6 @@ export function createLessonsMap(
 export const teachersMap: Map<string, Teacher> = createTeachersMap(teachersData);
 export const classroomsMap: Map<string, Classroom> = createClassroomsMap(classroomsData);
 export const lessonsMap: Map<string, Lesson> = createLessonsMap(scheduleData);
-export const allLessons: Lesson[] = scheduleData.flatMap((day) => day.lessons);
-
-export function getTeacherById(teacherId: string): Teacher | undefined {
-  return teachersMap.get(teacherId);
-}
-
-export function getClassroomById(classroomId: string): Classroom | undefined {
-  return classroomsMap.get(classroomId);
-}
-
-export function getLessonById(lessonId: string): Lesson | undefined {
-  return lessonsMap.get(lessonId);
-}
 
 /** Retrieve raw lessons for a schedule day number (1=Mon .. 7=Sun). */
 export function getDayLessons(
