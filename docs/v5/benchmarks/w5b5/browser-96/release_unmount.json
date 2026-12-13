@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "manualBeforeHydrationThenImmediateUnmount": "PASS",
+  "publishedCatalogCallsAfterUnmount": 0,
+  "negativeControlWithoutGuard": 1,
+  "pageErrors": [],
+  "scope": "instrumented release module computation; real hook; no API configured"
+}

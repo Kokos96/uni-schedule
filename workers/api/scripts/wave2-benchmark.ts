@@ -176,7 +176,6 @@ async function benchCronAtScale(
 
   for (let i = 0; i < subCount; i += 1) {
     const uId = `u_${i}`;
-    const gId = `lnu:ГРП-${10 + (i % 20)}`;
     const groupCode = `ГРП-${10 + (i % 20)}`;
     db.sqlite.prepare(`INSERT INTO users (id, created_at, updated_at) VALUES (?, ?, ?)`).run(uId, now, now);
     db.sqlite
