@@ -1,6 +1,6 @@
 # Wave 5B.6 / U58 • 2026-12-13
 
-v5/wave5b6-final-reverification from 3ad1be9. Runtime 96c58c75a9f5f88b2a419fdf8f4858736dc4c416. Production 4.4.2 / SW39 frozen. No remote operations or 5C. U58_RECONCILIATION.md links 64 rows. OWNER_DECISION_CARDS.md covers 001, 037 and cap. V5-042 evidence ab6e451. Next readiness matrix, independent review, final Owner Gate.
+v5/wave5b6-final-reverification from 3ad1be9. Runtime 96c58c75a9f5f88b2a419fdf8f4858736dc4c416. Production 4.4.2 / SW39 frozen. No remote operations or 5C. OWNER GATE STOP. See [report](WAVE5B6_REPORT.md), [readiness](RELEASE_READINESS_MATRIX.md), [cards](OWNER_DECISION_CARDS.md). 60/64 verified locally. 001/005/037/042 partial. Two release-blocking SW failures, distinct and multi controls PASS. Independent conditional local PASS. Next await owner decisions and authorization. Preserve hotfix b25c37c, 22/27 Dec and Jan 1 calendar gates. Final checkpoint is this commit.
 
 # Wave 5B.5-R • OWNER GATE STOP • 2026-12-13
 

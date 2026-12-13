@@ -30,12 +30,13 @@
       "P3": 12
     },
     "byConfidence": {
-      "High": 51
+      "High": 64
     },
     "byBaseline": {
-      "both": 44,
+      "both": 51,
       "safe-migration-candidate (8999fbc)": 6,
-      "production (v4.4.2)": 1
+      "production (v4.4.2)": 1,
+      "wave4-candidate": 6
     },
     "byStatus": {
       "PARTIALLY_FIXED": 4,
@@ -99,7 +100,8 @@
       "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
       "wave5b3Commit": "6da9ac6",
       "wave5b3Verdict": "PARTIALLY_FIXED",
-      "wave5b3Note": "Backend catalog DI & tests pass 100%; historical 4.4.0/4.4.0.1 kept as draft per Section 9 ('do not publish or alter historical release records'). Awaits Owner disposition (accept as by-design internal drafts vs publish later)."
+      "wave5b3Note": "Backend catalog DI & tests pass 100%; historical 4.4.0/4.4.0.1 kept as draft per Section 9 ('do not publish or alter historical release records'). Awaits Owner disposition (accept as by-design internal drafts vs publish later).",
+      "u58Evidence": "Local catalog drafts, historical GitHub release evidence. OWNER_DECISION_CARDS.md §1."
     },
     {
       "id": "V5-002",
@@ -230,7 +232,8 @@
       "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion.",
       "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
       "wave5b5Note": "Wave 5B.5-R matched warm paired D-B +12.818 ms (11/12 slower), D-C +0.002 ms. Entry targets met. Specific cause unresolved. See WAVE5B5R_REPORT.md.",
-      "wave5b5Verdict": "PARTIALLY_FIXED"
+      "wave5b5Verdict": "PARTIALLY_FIXED",
+      "u58Evidence": "Wave 5B.5-R matched evidence retained for RC. RELEASE_READINESS_MATRIX.md."
     },
     {
       "id": "V5-006",
@@ -1259,7 +1262,8 @@
       "wave5b1Commit": "719cd7d",
       "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
       "wave5b1Note": "handleClearAll() in src/App.tsx:814 calls academicCalendar.replaceCompletions({}) (clearing state & enqueueing delete tombstones) and BackupSection.tsx:711-718 aligns confirmation dialog copy with actual sync scope. Verified by Playwright E2E and independent reviewer fe9d9903.",
-      "wave5b2_note": "Technical tombstone sync implemented in Wave 5B.1, but account-wide deletion is NOT approved as product contract; adjusted honestly pending Owner choice (Device-local wipe vs Account-wide deletion)."
+      "wave5b2_note": "Technical tombstone sync implemented in Wave 5B.1, but account-wide deletion is NOT approved as product contract; adjusted honestly pending Owner choice (Device-local wipe vs Account-wide deletion).",
+      "u58Evidence": "Local notes/deadlines and synced tombstones. Contract undecided. OWNER_DECISION_CARDS.md §2."
     },
     {
       "id": "V5-038",
@@ -1422,7 +1426,8 @@
       "wave5b3Commit": "7bdd559",
       "wave5b3Verdict": "PARTIALLY_FIXED",
       "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover.",
-      "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual."
+      "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual.",
+      "u58Evidence": "benchmarks/u58 at ab6e451. Same v39 install collision and unmodified B rollback failed. Multi-revision and distinct controls passed. Block release."
     },
     {
       "id": "V5-043",
@@ -1989,7 +1994,8 @@
       "wave5Verdict": "OPEN",
       "wave5Note": "Corroborated by Security and Backend auditors.",
       "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
-      "wave5b2_note": "Atomic conditional INSERT enforces MAX_ACTIVE_DEVICES_PER_USER=10 without TOCTOU or auto-revocation; GET /api/push/subscriptions filters revoked devices (92589fe; verified by c58ea0a3). Product cap 10 pending Owner decision in DEVICE_LIMIT_POLICY.md."
+      "wave5b2_note": "Atomic conditional INSERT enforces MAX_ACTIVE_DEVICES_PER_USER=10 without TOCTOU or auto-revocation; GET /api/push/subscriptions filters revoked devices (92589fe; verified by c58ea0a3). Product cap 10 pending Owner decision in DEVICE_LIMIT_POLICY.md.",
+      "u58Evidence": "Concurrency locally verified, numeric device policy pending. OWNER_DECISION_CARDS.md §3."
     },
     {
       "id": "V5-064",

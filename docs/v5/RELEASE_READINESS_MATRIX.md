@@ -1,0 +1,33 @@
+# U58 release readiness • 13.12.2026
+
+**BLOCKED** for production. 60/64 measures local remediation only. Status applies to the named scope.
+
+| Area | Status | Evidence or required acceptance |
+|---|---|---|
+| Code quality / architecture | VERIFIED_LOCAL | 96c58c7 static 150/0, 939 App LOC, prior runtime cycle scan 0. fef0c3a coverage 108/108. App composition and render cost remain. |
+| Security / API | VERIFIED_LOCAL | Local origin CSP, token guards, URL validation, Worker tests and dry-run. Audits zero at previous run only. |
+| Deployed headers, secrets, bindings and routes | STAGING_REQUIRED | Verify actual CSP and API origin, pepper and VAPID presence without disclosure. |
+| Database migrations 0012/0013 | PARTIALLY_VERIFIED | Local SQLite indexes, group normalization, queue schema and synthetic Worker checks. Require staged backup, counts, rollback plan and query plans before migration. |
+| Live D1 concurrency | NOT_TESTED | Exercise contention separately when authorized. |
+| Push | PARTIALLY_VERIFIED | Synthetic timed delivery and retry budget. Free Tier capacity, TTL expiry, at-least-once delivery and duplicates remain. No provider load or real sends. |
+| Backup/Recovery | VERIFIED_LOCAL | Synthetic Merge, Replace, quota fault, pre-mount recovery and retry on D. No interrupted import during worker switch tested. |
+| Backup across cutover | RC_REQUIRED | Exercise interrupted journal plus offline activation/rollback, no mixed schemas or lost edits. |
+| Performance | RC_REQUIRED | Retain V5-005 partial and apply protocol below. |
+| PWA lifecycle | BLOCKED | Failed shared-revision install and untouched historical rollback. Require isolated revision per immutable shell and tested rollback. |
+| Exact historical deployment rollback | STAGING_REQUIRED | Replay actual manifest, origin headers, redirects, old tabs and lazy assets. |
+| Real production rollback | NOT_TESTED | Separate authorization only. |
+| iPhone installed PWA | PHYSICAL_DEVICE_REQUIRED | Cold, resume, gestures, offline update and retained settings. |
+| Native WebKit | NOT_TESTED | Verify on supported Safari and standalone devices. |
+| Remote GitHub CI | NOT_TESTED | Require green run against approved candidate after authorization. |
+| Academic continuity | PARTIALLY_VERIFIED | Local rollover coverage. Frozen production still exposed on Jan 1. |
+| Academic coverage across faculties | BLOCKED | U59 owner authorization and investigation required. |
+| Documentation / history | OWNER_DECISION_REQUIRED | Resolve 4.4.0 and 4.4.0.1 catalog discrepancy. |
+| Data ownership and device policy | OWNER_DECISION_REQUIRED | See OWNER_DECISION_CARDS.md before finalizing UX and retention. |
+| Licensing | NOT_TESTED | Require license and artwork provenance sign-off. |
+| Privacy | OWNER_DECISION_REQUIRED | Confirm scope, retention and deletion disclosures. |
+| Legal | NOT_TESTED | Separate qualified review before release. |
+| Infrastructure | STAGING_REQUIRED | Confirm capacity, monitoring, restore rehearsal, immutable asset availability and rollback authority. |
+
+## RC protocol, deferred
+
+Freeze build hashes, device/OS, profile, API fixture, cache state, motion and network. Compare interleaved paired baseline and RC cold install, controlled warm reload, offline and resume. Preserve distributions, FCP, first accepted input and visible response, long tasks, JS and render commits. Set owner materiality limits before measurement. Maintain entry below 400000 raw and 125000 gzip9. Require no material degradation, blank screens, input stalls or lost animations. Capture React render counts and durations separately from user timings. Measure heap and Cache Storage over multiple updates, old-tab close and subsequent activation, including quota pressure. Require demonstrated reclamation. Repeat on physical iPhone/WebKit in browser and installed PWA. No new performance cycle in U58.
