@@ -229,7 +229,7 @@
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion.",
       "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
-      "wave5b5Note": "Bundletargetmet; finalDlaterbatch warm/cold/offline figures cannot establish causal historicalregressionfix. Fullmotionretained; remainsPARTIAL.",
+      "wave5b5Note": "Wave 5B.5-R matched warm paired D-B +12.818 ms (11/12 slower), D-C +0.002 ms. Entry targets met. Specific cause unresolved. See WAVE5B5R_REPORT.md.",
       "wave5b5Verdict": "PARTIALLY_FIXED"
     },
     {

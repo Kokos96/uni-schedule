@@ -4,7 +4,7 @@
 
 | Finding | Status | Evidence/remediation |
 |---|---|---|
-| V5-005 | PARTIALLY_FIXED | Bundletargetmet; finalDlaterbatch warm/cold/offline figures cannot establish causal historicalregressionfix. Fullmotionretained; remainsPARTIAL. |
+| V5-005 | PARTIALLY_FIXED | Wave 5B.5-R matched warm paired D-B +12.818 ms (11/12 slower), D-C +0.002 ms. Entry targets met. Specific cause unresolved. See WAVE5B5R_REPORT.md. |
 | V5-014 | VERIFIED_FIXED_LOCAL | 48ac987/e0cb1ec integrated; committedlocks, cleanroot/APIci, fouraudits0, core96+browser96PASS. |
 | V5-038 | VERIFIED_FIXED_LOCAL | Fourstablehookresults; refserializedcompletiontransactions outsideReactupdater; pureatomicnavigation; targetedStrictMode/liveprofile tests. |
 | V5-049 | VERIFIED_FIXED_LOCAL | Confirmedunusedprop/argument/keyframe,16runtimeexports+associatedtypes/import removed; compatibility/dynamiccallers retained; nofile/dependencydeletions. |

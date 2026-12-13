@@ -1,6 +1,6 @@
-# Wave 5B.5-R • 2026-12-13 • Evidence checkpoint
+# Wave 5B.5-R • OWNER GATE STOP • 2026-12-13
 
-v5/wave5b5r-performance-remediation from 1580657. Runtime unchanged 96c58c7. Matched cold/offline n=5, warm n=12, B/C/D traces n=3 saved under benchmarks/w5b5r. V5-005 partial. Next independent evidence review and Owner Gate only. Production frozen.
+Branch v5/wave5b5r-performance-remediation. Prior gate 1580657 preserved. Runtime unchanged 96c58c75a9f5f88b2a419fdf8f4858736dc4c416. Evidence 128b3eb. Final checkpoint is the commit adding [WAVE5B5R_REPORT.md](WAVE5B5R_REPORT.md). Independent reviewer supports V5-005 PARTIALLY_FIXED. Registry 60/64 verified locally, four partial. Matched D vs B warm +12.818 ms, cause unresolved. Next action owner disposition only. No 5B.6/5C, production 4.4.2/SW39 frozen. All restrictions remain.
 
 # OWNER_GATE — Wave5B.5 local finalization — 2026-12-13
 
