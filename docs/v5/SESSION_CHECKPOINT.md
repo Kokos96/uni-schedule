@@ -1,3 +1,7 @@
+# Wave 5B.5-R • 2026-12-13 • Evidence checkpoint
+
+v5/wave5b5r-performance-remediation from 1580657. Runtime unchanged 96c58c7. Matched cold/offline n=5, warm n=12, B/C/D traces n=3 saved under benchmarks/w5b5r. V5-005 partial. Next independent evidence review and Owner Gate only. Production frozen.
+
 # OWNER_GATE — Wave5B.5 local finalization — 2026-12-13
 
 Runtime96c58c75a9f5f88b2a419fdf8f4858736dc4c416; configacceptancefef0c3a3c6c1c1a0ae5205eefaf7a18463bda501. Core393+local5PASS, browser96all7PASS, coverage108/missing0. Independentreview6VERIFIEDLOCAL/005PARTIAL. Registry60verified/4partial. STOPatOwnerGate; waveNOTunconditionallyclosed. Next action: ownerdisposition ofremainingperformance/releasegates; noautomatic5B.6/5C. Production4.4.2/SW39frozen. No push/deploy/remote/STRUM/H01. Allwork/evidencepreserved; exactfinalcheckpointiscommitcontainingthisnote(gitHEAD/ownerreply). Fullreport WAVE5B5_REPORT.md, independentverdict INDEPENDENT_WAVE5B5_REVIEW.md.
