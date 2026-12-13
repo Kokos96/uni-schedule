@@ -1,0 +1,56 @@
+{
+  "implementation": "a54e39aec9260801687626183588405d4c25a127",
+  "checks": [
+    {
+      "name": "frontend-types",
+      "exit": 0,
+      "wallSeconds": 11.254695400013588
+    },
+    {
+      "name": "test-script-types",
+      "exit": 0,
+      "wallSeconds": 16.76819550001528
+    },
+    {
+      "name": "api-types",
+      "exit": 0,
+      "wallSeconds": 2.9797566999914125
+    },
+    {
+      "name": "static",
+      "exit": 0,
+      "wallSeconds": 0.4389785999665037
+    },
+    {
+      "name": "frontend-tests",
+      "exit": 0,
+      "wallSeconds": 8.363096899993252
+    },
+    {
+      "name": "backend-tests",
+      "exit": 0,
+      "wallSeconds": 2.420091699983459
+    },
+    {
+      "name": "diff",
+      "exit": 0,
+      "wallSeconds": 0.21275669999886304
+    },
+    {
+      "name": "root-typechecked-files",
+      "exit": 0,
+      "wallSeconds": 2.280862800020259
+    },
+    {
+      "name": "api-typechecked-files",
+      "exit": 0,
+      "wallSeconds": 2.084290700033307
+    },
+    {
+      "name": "local-workers-api",
+      "exit": 0,
+      "wallSeconds": 31.287212700000964
+    }
+  ],
+  "result": "PASS"
+}

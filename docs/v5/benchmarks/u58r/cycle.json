@@ -1,0 +1,62 @@
+{
+  "implementation": "a54e39aec9260801687626183588405d4c25a127",
+  "A": "a07777d79de0237aa612c121e30f8ec1362fe118",
+  "R": "eafee081e94b2b2af34f129be1d631aef0157352",
+  "identities": {
+    "A": "v39",
+    "N": "v39-12909c9b939525eb1e22d5ef3c7e4824b38c53a12cc152eda61081309853e48a",
+    "G": "v39-0226b86c85c59faf6ecf8f571ebe30247bc63ae573aad8b525c816c53bf96d4c",
+    "R": "v39-fbc63fb10cd3d23733e396dcad7096ff22b452f18ec3b36d0a8dec53affd72d3"
+  },
+  "events": [
+    {
+      "name": "seeded once",
+      "served": "A",
+      "controller": "v39",
+      "caches": {
+        "rozklad-shell-v39": {
+          "bytes": 126824,
+          "entries": 7,
+          "leases": 0
+        },
+        "rozklad-assets-v39": {
+          "bytes": 1405051,
+          "entries": 16,
+          "leases": 0
+        }
+      },
+      "storage": {
+        "uni_schedule_settings_v2": "e52822a1e0a3a7b8368356864ab2bf1d16a96f2b9549ee598fd2b52370df3fa9",
+        "uni_schedule_attendance_v1": "acf48102c0ffadf3fecb9827e4c0c07a84be8ea5fe8c3fdb2c91cc6c5136926b",
+        "uni_schedule_notes_v1": "de572711c22700c9961ff96bd655d2764299f36c2c93f32c330c6b7e5d823878",
+        "uni_schedule_deadlines_v1": "b099c447a3e79e45d9ccfaac19af1f516a4f1113ccf189e29d1d9df6a644e99c"
+      }
+    }
+  ],
+  "failed": [
+    [
+      "https://fonts.googleapis.com/css2",
+      "net::ERR_FAILED"
+    ],
+    [
+      "https://fonts.googleapis.com/css2",
+      "net::ERR_FAILED"
+    ],
+    [
+      "https://fonts.googleapis.com/css2",
+      "net::ERR_ABORTED"
+    ],
+    [
+      "https://fonts.googleapis.com/css2",
+      "net::ERR_FAILED"
+    ],
+    [
+      "https://fonts.googleapis.com/css2",
+      "net::ERR_ABORTED"
+    ]
+  ],
+  "errors": [],
+  "injected": [],
+  "result": "FAIL",
+  "error": "Page.wait_for_function: Timeout 12000ms exceeded."
+}

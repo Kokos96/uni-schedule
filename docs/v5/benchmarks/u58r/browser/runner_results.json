@@ -1,0 +1,19 @@
+{
+  "implementation": "a54e39aec9260801687626183588405d4c25a127",
+  "checks": [
+    {
+      "name": "backup_recovery_behavior.py",
+      "exit": 0
+    },
+    {
+      "name": "release_behavior.py",
+      "exit": 0
+    },
+    {
+      "name": "ui_gestures.py",
+      "exit": 0
+    }
+  ],
+  "originalRunnerLabel": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+  "correction": "reg6.py retained previous literal in aggregate only. Drivers point to N and subreports plus provenance confirm unchanged UI bytes."
+}

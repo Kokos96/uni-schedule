@@ -1,6 +1,6 @@
 # Wave 5B.6-R • V5-042 • 2026-12-13
 
-v5/wave5b6r-sw-release-safety from 19ab5e3. Production SW39 frozen. No staging, remote changes or U59. Cycle 1 content-derived SW identity and hash verification. Targeted 8/8. Next validate builds, rollback and lifecycle.
+v5/wave5b6r-sw-release-safety from 19ab5e3. Production SW39 frozen. No staging, remote changes or U59. Runtime a54e39aec9260801687626183588405d4c25a127. Evidence in benchmarks/u58r. Original blockers conditional local PASS, waiting rollback reload FAIL cycle8. Independent reviewer requires release BLOCKED. Next finalize gate docs only.
 
 # Wave 5B.6 / U58 • 2026-12-13
 
