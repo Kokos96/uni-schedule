@@ -1,6 +1,6 @@
 # Wave 5B.6 / U58 • 2026-12-13
 
-v5/wave5b6-final-reverification from 3ad1be9. Runtime 96c58c75a9f5f88b2a419fdf8f4858736dc4c416. Production 4.4.2 / SW39 frozen. No remote operations or 5C. V5-042 partial. benchmarks/u58 contains failed historical rollback and same39 collision plus passing multi and distinct controls. Next reconcile 64 findings and prepare owner cards.
+v5/wave5b6-final-reverification from 3ad1be9. Runtime 96c58c75a9f5f88b2a419fdf8f4858736dc4c416. Production 4.4.2 / SW39 frozen. No remote operations or 5C. U58_RECONCILIATION.md links 64 rows. OWNER_DECISION_CARDS.md covers 001, 037 and cap. V5-042 evidence ab6e451. Next readiness matrix, independent review, final Owner Gate.
 
 # Wave 5B.5-R • OWNER GATE STOP • 2026-12-13
 
