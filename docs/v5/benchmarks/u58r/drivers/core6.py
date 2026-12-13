@@ -8,4 +8,3 @@ def save(v):report['checks'].append(v);(out/'results.json').write_text(json.dump
 checks=[('frontend-types','npm run typecheck'),('test-script-types','npm run typecheck:tests'),('api-types','npm run typecheck:api'),('static','npm run lint:static'),('frontend-tests','npm run test:unit'),('backend-tests','npm run test:api'),('diff','git diff --check && git diff 19ab5e3 --check'),('root-typechecked-files','./node_modules/.bin/tsc -p tsconfig.test.json --listFilesOnly'),('api-typechecked-files','./node_modules/.bin/tsc -p workers/api/tsconfig.test.json --listFilesOnly'),('local-workers-api','node --test workers/api/tests/localD1ConstraintsAndCron.test.mjs workers/api/tests/localApiMatrix.test.mjs')]
 for name,cmd in checks:save(run(name,cmd))
 report['result']='PASS' if all(v['exit']==0 for v in report['checks']) else 'FAIL';(out/'results.json').write_text(json.dumps(report,indent=2));print(report['result'],flush=True)
-

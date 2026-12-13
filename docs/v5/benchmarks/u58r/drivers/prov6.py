@@ -18,4 +18,3 @@ for n in 'ABNRG':
 r=(o/'N/assets/index-DZ6O23qO.js').read_bytes()
 print(len(r),len(gzip.compress(r,compresslevel=9,mtime=0)))
 (o/'provenance.json').write_text(json.dumps(m,indent=2))
-

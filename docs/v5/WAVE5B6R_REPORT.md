@@ -2,7 +2,7 @@
 
 **LOCAL TECHNICAL BLOCKERS RESOLVED** for the two original mechanisms under the tested artifact protocol only. **Overall lifecycle NOT RESOLVED**. STAGING ACCEPTANCE REQUIRED. PHYSICAL DEVICE ACCEPTANCE REQUIRED. PRODUCTION RELEASE BLOCKED.
 
-Base 19ab5e3dfe4b784b5afe0fd855a224e16f8fb719. Runtime and build implementation a54e39aec9260801687626183588405d4c25a127. Evidence 48cd11e347fdb3e91787f354718e015d68d81fb6. Final checkpoint is the commit introducing this report on v5/wave5b6r-sw-release-safety (git log -1 --diff-filter=A -- docs/v5/WAVE5B6R_REPORT.md). V5-042 stays PARTIALLY_FIXED. 60/64 verified locally, four partial. No changes to 001, 005, 037 or device cap.
+Base 19ab5e3dfe4b784b5afe0fd855a224e16f8fb719. Runtime and build implementation a54e39aec9260801687626183588405d4c25a127. Evidence 48cd11e347fdb3e91787f354718e015d68d81fb6. Final checkpoint is the latest commit updating this report on v5/wave5b6r-sw-release-safety (git log -1 -- docs/v5/WAVE5B6R_REPORT.md). V5-042 stays PARTIALLY_FIXED. 60/64 verified locally, four partial. No changes to 001, 005, 037 or device cap.
 
 ## Ownership and rollback
 
@@ -67,7 +67,7 @@ M Cache Storage response bodies (not browser disk usage) A 2 caches / 1,531,875 
 
 ## Regression and independent review
 
-Production build PASS, entry 390649 raw / 105745 gzip9. Frontend 306/306, backend 88/88, isolated local Worker/D1/Cron 5/5. Frontend, backend and strict test typechecks PASS, 110/110 eligible, static 150/0, diff PASS. Release/deep link with CSP, offline backup Merge/Replace, RecoverySafeMode, gestures and attendance PASS. Attendance used previously bundled unchanged service with intercepted HTTP. Aggregate browser driver inherited a hardcoded old SHA. Corrected metadata records the old label, actual N paths and subreports. Historical audit zero only, no new audit, performance cycle or remote CI.
+Production build PASS, entry 390649 raw / 105745 gzip9. Frontend 306/306, backend 88/88, isolated local Worker/D1/Cron 5/5. Frontend, backend and strict test typechecks PASS, 110/110 eligible, static 150/0, diff PASS after trimming final blank lines in two archived drivers. Release/deep link with CSP, offline backup Merge/Replace, RecoverySafeMode, gestures and attendance PASS. Attendance used previously bundled unchanged service with intercepted HTTP. Aggregate browser driver inherited a hardcoded old SHA. Corrected metadata records the old label, actual N paths and subreports. Historical audit zero only, no new audit, performance cycle or remote CI.
 
 Independent read-only reviewer /root/sw_review gave conditional local PASS for both original mechanisms, explicitly excluded unmodified rollback, flagged waiting takeover, unbounded retention, fallback scope and delivery-byte assumptions. Review covered main implementation, prior failures, core checks, F/M and cycle7. Additional B retry and cycle8 diagnostics are author evidence. No independent browser rerun.
 
