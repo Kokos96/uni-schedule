@@ -1,0 +1,76 @@
+{
+  "mode": "multi",
+  "legs": [
+    {
+      "target": "D",
+      "version": "qa-D",
+      "shell": [
+        true,
+        "/assets/index-DZ6O23qO.js"
+      ],
+      "cache": [
+        "rozklad-assets-qa-B",
+        "rozklad-shell-qa-D",
+        "rozklad-assets-qa-D"
+      ],
+      "dataEqual": true,
+      "waitingReload": true
+    },
+    {
+      "target": "E",
+      "version": "qa-E",
+      "shell": [
+        true,
+        "/assets/index-DZ6O23qO.js"
+      ],
+      "cache": [
+        "rozklad-assets-qa-B",
+        "rozklad-assets-qa-D",
+        "rozklad-shell-qa-E",
+        "rozklad-assets-qa-E"
+      ],
+      "dataEqual": true,
+      "waitingReload": true
+    },
+    {
+      "target": "F",
+      "version": "qa-F",
+      "shell": [
+        true,
+        "/assets/index-DZ6O23qO.js"
+      ],
+      "cache": [
+        "rozklad-assets-qa-E",
+        "rozklad-shell-qa-F",
+        "rozklad-assets-qa-F"
+      ],
+      "dataEqual": true,
+      "waitingReload": false
+    }
+  ],
+  "oldTabErrors": [],
+  "failedRequests": [],
+  "trace": [
+    {
+      "phase": "before-update",
+      "target": "D",
+      "version": "qa-B"
+    },
+    {
+      "phase": "before-update",
+      "target": "E",
+      "version": "qa-D"
+    },
+    {
+      "phase": "before-update",
+      "target": "F",
+      "version": "qa-E"
+    }
+  ],
+  "cacheKeysAfterActivation": [
+    "rozklad-assets-qa-E",
+    "rozklad-shell-qa-F",
+    "rozklad-assets-qa-F"
+  ],
+  "result": "PASS"
+}
