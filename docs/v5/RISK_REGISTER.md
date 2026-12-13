@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+005warmcausalproofpending;042leasesgrowth/GCnextactivation/repairedrollback-only; nativeiOS/WebKit/remoteCI/liveD1concurrency NOTTESTED. Ownerclear/drafts/cap10/RCgatespreserved.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Uni Schedule v5.0.0 — Risk Register (Updated Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09

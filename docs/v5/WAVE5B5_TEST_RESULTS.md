@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+Core393/393+localruntime5/5PASS at96; browser96all7PASS; expandedtypecheckfef108/108. ExactSHA distinctions andrawlogs inreport.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 
 
 ### Toolchain checkpoint — latest status

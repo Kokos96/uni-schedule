@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+App1253→939, purebackup/releaselifecycle boundaries, fourstablehooks, completiontransactions/navigationpure, unmountguard. IndependentreviewlocalPASS.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave 4 — Global Refactoring Report
 
 - **Updated:** 2026-12-08

@@ -1,3 +1,18 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+| Artifact | Entry bytes / gzip9 | Total JS | CSS bytes / gzip9 | Cold / warm / offline median ms |
+|---|---:|---:|---:|---:|
+| A | 555669 / 156145 | 1110921 | 81346 / 16027 | 610.5 / 496.7 / 501.8 |
+| B | 413033 / 116462 | 1159812 | 81423 / 16320 | 604.0 / 480.3 / 475.2 |
+| C | 389223 / 105289 | 1156143 | 78122 / 15929 | 599.3 / 496.7 / 461.1 |
+| D | 390649 / 105745 | 1157137 | 78003 / 15891 | 673.3 / 528.9 / 510.0 |
+
+BytesUTF8/gzip9; totalprecache/FCP/requests inperformance-comparison-final.json. Vite5rawunitdifferenceexplicitinreport.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave 4 — Vite Production Bundle Analysis
 
 - **Build Tool:** `vite v5.4.21` (`tsc --noEmit && vite build`)

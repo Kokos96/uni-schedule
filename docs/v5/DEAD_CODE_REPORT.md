@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+16confirmedruntimeexports+associatedtypes, ignoredprop/argument/keyframe/testimportsremoved; compatibility/dynamiccontractsretained; nofiles/depsdeleted. Manifestexact.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave 4 — Evidence-Backed Dead Code Report (`V5-049`)
 
 - **Updated:** 2026-12-08

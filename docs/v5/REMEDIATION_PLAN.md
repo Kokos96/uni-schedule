@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+StopOwnerGate. Remaining001/005/037/042; decisionsandfurtherperformanceevidence required. Recommend5B.6onlyafterauthorization; do notstart5C/U59.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Uni Schedule v5.0.0 — Remediation Plan (Updated Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09

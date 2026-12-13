@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+Backend48ac987/frontende0cb1ec integratedlocally. Fullroot/APIdev/runtimeaudits0 at96, cleaninstalls/dryrunPASS. Productionnotdeployed.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 
 
 ### Toolchain checkpoint — latest status

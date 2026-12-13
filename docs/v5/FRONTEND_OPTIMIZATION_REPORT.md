@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+Entrytargetmet; warmcausalregressionfixunproven. V5-005PARTIALLY_FIXED; nofullApp render/profilerclaim.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave 4 — Frontend Optimization Report (`V5-005`, `V5-006`)
 
 - **Updated:** 2026-12-08

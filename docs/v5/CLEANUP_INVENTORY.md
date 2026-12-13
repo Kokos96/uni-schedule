@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+Confirmedremovalscompleted; retainedcn/clsx/tailwind-merge,releasetracking/favicon/dynamicdiagnostics/compatibilityaliases. REMOVED_FILES_MANIFEST.md authoritative.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave 4 — Global Infrastructure & Repository Cleanup Inventory (Read-Only)
 
 - **Updated:** 2026-12-08

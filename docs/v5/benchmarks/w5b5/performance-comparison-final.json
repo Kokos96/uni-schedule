@@ -1,0 +1,377 @@
+{
+  "A": {
+    "artifact": {
+      "entryRaw": 555669,
+      "entryGzip": 156145,
+      "totalJS": 1110921,
+      "cssRaw": 81346,
+      "cssGzip": 16027,
+      "precacheAssetCount": 16,
+      "precacheAssetBytes": 1405051,
+      "entryUtf16Units": 527645
+    },
+    "metrics": {
+      "cold": {
+        "usableMs": {
+          "median": 610.5302000000847,
+          "min": 578.0171000001246,
+          "max": 711.4576000001307
+        },
+        "fcpMs": {
+          "median": 328,
+          "min": 280,
+          "max": 436
+        },
+        "scriptSeconds": {
+          "median": 0.139155,
+          "min": 0.107362,
+          "max": 0.165432
+        },
+        "heapBytes": {
+          "median": 8218956,
+          "min": 8203600,
+          "max": 8440476
+        },
+        "http": {
+          "requests": 29,
+          "bodyBytes": 2461762
+        }
+      },
+      "warm": {
+        "usableMs": {
+          "median": 496.70209999999315,
+          "min": 490.35350000008293,
+          "max": 497.3098000000391
+        },
+        "fcpMs": {
+          "median": 188,
+          "min": 184,
+          "max": 204
+        },
+        "scriptSeconds": {
+          "median": 0.066631,
+          "min": 0.062933,
+          "max": 0.066993
+        },
+        "heapBytes": {
+          "median": 16874908,
+          "min": 16827864,
+          "max": 17024812
+        },
+        "http": {
+          "requests": 1,
+          "bodyBytes": 16916
+        }
+      },
+      "offline": {
+        "usableMs": {
+          "median": 501.8253000000641,
+          "min": 452.9311000001144,
+          "max": 545.478600000024
+        },
+        "fcpMs": {
+          "median": 212,
+          "min": 172,
+          "max": 256
+        },
+        "scriptSeconds": {
+          "median": 0.064677,
+          "min": 0.056109,
+          "max": 0.064694
+        },
+        "heapBytes": {
+          "median": 9446332,
+          "min": 9143792,
+          "max": 20837148
+        },
+        "http": {
+          "requests": 0,
+          "bodyBytes": 0
+        }
+      }
+    },
+    "batch": "2026-12-10 counterbalanced primary",
+    "repeatCount": 3
+  },
+  "B": {
+    "artifact": {
+      "entryRaw": 413033,
+      "entryGzip": 116462,
+      "totalJS": 1159812,
+      "cssRaw": 81423,
+      "cssGzip": 16320,
+      "precacheAssetCount": 36,
+      "precacheAssetBytes": 1454019,
+      "entryUtf16Units": 401634
+    },
+    "metrics": {
+      "cold": {
+        "usableMs": {
+          "median": 604.0422999999464,
+          "min": 573.789399999896,
+          "max": 657.377199999928
+        },
+        "fcpMs": {
+          "median": 320,
+          "min": 288,
+          "max": 368
+        },
+        "scriptSeconds": {
+          "median": 0.144442,
+          "min": 0.133645,
+          "max": 0.183086
+        },
+        "heapBytes": {
+          "median": 9226604,
+          "min": 9143696,
+          "max": 9360296
+        },
+        "http": {
+          "requests": 50,
+          "bodyBytes": 2394369
+        }
+      },
+      "warm": {
+        "usableMs": {
+          "median": 480.3483000000597,
+          "min": 471.15819999999076,
+          "max": 497.58429999997134
+        },
+        "fcpMs": {
+          "median": 196,
+          "min": 188,
+          "max": 196
+        },
+        "scriptSeconds": {
+          "median": 0.072515,
+          "min": 0.067765,
+          "max": 0.073644
+        },
+        "heapBytes": {
+          "median": 17490432,
+          "min": 17472044,
+          "max": 17526396
+        },
+        "http": {
+          "requests": 1,
+          "bodyBytes": 16810
+        }
+      },
+      "offline": {
+        "usableMs": {
+          "median": 475.23919999980535,
+          "min": 456.2488999999914,
+          "max": 481.12029999992956
+        },
+        "fcpMs": {
+          "median": 168,
+          "min": 164,
+          "max": 188
+        },
+        "scriptSeconds": {
+          "median": 0.061376,
+          "min": 0.055966,
+          "max": 0.076628
+        },
+        "heapBytes": {
+          "median": 9548212,
+          "min": 9490676,
+          "max": 9731936
+        },
+        "http": {
+          "requests": 0,
+          "bodyBytes": 0
+        }
+      }
+    },
+    "batch": "2026-12-10 counterbalanced primary",
+    "repeatCount": 3
+  },
+  "C": {
+    "artifact": {
+      "entryRaw": 389223,
+      "entryGzip": 105289,
+      "totalJS": 1156143,
+      "cssRaw": 78122,
+      "cssGzip": 15929,
+      "precacheAssetCount": 39,
+      "precacheAssetBytes": 1447049,
+      "entryUtf16Units": 377824
+    },
+    "metrics": {
+      "cold": {
+        "usableMs": {
+          "median": 599.2914000000837,
+          "min": 593.6667000000853,
+          "max": 635.2314000000661
+        },
+        "fcpMs": {
+          "median": 324,
+          "min": 312,
+          "max": 356
+        },
+        "scriptSeconds": {
+          "median": 0.148352,
+          "min": 0.141567,
+          "max": 0.171061
+        },
+        "heapBytes": {
+          "median": 9117160,
+          "min": 9111004,
+          "max": 9138308
+        },
+        "http": {
+          "requests": 56,
+          "bodyBytes": 2379551
+        }
+      },
+      "warm": {
+        "usableMs": {
+          "median": 496.7388000000028,
+          "min": 472.36709999992854,
+          "max": 525.7217999999284
+        },
+        "fcpMs": {
+          "median": 196,
+          "min": 172,
+          "max": 236
+        },
+        "scriptSeconds": {
+          "median": 0.067527,
+          "min": 0.066376,
+          "max": 0.097728
+        },
+        "heapBytes": {
+          "median": 17519256,
+          "min": 17510444,
+          "max": 17577836
+        },
+        "http": {
+          "requests": 1,
+          "bodyBytes": 17039
+        }
+      },
+      "offline": {
+        "usableMs": {
+          "median": 461.14509999983966,
+          "min": 451.9585000000461,
+          "max": 490.59029999989434
+        },
+        "fcpMs": {
+          "median": 164,
+          "min": 164,
+          "max": 192
+        },
+        "scriptSeconds": {
+          "median": 0.059274,
+          "min": 0.057621,
+          "max": 0.06296
+        },
+        "heapBytes": {
+          "median": 14004056,
+          "min": 9597220,
+          "max": 19682296
+        },
+        "http": {
+          "requests": 0,
+          "bodyBytes": 0
+        }
+      }
+    },
+    "batch": "2026-12-10 counterbalanced primary",
+    "repeatCount": 3
+  },
+  "D": {
+    "artifact": {
+      "entryRaw": 390649,
+      "entryGzip": 105745,
+      "totalJS": 1157137,
+      "cssRaw": 78003,
+      "cssGzip": 15891,
+      "precacheAssetCount": 39,
+      "precacheAssetBytes": 1447924
+    },
+    "metrics": {
+      "cold": {
+        "usableMs": {
+          "median": 673.2513000024483,
+          "min": 671.0420000017621,
+          "max": 747.6814000401646
+        },
+        "fcpMs": {
+          "median": 400,
+          "min": 388,
+          "max": 456
+        },
+        "scriptSeconds": {
+          "median": 0.176201,
+          "min": 0.153997,
+          "max": 0.181499
+        },
+        "heapBytes": {
+          "median": 9147240,
+          "min": 9142380,
+          "max": 9177204
+        },
+        "http": {
+          "requests": 56,
+          "bodyBytes": 2383951
+        }
+      },
+      "warm": {
+        "usableMs": {
+          "median": 528.9248999906704,
+          "min": 513.6337000294589,
+          "max": 589.7185000358149
+        },
+        "fcpMs": {
+          "median": 252,
+          "min": 232,
+          "max": 308
+        },
+        "scriptSeconds": {
+          "median": 0.083717,
+          "min": 0.077057,
+          "max": 0.088999
+        },
+        "heapBytes": {
+          "median": 17271748,
+          "min": 9340260,
+          "max": 17327504
+        },
+        "http": {
+          "requests": 1,
+          "bodyBytes": 17039
+        }
+      },
+      "offline": {
+        "usableMs": {
+          "median": 509.96740005211905,
+          "min": 500.8444000268355,
+          "max": 523.6217000056058
+        },
+        "fcpMs": {
+          "median": 216,
+          "min": 208,
+          "max": 236
+        },
+        "scriptSeconds": {
+          "median": 0.080062,
+          "min": 0.074323,
+          "max": 0.080366
+        },
+        "heapBytes": {
+          "median": 16289692,
+          "min": 14988964,
+          "max": 19458796
+        },
+        "http": {
+          "requests": 0,
+          "bodyBytes": 0
+        }
+      }
+    },
+    "batch": "2026-12-13 final96 D-only",
+    "repeatCount": 3
+  }
+}

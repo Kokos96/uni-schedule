@@ -1,3 +1,18 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+| Artifact | Entry bytes / gzip9 | Total JS | CSS bytes / gzip9 | Cold / warm / offline median ms |
+|---|---:|---:|---:|---:|
+| A | 555669 / 156145 | 1110921 | 81346 / 16027 | 610.5 / 496.7 / 501.8 |
+| B | 413033 / 116462 | 1159812 | 81423 / 16320 | 604.0 / 480.3 / 475.2 |
+| C | 389223 / 105289 | 1156143 | 78122 / 15929 | 599.3 / 496.7 / 461.1 |
+| D | 390649 / 105745 | 1157137 | 78003 / 15891 | 673.3 / 528.9 / 510.0 |
+
+Dlaterbatch; no causal improvementclaim. ComparisonmachineJSON+raws inbenchmarks/w5b5. FinalD96supersedes earlierDforfinalartifact, not relabelledoldmeasurements.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave5B.5 performance — primary matrix and limitations
 
 Raw: benchmarks/w5b5/performance_raw.json; original per-document derivation mistake retained in performance_raw_initial.json. Machine summaries performance_summary.json. Secondary networkidle diagnostic separate warm_methodology_diagnostic.json, not substituted for primary measurements. Full methodology and artifacts in AGENT_HANDOVER; no rerun of primary A/B/C/D.

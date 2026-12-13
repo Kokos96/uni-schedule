@@ -1,3 +1,11 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+108eligibletrackedcodefiles/missing0,62FEunitfiles/5browserdrivers; APIbenchmarkglob+unusedgIdfixfef. CI/check:allintegrated, no strictness/assertionweakening.
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Wave5B.5 test/config coverage — local implementation bb40fb8
 
 

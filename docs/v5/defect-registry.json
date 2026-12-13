@@ -1,6 +1,6 @@
 {
   "schema": "uni-schedule-v5-defect-registry/1.0",
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-13",
   "baselines": {
     "production": "a07777d79de0237aa612c121e30f8ec1362fe118",
     "safeMigrationCandidate": "8999fbc",
@@ -18,7 +18,9 @@
     "contingencyHotfixHead": "b25c37c96575b677b0d26c6544d71150af0c3436",
     "wave5b4Head": "v5/wave5b4-security-ci-toolchain",
     "backendToolchainCandidate": "9bb532d",
-    "frontendToolchainCandidate": "29a4eee"
+    "frontendToolchainCandidate": "29a4eee",
+    "wave5b5Implementation": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+    "wave5b5AcceptanceConfiguration": "fef0c3a3c6c1c1a0ae5205eefaf7a18463bda501"
   },
   "summary": {
     "totalFindings": 64,
@@ -36,34 +38,31 @@
       "production (v4.4.2)": 1
     },
     "byStatus": {
-      "PARTIALLY_FIXED": 9,
-      "VERIFIED_FIXED_LOCAL": 54,
-      "OPEN": 1
+      "PARTIALLY_FIXED": 4,
+      "VERIFIED_FIXED_LOCAL": 60
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
-      "P1": 5,
-      "P2": 12,
-      "P3": 7
+      "P1": 1,
+      "P2": 3,
+      "P3": 0
     },
     "originalFindings": 51,
     "newWave5Findings": 13,
-    "verifiedFixedLocal": 40,
-    "unresolvedTotal": 24,
+    "verifiedFixedLocal": 60,
+    "unresolvedTotal": 4,
     "total": 64,
     "by_status": {
-      "PARTIALLY_FIXED": 10,
-      "VERIFIED_FIXED_LOCAL": 47,
-      "FIXED_LOCAL_AWAITING_REVERIFICATION": 1,
-      "OPEN": 6
+      "PARTIALLY_FIXED": 4,
+      "VERIFIED_FIXED_LOCAL": 60
     },
-    "updated_at": "2026-12-09",
+    "updated_at": "2026-12-13",
     "remainingNonVerified": {
-      "total": 10,
+      "total": 4,
       "P0": 0,
       "P1": 1,
-      "P2": 5,
-      "P3": 4
+      "P2": 3,
+      "P3": 0
     }
   },
   "findings": [
@@ -224,12 +223,14 @@
       "rollback": "Revert lazy-loading/chunking changes.",
       "status": "PARTIALLY_FIXED",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
-      "commitSha": null,
-      "verification": null,
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
       "wave4Note": "Wave 4 (8c82efe): Split startup bundle from 578.07 kB raw (171.36 kB gz) to 395.56 kB raw (115.28 kB gz) (-31.6% raw / -32.7% gz, <400 kB raw and <125 kB gz targets met) via genuine lazy loading of FirstLaunchOnboarding, WhatsNewModal, UpdateHistoryModal, releases catalog, university adapter registry (lnuAdapter/lnuParser), DesktopWinterFrame, SnowfallLayer, CozyWinterScene, AcademicSessionSheet (+ ModalDrawer & useBottomSheetSwipe), AcademicEventDrawer, HistoricalAttendanceSection, and Gear->GearSix deduplication. Guarded by tests/unit/w4BundleSplitGuard.test.ts.",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Entry chunk reduced to 395.56 kB / 115.28 kB gz, but 12 components still import full `motion` directly instead of `m`, bypassing LazyMotion.",
-      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
+      "wave5b5Note": "Bundletargetmet; finalDlaterbatch warm/cold/offline figures cannot establish causal historicalregressionfix. Fullmotionretained; remainsPARTIAL.",
+      "wave5b5Verdict": "PARTIALLY_FIXED"
     },
     {
       "id": "V5-006",
@@ -515,16 +516,18 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Both root and workers/api have committed lockfiles and 0 high/critical runtime advisories.",
       "rollback": "Revert lockfile/package upgrades.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (lockfile) + Wave 2 (dev deps)",
-      "commitSha": "389a52b",
-      "verification": "Root advisories reduced 4->2 (source-map-js & postcss-selector-parser fixed); 0 runtime advisories; vite 5->8 & workers-types 4->5 deferred to Wave 4",
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
       "commit": "389a52b, b62e376",
       "wave4Note": "Wave 1B + Wave 4: Confirmed 0 production runtime npm audit advisories. Remaining 2 root dev advisories (vite@5/esbuild) and 6 workers/api dev-CLI advisories (wrangler@4 transitive) require breaking major upgrades (vite@5->8, @cloudflare/workers-types@4->5). Major upgrade proposals documented in docs/v5/TOOLCHAIN_UPGRADE_REPORT.md; not auto-integrated without explicit Owner approval.",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "0 production runtime advisories; 2 root dev (vite@5/esbuild) + 6 backend dev-CLI (wrangler@4) advisories remain. Isolated candidate cff096a reaches 0/0 advisories (wrangler@4.171.1 passes 72/72; vite@8 requires manualChunks function migration).",
       "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
-      "wave5b4_note": "Main Wave 5B.4 branch has 0 runtime advisories (npm audit --omit=dev), 2 root dev (vite/esbuild) + 6 api dev-CLI (wrangler tree). Isolated candidates v5/toolchain-backend-wrangler (9bb532d) & v5/toolchain-frontend-vite8 (29a4eee) both achieve 0/0 advisories and pass full suites; awaiting Owner integration decision."
+      "wave5b4_note": "Main Wave 5B.4 branch has 0 runtime advisories (npm audit --omit=dev), 2 root dev (vite/esbuild) + 6 api dev-CLI (wrangler tree). Isolated candidates v5/toolchain-backend-wrangler (9bb532d) & v5/toolchain-frontend-vite8 (29a4eee) both achieve 0/0 advisories and pass full suites; awaiting Owner integration decision.",
+      "wave5b5Note": "48ac987/e0cb1ec integrated; committedlocks, cleanroot/APIci, fouraudits0, core96+browser96PASS.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     },
     {
       "id": "V5-015",
@@ -1286,14 +1289,16 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All 5 items verified via unit/component tests and Playwright mobile/desktop checks.",
       "rollback": "Revert individual UI commits.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
-      "commitSha": null,
-      "verification": "w3GroupAUxA11y.test.ts (SidebarNav modes, Arrow-key overlay guard, 44px close button)",
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
       "commit": "2cd3586",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "Touch targets & ARIA fixed, but 4 core hooks still return unmemoized fresh objects every render and App.tsx:544-548 / useAcademicCalendar.ts still perform side effects inside state updaters.",
-      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
+      "wave5b5Note": "Fourstablehookresults; refserializedcompletiontransactions outsideReactupdater; pureatomicnavigation; targetedStrictMode/liveprofile tests.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     },
     {
       "id": "V5-039",
@@ -1416,7 +1421,8 @@
       "assignedWave5BPackage": "Wave 5B.3 — Academic Calendar, Parser, PWA & Functional Integrity",
       "wave5b3Commit": "7bdd559",
       "wave5b3Verdict": "PARTIALLY_FIXED",
-      "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover."
+      "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover.",
+      "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual."
     },
     {
       "id": "V5-043",
@@ -1639,14 +1645,16 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Typecheck, all unit/API tests, and build pass after pruning.",
       "rollback": "Revert cleanup PR.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
-      "commitSha": null,
-      "verification": null,
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
       "wave4Note": "Wave 4 (b8d6932, e51187f): Evidence-backed dead-code cleanup removed confirmed unused SessionOverviewCard.tsx (0 callers), unused useScrollCompact() wrapper (kept active useScrollDockProgress), and unreachable duplicate /api/health routes[] entry (preserving 405 Method Not Allowed with Allow: GET). Explicitly preserved src/utils/cn.ts, clsx, and tailwind-merge (actively imported across 18 UI components — correcting earlier MEGA AUDIT false positive).",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "SessionOverviewCard, useScrollCompact wrapper, duplicate /api/health & Gear icon removed (cn.ts preserved); minor dead code remains (SegmentedControl layoutId, useTheme _isChristmas, hybrid25-dome-reveal, src/utils/releaseTracking.ts 0 src callers).",
-      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
+      "wave5b5Note": "Confirmedunusedprop/argument/keyframe,16runtimeexports+associatedtypes/import removed; compatibility/dynamiccallers retained; nofile/dependencydeletions.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     },
     {
       "id": "V5-050",
@@ -1672,14 +1680,16 @@
       "regression_risk": "Low",
       "acceptance_criteria": "Build marker bump does not break behavioral tests; docs/TESTING.md reflects real commands.",
       "rollback": "Revert test refactor.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
-      "commitSha": null,
-      "verification": null,
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
       "wave4Note": "Wave 4 (b8d6932): Rewrote docs/TESTING.md for Node 22 + npm run check:all single-command verification, removing outdated Node 20/manual workarounds. Verified 266/266 frontend + 72/72 backend = 338/338 PASS.",
       "wave5Verdict": "PARTIALLY_FIXED",
       "wave5Note": "docs/TESTING.md updated, but brittle source-regex tests remain (h01UpdateBannerLifecycle.test.ts:51 hardcodes v4.4.2 meta build string).",
-      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
+      "wave5b5Note": "Version-independentmarkercontract, assertionintegrityreview, behavioraldrivers+updatedTESTING; narrowsecurity/styleguardsretained.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     },
     {
       "id": "V5-051",
@@ -1911,10 +1921,14 @@
       "reproduction": "Inspect src/App.tsx LOC and return objects of useScheduleSource, useAcademicCalendar, useAttendance, useSettings.",
       "root_cause": "Wave 4 focused on bundle code-splitting without extracting App.tsx orchestration hooks.",
       "remediation": "Extract useBackupImportController & useReleaseCatalog hooks and wrap core hook return objects in useMemo (post-audit refactor).",
-      "status": "OPEN",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Architecture review.",
-      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup"
+      "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
+      "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
+      "wave5b5Note": "App1253→939; pure135LOCbackupplanner+cohesivereleaselifecycle; Appretainscomposition, journal-before-stateordering, recoverypre-mount.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     },
     {
       "id": "V5-061",
@@ -1995,14 +2009,18 @@
       "reproduction": "Inspect listed files and lines.",
       "root_cause": "Accumulated configuration drift across v4.x releases.",
       "remediation": "Clean up metadata/env docs and add tsconfig.test.json check in CI during pre-release polish.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "wave5Verdict": "OPEN",
       "wave5Note": "Discovered in Wave 5 independent Build/CI audit.",
       "assignedWave5BPackage": "Wave 5B.4 — Security, CI & Toolchain",
-      "wave5b4_note": "Removed stale v4.4.2 meta tag, legacy staging preview URLs, updated .dev.vars.example, added tsconfig.test.json + CI step (fb6f5d9, da8c853). Remaining: expand tsconfig.test.json beyond 5/60 unit test files & add typecheck:tests to check:all in Wave 5B.5."
+      "wave5b4_note": "Removed stale v4.4.2 meta tag, legacy staging preview URLs, updated .dev.vars.example, added tsconfig.test.json + CI step (fb6f5d9, da8c853). Remaining: expand tsconfig.test.json beyond 5/60 unit test files & add typecheck:tests to check:all in Wave 5B.5.",
+      "commitSha": "fef0c3a3c6c1c1a0ae5205eefaf7a18463bda501",
+      "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
+      "wave5b5Note": "108eligibletrackedtests/scripts/configfiles, missing0afterAPIbenchmarkglobfix; fullstrictcompatibletypecheckincheck:all+CI; Node22.23.5/TS5.9.3.",
+      "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     }
   ],
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-13",
   "deferredOwnerIssues": [
     {
       "notionId": "U59",

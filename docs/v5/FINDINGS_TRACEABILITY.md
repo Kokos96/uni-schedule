@@ -1,3 +1,20 @@
+# Wave5B.5 final local evidence — 2026-12-13
+
+| Finding | Status | Evidence/remediation |
+|---|---|---|
+| V5-005 | PARTIALLY_FIXED | Bundletargetmet; finalDlaterbatch warm/cold/offline figures cannot establish causal historicalregressionfix. Fullmotionretained; remainsPARTIAL. |
+| V5-014 | VERIFIED_FIXED_LOCAL | 48ac987/e0cb1ec integrated; committedlocks, cleanroot/APIci, fouraudits0, core96+browser96PASS. |
+| V5-038 | VERIFIED_FIXED_LOCAL | Fourstablehookresults; refserializedcompletiontransactions outsideReactupdater; pureatomicnavigation; targetedStrictMode/liveprofile tests. |
+| V5-049 | VERIFIED_FIXED_LOCAL | Confirmedunusedprop/argument/keyframe,16runtimeexports+associatedtypes/import removed; compatibility/dynamiccallers retained; nofile/dependencydeletions. |
+| V5-050 | VERIFIED_FIXED_LOCAL | Version-independentmarkercontract, assertionintegrityreview, behavioraldrivers+updatedTESTING; narrowsecurity/styleguardsretained. |
+| V5-060 | VERIFIED_FIXED_LOCAL | App1253→939; pure135LOCbackupplanner+cohesivereleaselifecycle; Appretainscomposition, journal-before-stateordering, recoverypre-mount. |
+| V5-064 | VERIFIED_FIXED_LOCAL | 108eligibletrackedtests/scripts/configfiles, missing0afterAPIbenchmarkglobfix; fullstrictcompatibletypecheckincheck:all+CI; Node22.23.5/TS5.9.3. |
+
+
+FullcurrentOwnerGate: [WAVE5B5_REPORT.md](WAVE5B5_REPORT.md); [independentreview](INDEPENDENT_WAVE5B5_REVIEW.md). Oldercontentbelowhistorical, notcurrentstatus.
+
+---
+
 # Uni Schedule v5.0.0 — Findings Traceability Matrix (Post-Wave 5B.3)
 
 - **Updated:** 2026-12-09
