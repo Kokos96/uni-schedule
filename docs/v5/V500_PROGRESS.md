@@ -1,6 +1,6 @@
 # Wave 5B.6-R • V5-042 • 2026-12-13
 
-v5/wave5b6r-sw-release-safety from 19ab5e3. Production SW39 frozen. No staging, remote changes or U59. Runtime a54e39aec9260801687626183588405d4c25a127. Evidence in benchmarks/u58r. Original blockers conditional local PASS, waiting rollback reload FAIL cycle8. Independent reviewer requires release BLOCKED. Next finalize gate docs only.
+v5/wave5b6r-sw-release-safety from 19ab5e3. Production SW39 frozen. No staging, remote changes or U59. OWNER GATE STOP. Runtime a54e39aec9260801687626183588405d4c25a127. Evidence 48cd11e. See [report](WAVE5B6R_REPORT.md). Original mechanisms conditional local PASS. Waiting rollback offline reload FAIL. V5-042 partial. No promotion. Await owner decision. Final checkpoint is commit introducing this report.
 
 # Wave 5B.6 / U58 • 2026-12-13
 

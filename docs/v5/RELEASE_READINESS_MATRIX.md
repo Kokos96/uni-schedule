@@ -4,16 +4,16 @@
 
 | Area | Status | Evidence or required acceptance |
 |---|---|---|
-| Code quality / architecture | VERIFIED_LOCAL | 96c58c7 static 150/0, 939 App LOC, prior runtime cycle scan 0. fef0c3a coverage 108/108. App composition and render cost remain. |
+| Code quality / architecture | VERIFIED_LOCAL | a54e39a static 150/0, 939 App LOC, prior runtime cycle scan 0. a54e39a coverage 110/110. App composition and render cost remain. |
 | Security / API | VERIFIED_LOCAL | Local origin CSP, token guards, URL validation, Worker tests and dry-run. Audits zero at previous run only. |
 | Deployed headers, secrets, bindings and routes | STAGING_REQUIRED | Verify actual CSP and API origin, pepper and VAPID presence without disclosure. |
 | Database migrations 0012/0013 | PARTIALLY_VERIFIED | Local SQLite indexes, group normalization, queue schema and synthetic Worker checks. Require staged backup, counts, rollback plan and query plans before migration. |
 | Live D1 concurrency | NOT_TESTED | Exercise contention separately when authorized. |
 | Push | PARTIALLY_VERIFIED | Synthetic timed delivery and retry budget. Free Tier capacity, TTL expiry, at-least-once delivery and duplicates remain. No provider load or real sends. |
 | Backup/Recovery | VERIFIED_LOCAL | Synthetic Merge, Replace, quota fault, pre-mount recovery and retry on D. No interrupted import during worker switch tested. |
-| Backup across cutover | RC_REQUIRED | Exercise interrupted journal plus offline activation/rollback, no mixed schemas or lost edits. |
+| Backup across cutover | RC_REQUIRED | Synthetic notes journal recovered on forward transition. Require full v3 round trips, B client API and interrupted rollback on RC. |
 | Performance | RC_REQUIRED | Retain V5-005 partial and apply protocol below. |
-| PWA lifecycle | BLOCKED | Failed shared-revision install and untouched historical rollback. Require isolated revision per immutable shell and tested rollback. |
+| PWA lifecycle | BLOCKED | 5B.6-R isolated install and compatible rollback pass locally. Rollback activated before confirmation in extra offline reload. Raw historical worker unsafe. [Evidence](WAVE5B6R_REPORT.md). |
 | Exact historical deployment rollback | STAGING_REQUIRED | Replay actual manifest, origin headers, redirects, old tabs and lazy assets. |
 | Real production rollback | NOT_TESTED | Separate authorization only. |
 | iPhone installed PWA | PHYSICAL_DEVICE_REQUIRED | Cold, resume, gestures, offline update and retained settings. |

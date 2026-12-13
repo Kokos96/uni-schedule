@@ -1427,7 +1427,8 @@
       "wave5b3Verdict": "PARTIALLY_FIXED",
       "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover.",
       "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual.",
-      "u58Evidence": "benchmarks/u58 at ab6e451. Same v39 install collision and unmodified B rollback failed. Multi-revision and distinct controls passed. Block release."
+      "u58Evidence": "benchmarks/u58 at ab6e451. Same v39 install collision and unmodified B rollback failed. Multi-revision and distinct controls passed. Block release.",
+      "wave5b6rEvidence": "a54e39a / 48cd11e • content-isolated install and compatible R rollback locally verified. Extra rollback waiting reload failed. Raw historical worker unsafe. See WAVE5B6R_REPORT.md."
     },
     {
       "id": "V5-043",

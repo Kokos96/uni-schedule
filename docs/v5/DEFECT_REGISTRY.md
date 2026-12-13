@@ -1,6 +1,6 @@
 # Canonical defect registry — 2026-12-13
 
-U58 • 60 VERIFIED_FIXED_LOCAL / 4 PARTIALLY_FIXED / 0 OPEN of 64. [All dispositions](U58_RECONCILIATION.md) and [release blockers](RELEASE_READINESS_MATRIX.md). V5-042 shared namespace install and historical rollback failed. JSON remains canonical. Earlier highlights follow.
+U58 • 60 VERIFIED_FIXED_LOCAL / 4 PARTIALLY_FIXED / 0 OPEN of 64. [All dispositions](U58_RECONCILIATION.md) and [release blockers](RELEASE_READINESS_MATRIX.md). V5-042 [5B.6-R](WAVE5B6R_REPORT.md) isolated install and compatible rollback passed locally. Waiting reload failed. Raw historical rollback unsafe. JSON remains canonical. Earlier highlights follow.
 
 | Finding | Status | Evidence/remediation |
 |---|---|---|
