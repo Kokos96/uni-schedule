@@ -16,18 +16,32 @@ const OPTIONAL_SHELL_URLS = [
 // Populated automatically at build time by vite.config.ts with all Vite JS/CSS chunks (incl. lazy routes)
 const BUILD_PRECACHE_URLS = /* __PRECACHE_MANIFEST__ */ [];
 
+const BUILD_HASHES = /* __PRECACHE_HASHES__ */ {};
+
 async function fetchAndCacheStrict(cache, url) {
   const response = await fetch(url, { cache: 'reload' });
   if (!response || !response.ok) {
     throw new Error(`Precache failed for ${url}: HTTP ${response ? response.status : 'network'}`);
   }
-  await cache.put(url, response.clone());
+  const expected = BUILD_HASHES[url];
+  if (!expected || response.redirected || response.status !== 200) {
+    throw new Error('Precache failed for ' + url);
+  }
+  const bytes = await response.clone().arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  const actual = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+  if (actual !== expected) throw new Error('Precache failed integrity for ' + url);
+  await cache.put(url, response);
   return response;
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
+      // An unbuilt template must never write into the historical v39 namespace.
+      if (!BUILD_PRECACHE_URLS.length || !BUILD_HASHES['/']) {
+        throw new Error('Precache failed: missing build identity');
+      }
       const shellCache = await caches.open(SHELL_CACHE);
       const assetCache = await caches.open(ASSET_CACHE);
 
@@ -40,7 +54,7 @@ self.addEventListener('install', (event) => {
 
       // Optional icons do not abort installation if temporarily unavailable
       await Promise.allSettled(
-        OPTIONAL_SHELL_URLS.map((url) => fetchAndCacheStrict(shellCache, url))
+        OPTIONAL_SHELL_URLS.map((url) => shellCache.add(url))
       );
 
       // Only skipWaiting on first install (when no previous SW controls the client);
@@ -323,11 +337,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Keep manifest pinned to the installed shell until its successor activates.
+  if (url.pathname === '/manifest.json') {
+    event.respondWith(caches.open(SHELL_CACHE).then(cache => cache.match('/manifest.json')).then(hit => hit || fetch(request)));
+    return;
+  }
+
   // V5-042: Icons, favicons, and manifest are precached in SHELL_CACHE -> serve from SHELL_CACHE
   if (
     url.pathname.startsWith('/icons/') ||
-    url.pathname === '/favicon.ico' ||
-    url.pathname === '/manifest.json'
+    url.pathname === '/favicon.ico'
   ) {
     event.respondWith(staleWhileRevalidate(request, SHELL_CACHE, event));
     return;
