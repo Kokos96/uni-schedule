@@ -57,4 +57,3 @@ with sync_playwright() as pw:
   c.close();(out/'browser.json').write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding='utf8')
  b.close()
 server.shutdown()
-

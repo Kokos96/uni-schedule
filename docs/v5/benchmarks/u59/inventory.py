@@ -30,4 +30,3 @@ assert not any(e['source_hash']==digest(doc) for e in events)
 report=dict(files=files,review=[{k:z.get(k) for k in ['facultyId','source','reason']} for z in review],extractorSha=digest(a/'extract_university_wide_v433.py'),examProbe=dict(file=doc.name,sha=digest(doc),offset=2560,header=['Іна-31','Іна-35'],date='19.12',firstCellSubject='Історія мови',stage='legacy_binary_doc'),duplicates=query('select count(*) clusters from (select 1 from academic_events group by faculty_id,group_id,event_type,subject,event_date,start_time having count(*)>1)'),sourceCounts=collections.Counter(e['confirmation_status'] for e in events),year=collections.Counter((e['academic_year']+' '+str(e['semester_id'])) for e in events))
 save(u/'inventory.json',report)
 print(len(groups),len(events),len(files),sum(f['verified'] for f in files),report['duplicates'],report['sourceCounts'],report['year'])
-

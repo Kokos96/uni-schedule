@@ -1,6 +1,6 @@
 # Wave 5C.1 / U59 • Diagnostic Owner Gate • 14.12.2026
 
-**Локальний діагноз підтверджено частково. Виправлень не внесено. Release BLOCKED.** Гілка v5/wave5c-academic-coverage від e6186eb5672dd85c09c75b2dbfaddef189b19b79, попередні докази 48cd11e347fdb3e91787f354718e015d68d81fb6. Runtime a54e39aec9260801687626183588405d4c25a127. Локальні етапи 701e117, 64708bf, dc0faca. Точний SHA фінального checkpoint дає команда `git log -1 --format=%H --fixed-strings --grep='docs(u59): stop at diagnostic owner gate'` на цій гілці.
+**Локальний діагноз підтверджено частково. Виправлень не внесено. Release BLOCKED.** Гілка v5/wave5c-academic-coverage від e6186eb5672dd85c09c75b2dbfaddef189b19b79, попередні докази 48cd11e347fdb3e91787f354718e015d68d81fb6. Runtime a54e39aec9260801687626183588405d4c25a127. Локальні етапи 701e117, 64708bf, dc0faca, звіт 5137453f379a5538f2a89af1e7aa107777f68b88. Точний SHA фінального checkpoint дає команда `git log -1 --format=%H --fixed-strings --grep='docs(u59): finalize diagnostic evidence LF'` на цій гілці.
 
 [Матриця](ACADEMIC_COVERAGE_MATRIX.md) · [Дані](academic-coverage-matrix.json) · [Відтворення](benchmarks/u59/README.md) · [Інвентар](benchmarks/u59/inventory.json) · [API](benchmarks/u59/probes.json) · [Браузер](benchmarks/u59/browser.json) · [Контроль](benchmarks/u59/control.txt).
 

@@ -61,4 +61,3 @@ const out={plans,extra,html,kyiv:getKyivIsoDate(new Date('2026-12-31T22:15Z')),m
 fs.writeFileSync('docs/v5/benchmarks/u59/probes.json',JSON.stringify(out,null,2)+'\n')
 fs.writeFileSync(tmp+'/api.json',JSON.stringify({groups,programs}))
 console.log(out.matched,out.conflicts,out.html,extra.map(x=>[x.group,x.personal,x.status]))
-
