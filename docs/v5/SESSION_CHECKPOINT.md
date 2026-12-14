@@ -1,3 +1,7 @@
+# Wave 5C.1 / U59 • 14.12.2026
+
+v5/wave5c-academic-coverage from e6186eb. Diagnostics only. Runtime a54e39a. Production frozen, no remote, 5C.2 requires approval. Evidence docs/v5/benchmarks/u59. Snapshot /home/kostia/backups/v433_academic_data. Legacy DOC skipped for 1007. Next replay public-only rows against local calendar API and UI.
+
 # Wave 5B.6-R • V5-042 • 2026-12-13
 
 v5/wave5b6r-sw-release-safety from 19ab5e3. Production SW39 frozen. No staging, remote changes or U59. OWNER GATE STOP. Runtime a54e39aec9260801687626183588405d4c25a127. Evidence 48cd11e. See [report](WAVE5B6R_REPORT.md). Original mechanisms conditional local PASS. Waiting rollback offline reload FAIL. V5-042 partial. No promotion. Await owner decision. Final checkpoint is this commit.
