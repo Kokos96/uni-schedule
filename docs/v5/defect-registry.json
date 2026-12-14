@@ -2027,13 +2027,13 @@
       "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     }
   ],
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-14",
   "deferredOwnerIssues": [
     {
       "notionId": "U59",
       "package": "Wave 5C",
-      "status": "DEFERRED_OWNER_REPORTED",
-      "summary": "FEKT displays winter exams/credits, whereas Faculty of Foreign Languages shows none despite prior materials; other faculties unchecked; root cause unknown. Scheduled AFTER Wave 5B.1-5B.6 and BEFORE final v5.0.0 QA/release."
+      "status": "DIAGNOSED_LOCAL_AWAITING_OWNER",
+      "summary": "Archived 1007 legacy DOC omission and inconsistent group/faculty scope reproduced locally. Device cause unknown. See WAVE5C_DIAGNOSTICS_REPORT.md. Implementation not approved."
     }
   ]
 }
