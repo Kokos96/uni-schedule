@@ -1,6 +1,6 @@
 # Wave 5C.1 / U59 • 14.12.2026
 
-v5/wave5c-academic-coverage from e6186eb. Diagnostics only. Runtime a54e39a. Production frozen, no remote, 5C.2 requires approval. Evidence docs/v5/benchmarks/u59. 701e117 inventory → local replay 1752 keys and 6 Chromium cases online/offline. Missing 1007 .doc ingestion and 1010/1021 scope conflict reproduced. Next build matrix, reconcile U59 and independent review.
+v5/wave5c-academic-coverage from e6186eb. Diagnostics only. Runtime a54e39a. Production frozen, no remote, 5C.2 requires approval. Evidence docs/v5/benchmarks/u59. 64708bf handler/browser replay → ACADEMIC_COVERAGE_MATRIX.md and academic-coverage-matrix.json via matrix.py after replay. 15/19 archives, 16 faculty API, 2 faculty UI plus college conflict. Next diagnostic report, U59 registry and read-only review.
 
 # Wave 5B.6-R • V5-042 • 2026-12-13
 
