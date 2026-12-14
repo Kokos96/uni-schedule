@@ -133,7 +133,9 @@ export async function handleListUniversities(
         })
       : listUniversities();
 
-  return jsonResponse({ universities }, 200, corsHeaders);
+  return jsonResponse({ universities }, 200, corsHeaders, {
+    'Cache-Control': 'public, max-age=3600',
+  });
 }
 
 export async function handleGetFaculties(
@@ -142,10 +144,14 @@ export async function handleGetFaculties(
 ): Promise<Response> {
   if (uniId === 'lnu') {
     const faculties = await lnuAdapter.getFaculties();
-    return jsonResponse({ faculties }, 200, corsHeaders);
+    return jsonResponse({ faculties }, 200, corsHeaders, {
+      'Cache-Control': 'public, max-age=3600',
+    });
   }
   if (uniId === 'other') {
-    return jsonResponse({ faculties: [] }, 200, corsHeaders);
+    return jsonResponse({ faculties: [] }, 200, corsHeaders, {
+      'Cache-Control': 'public, max-age=3600',
+    });
   }
   return errorResponse('NOT_FOUND', 'Університет не знайдено', 404, corsHeaders);
 }
@@ -652,7 +658,8 @@ export async function handleGetSchedule(
       return jsonResponse(
         { schedule: cached, cacheHit: true, stale: false },
         200,
-        corsHeaders
+        corsHeaders,
+        { 'Cache-Control': 'public, max-age=300' }
       );
     }
   }
@@ -941,7 +948,8 @@ export async function handleGetSchedule(
     return jsonResponse(
       { schedule: mergedSchedule ?? fresh, cacheHit: false, stale: false },
       200,
-      corsHeaders
+      corsHeaders,
+      force ? undefined : { 'Cache-Control': 'public, max-age=300' }
     );
   } catch (err) {
     const errMsg =

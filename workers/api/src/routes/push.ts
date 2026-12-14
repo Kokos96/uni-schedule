@@ -91,7 +91,9 @@ export function handleGetVapidPublicKey(
       corsHeaders
     );
   }
-  return jsonResponse({ publicKey: env.VAPID_PUBLIC_KEY }, 200, corsHeaders);
+  return jsonResponse({ publicKey: env.VAPID_PUBLIC_KEY }, 200, corsHeaders, {
+    'Cache-Control': 'public, max-age=3600',
+  });
 }
 
 export async function handleListPushSubscriptions(

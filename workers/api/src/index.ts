@@ -39,6 +39,7 @@ import { INSTALLED_APP_VERSION } from '../../../src/data/releases';
 import { runNotificationCron } from './push/scheduler';
 import {
   authenticateRequest,
+  checkInIsolateRateLimit,
   checkRateLimit,
   errorResponse,
   getClientIdentifier,
@@ -47,6 +48,46 @@ import {
   resolveCorsHeaders,
 } from './security';
 import type { Env } from './types';
+
+interface CachedPublicEntry {
+  body: string;
+  status: number;
+  contentType: string;
+  cacheControl: string;
+  expiresAtMs: number;
+}
+
+const PUBLIC_CACHE_MAX_ENTRIES = 128;
+const PUBLIC_CACHE_MAX_TTL_MS = 300_000;
+const publicResponseCacheByDb = new WeakMap<D1Database, Map<string, CachedPublicEntry>>();
+
+/** Clears the in-isolate public response cache for a given DB binding (useful in tests). */
+export function clearPublicResponseCache(db?: D1Database): void {
+  if (db) {
+    publicResponseCacheByDb.delete(db);
+  }
+}
+
+function parsePublicMaxAgeSeconds(cacheControl: string | null): number {
+  if (!cacheControl) return 0;
+  const lower = cacheControl.toLowerCase();
+  if (!lower.includes('public') || lower.includes('no-store') || lower.includes('private')) {
+    return 0;
+  }
+  const match = /max-age=(\d+)/i.exec(cacheControl);
+  if (!match) return 0;
+  const seconds = Number(match[1]);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+function getDbPublicCache(db: D1Database): Map<string, CachedPublicEntry> {
+  let cache = publicResponseCacheByDb.get(db);
+  if (!cache) {
+    cache = new Map<string, CachedPublicEntry>();
+    publicResponseCacheByDb.set(db, cache);
+  }
+  return cache;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -106,12 +147,27 @@ export default {
       const limitBucket = isAdminRoute
         ? `admin:${clientIp}`
         : `${isWriteOrAuth ? 'w' : 'r'}:${clientIp}`;
-      const limit = await checkRateLimit(
-        env.DB,
-        limitBucket,
-        isAdminRoute ? 10 : isWriteOrAuth ? 20 : 60,
-        isAdminRoute ? 900 : 60
-      );
+
+      let limit: { allowed: boolean; remaining: number; resetAt: number };
+      if (isAdminRoute || isWriteOrAuth) {
+        try {
+          limit = await checkRateLimit(
+            env.DB,
+            limitBucket,
+            isAdminRoute ? 10 : 20,
+            isAdminRoute ? 900 : 60
+          );
+        } catch {
+          return errorResponse(
+            'DATABASE_UNAVAILABLE',
+            'База даних тимчасово недоступна. Спробуйте пізніше.',
+            503,
+            corsHeaders
+          );
+        }
+      } else {
+        limit = checkInIsolateRateLimit(limitBucket, 60, 60);
+      }
 
       if (!limit.allowed) {
         return jsonResponse(
@@ -364,7 +420,46 @@ export default {
         }
       }
 
-      return await matchedRoute.handler({
+      // Bounded in-isolate cache for strictly public, non-authenticated, non-force GET routes.
+      // Keyed per D1Database binding + full pathname+query to preserve faculty isolation and test isolation.
+      if (isAdminRoute || request.method !== 'GET' || url.searchParams.get('force') === '1') {
+        clearPublicResponseCache(env.DB);
+      }
+
+      const groupsTtlSec = Number(env.GROUPS_CACHE_TTL_SECONDS ?? '86400');
+      const skipShortTtlGroups =
+        path.endsWith('/groups') && Number.isFinite(groupsTtlSec) && groupsTtlSec <= 5;
+      const isPublicCacheCandidate =
+        request.method === 'GET' &&
+        !matchedRoute.authRequired &&
+        !isAdminRoute &&
+        !skipShortTtlGroups &&
+        !request.headers.get('Authorization') &&
+        url.searchParams.get('force') !== '1';
+      const cacheKey = isPublicCacheCandidate ? `${path}${url.search}` : null;
+
+      if (cacheKey) {
+        const dbCache = getDbPublicCache(env.DB);
+        const cached = dbCache.get(cacheKey);
+        if (cached && cached.expiresAtMs > Date.now()) {
+          return new Response(cached.body, {
+            status: cached.status,
+            headers: {
+              'Content-Type': cached.contentType,
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'no-referrer',
+              'Cache-Control': cached.cacheControl,
+              'X-Uni-Cache': 'HIT',
+              ...corsHeaders,
+            },
+          });
+        }
+        if (cached) {
+          dbCache.delete(cacheKey);
+        }
+      }
+
+      const response = await matchedRoute.handler({
         request,
         url,
         env,
@@ -372,6 +467,39 @@ export default {
         params: matchedParams,
         auth,
       });
+
+      if (cacheKey && response.status === 200) {
+        const cc = response.headers.get('Cache-Control');
+        const maxAgeSec = parsePublicMaxAgeSeconds(cc);
+        if (maxAgeSec > 0 && cc) {
+          const bodyText = await response.clone().text();
+          // For /api/schedule, only cache already-persisted D1 cacheHit responses so first-sync semantics remain intact.
+          const skipFreshScheduleWrite = path === '/api/schedule' && bodyText.includes('"cacheHit":false');
+          if (!skipFreshScheduleWrite) {
+            const dbCache = getDbPublicCache(env.DB);
+            if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+              const nowMs = Date.now();
+              for (const [k, v] of dbCache.entries()) {
+                if (v.expiresAtMs <= nowMs) dbCache.delete(k);
+              }
+              if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+                const oldestKey = dbCache.keys().next().value;
+                if (oldestKey !== undefined) dbCache.delete(oldestKey);
+              }
+            }
+            const ttlMs = Math.min(maxAgeSec * 1000, PUBLIC_CACHE_MAX_TTL_MS);
+            dbCache.set(cacheKey, {
+              body: bodyText,
+              status: response.status,
+              contentType: response.headers.get('Content-Type') ?? 'application/json; charset=utf-8',
+              cacheControl: cc,
+              expiresAtMs: Date.now() + ttlMs,
+            });
+          }
+        }
+      }
+
+      return response;
     } catch (err) {
       // V5-032: Emit sanitized structured error log without leaking internal SQL/stack to clients
       console.error(

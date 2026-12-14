@@ -113,14 +113,14 @@ describe('Wave 2 (V5-031 & V5-032): Clock-skew clamp, atomic push ownership, las
         },
       };
       const res = await worker.fetch(
-        new Request('https://api.test/api/releases', { method: 'GET' }),
+        new Request('https://api.test/api/universities', { method: 'GET' }),
         { DB: brokenDb as unknown as D1Database } as unknown as Env
       );
       assert.equal(res.status, 500);
       const body = (await res.json()) as { error?: { code?: string; message?: string } };
       assert.equal(body.error?.code, 'INTERNAL_ERROR');
       assert.ok(!JSON.stringify(body).includes('SQLITE_BUSY'), 'Client response must never leak SQL error');
-      assert.ok(logged.some((l) => l.includes('api_unhandled_error') && l.includes('/api/releases')));
+      assert.ok(logged.some((l) => l.includes('api_unhandled_error') && l.includes('/api/universities')));
     } finally {
       console.error = origError;
     }

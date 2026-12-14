@@ -220,6 +220,60 @@ export async function authenticateRequest(
   };
 }
 
+const IN_ISOLATE_RL_MAX_KEYS = 4096;
+const inIsolateRateLimits = new Map<string, { count: number; resetAt: number }>();
+
+/** Resets in-isolate read rate-limit buckets (useful in unit tests). */
+export function clearInIsolateRateLimitCache(): void {
+  inIsolateRateLimits.clear();
+}
+
+/**
+ * Bounded in-isolate fixed-window rate limiter for read-only GET traffic.
+ * Eliminates D1 write amplification on Free Tier (100k rows written/day) while preserving
+ * 429 RATE_LIMITED + Retry-After protection per Worker isolate.
+ * All state-mutating, auth, force-refresh, and admin routes remain globally D1-enforced.
+ */
+export function checkInIsolateRateLimit(
+  bucketKey: string,
+  maxRequests: number,
+  windowSeconds: number
+): { allowed: boolean; remaining: number; resetAt: number } {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const existing = inIsolateRateLimits.get(bucketKey);
+
+  if (existing && existing.resetAt > nowSec) {
+    existing.count += 1;
+    if (existing.count > maxRequests) {
+      return { allowed: false, remaining: 0, resetAt: existing.resetAt };
+    }
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - existing.count),
+      resetAt: existing.resetAt,
+    };
+  }
+
+  if (inIsolateRateLimits.size >= IN_ISOLATE_RL_MAX_KEYS) {
+    for (const [key, entry] of inIsolateRateLimits.entries()) {
+      if (entry.resetAt <= nowSec) {
+        inIsolateRateLimits.delete(key);
+      }
+    }
+    if (inIsolateRateLimits.size >= IN_ISOLATE_RL_MAX_KEYS) {
+      inIsolateRateLimits.clear();
+    }
+  }
+
+  const resetAt = nowSec + windowSeconds;
+  inIsolateRateLimits.set(bucketKey, { count: 1, resetAt });
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxRequests - 1),
+    resetAt,
+  };
+}
+
 export async function checkRateLimit(
   db: D1Database,
   bucketKey: string,
