@@ -36,33 +36,29 @@ CREATE INDEX IF NOT EXISTS idx_ndq_cleanup
 -- SQLite LOWER() is ASCII-only, so Ukrainian Cyrillic uppercase letters, all 13 Latin homoglyphs
 -- (both cases), and whitespace removal MUST be applied explicitly to match TypeScript
 -- normalizeGroupHomoglyphs() byte-for-byte.
+-- Split into 3 shallow sequential UPDATEs (max expression depth <= 20) to avoid SQLite/D1 parser stack overflow.
 UPDATE university_groups
-SET group_name_norm = LOWER(
+SET group_name_norm =
   REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
   REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-    group_name,
-    'A', 'а'), 'a', 'а'),
-    'B', 'в'), 'b', 'в'),
-    'C', 'с'), 'c', 'с'),
-    'E', 'е'), 'e', 'е'),
-    'H', 'н'), 'h', 'н'),
-    'I', 'і'), 'i', 'і'),
-    'K', 'к'), 'k', 'к'),
-    'M', 'м'), 'm', 'м'),
-    'O', 'о'), 'o', 'о'),
-    'P', 'р'), 'p', 'р'),
-    'T', 'т'), 't', 'т'),
-    'X', 'х'), 'x', 'х'),
-    'Y', 'у'), 'y', 'у'),
-    'А', 'а'), 'Б', 'б'), 'В', 'в'), 'Г', 'г'), 'Ґ', 'ґ'), 'Д', 'д'), 'Е', 'е'), 'Є', 'є'), 'Ж', 'ж'), 'З', 'з'),
-    'И', 'и'), 'І', 'і'), 'Ї', 'ї'), 'Й', 'й'), 'К', 'к'), 'Л', 'л'), 'М', 'м'), 'Н', 'н'), 'О', 'о'), 'П', 'п'),
-    'Р', 'р'), 'С', 'с'), 'Т', 'т'), 'У', 'у'), 'Ф', 'ф'), 'Х', 'х'), 'Ц', 'ц'), 'Ч', 'ч'), 'Ш', 'ш'), 'Щ', 'щ'),
-    'Ь', 'ь'), 'Ю', 'ю'), 'Я', 'я'),
-    ' ', ''), char(9), ''), char(10), ''), char(13), '')
-);
+    LOWER(group_name),
+    'a', 'а'), 'b', 'в'), 'c', 'с'), 'e', 'е'), 'h', 'н'), 'i', 'і'), 'k', 'к'),
+    'm', 'м'), 'o', 'о'), 'p', 'р'), 't', 'т'), 'x', 'х'), 'y', 'у'),
+    ' ', ''), char(9), ''), char(10), ''), char(13), '');
+
+UPDATE university_groups
+SET group_name_norm =
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+    group_name_norm,
+    'А', 'а'), 'Б', 'б'), 'В', 'в'), 'Г', 'г'), 'Ґ', 'ґ'), 'Д', 'д'), 'Е', 'е'), 'Є', 'є'), 'Ж', 'ж'),
+    'З', 'з'), 'И', 'и'), 'І', 'і'), 'Ї', 'ї'), 'Й', 'й'), 'К', 'к'), 'Л', 'л'), 'М', 'м');
+
+UPDATE university_groups
+SET group_name_norm =
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+  REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
+    group_name_norm,
+    'Н', 'н'), 'О', 'о'), 'П', 'п'), 'Р', 'р'), 'С', 'с'), 'Т', 'т'), 'У', 'у'), 'Ф', 'ф'),
+    'Х', 'х'), 'Ц', 'ц'), 'Ч', 'ч'), 'Ш', 'ш'), 'Щ', 'щ'), 'Ь', 'ь'), 'Ю', 'ю'), 'Я', 'я');
