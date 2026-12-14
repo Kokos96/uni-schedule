@@ -1,3 +1,13 @@
+# OWNER GATE STOP • 15.12.2026 • STAGING DEPLOYMENT & LIVE INFRASTRUCTURE VERIFICATION (COMPLETED)
+
+Branch `v5/staging-verification`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` + staging migration/CORS commit `f4c8705`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Live Staging: Frontend `https://uni-schedule-q8jgokrhv-kokos96.vercel.app` (Vercel preview, `HAS_STAGING_API=1`, `HAS_PROD_API=0`, Vercel Auth protection ON); Backend `https://uni-schedule-staging.lev68819.workers.dev` (Version `07a65f09-e2ce-4292-a857-a056f1771c6f`, D1 `be373ae1-65ad-4243-96bf-5a7d9cf07aa2`, migrations `0012`+`0013` applied, `19` sources + `22` validated academic events seeded, pre-migration backup saved in `/home/kostia/.cache/uni-staging-backup/staging-pre-0012-backup.sql`).
+Live Cloudflare Telemetry: `uni-schedule-staging` real V8 `cpuTimeP50 = 1.825 ms` (−83.8% vs frozen prod `11.244 ms`), `cpuTimeP99 = 54.176 ms`, `0` errors; staging D1 `26,262` `rowsRead` vs frozen prod `3,421,211` `rowsRead` (`68.4%` of 5M Free cap). Live `X-Uni-Cache: HIT` confirmed & preserved after `POST /api/attendance/sync`.
+Independent Reviewer (`4ca5da9e`): `ACCEPT_WITH_NOTES`. Report: `STAGING_VERIFICATION_REPORT.md`, iPhone QA: `PHYSICAL_IPHONE_STAGING_CHECKLIST.md`, Decisions: `OWNER_DECISION_CARDS.md`.
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436` & Dec 22/27 / Jan 1 gates preserved. STOP at Owner Gate.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (RECONCILED)
 
 Branch `v5/free-tier-capacity-optimization`. Runtime implementation SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` (unchanged by reconciliation). Final checkpoint SHA is this commit (`git rev-parse HEAD`).

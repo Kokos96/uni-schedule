@@ -1,0 +1,214 @@
+{
+  "cors_forbidden": {
+    "status": 403,
+    "ms": 189.5,
+    "bytes": 104,
+    "cc": "no-store",
+    "uniCache": null,
+    "acao": null,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN_ORIGIN",
+        "message": "Origin не дозволено політикою CORS"
+      }
+    }
+  },
+  "releases_cold": {
+    "status": 200,
+    "ms": 95.9,
+    "bytes": 27645,
+    "cc": "public, max-age=300",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "releases_warm": {
+    "status": 200,
+    "ms": 110.3,
+    "bytes": 27645,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "universities_cold": {
+    "status": 200,
+    "ms": 100.9,
+    "bytes": 872,
+    "cc": "public, max-age=3600",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "universities_warm": {
+    "status": 200,
+    "ms": 94.8,
+    "bytes": 872,
+    "cc": "public, max-age=3600",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "faculties_cold": {
+    "status": 200,
+    "ms": 463.0,
+    "bytes": 1904,
+    "cc": "public, max-age=3600",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "faculties_warm": {
+    "status": 200,
+    "ms": 371.9,
+    "bytes": 1904,
+    "cc": "public, max-age=3600",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "groups_1005_cold": {
+    "status": 200,
+    "ms": 87.0,
+    "bytes": 13728,
+    "cc": "public, max-age=300",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "groups_1005_warm": {
+    "status": 200,
+    "ms": 102.3,
+    "bytes": 13728,
+    "cc": "public, max-age=300",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "vapid_cold": {
+    "status": 200,
+    "ms": 107.3,
+    "bytes": 103,
+    "cc": "public, max-age=3600",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "vapid_warm": {
+    "status": 200,
+    "ms": 91.6,
+    "bytes": 103,
+    "cc": "public, max-age=3600",
+    "uniCache": "HIT",
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app"
+  },
+  "academic_ina_cold": {
+    "status": 200,
+    "ms": 214.9,
+    "bytes": 6038,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "scopeStatus": "ok",
+    "eventsCount": 10,
+    "has2027": false
+  },
+  "academic_ina_warm": {
+    "status": 200,
+    "ms": 220.0,
+    "bytes": 6038,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "scopeStatus": "ok",
+    "eventsCount": 10,
+    "has2027": false
+  },
+  "academic_fep_cold": {
+    "status": 200,
+    "ms": 214.7,
+    "bytes": 8662,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "scopeStatus": "ok",
+    "eventsCount": 14,
+    "has2027": false
+  },
+  "academic_fep_warm": {
+    "status": 200,
+    "ms": 182.5,
+    "bytes": 8662,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "scopeStatus": "ok",
+    "eventsCount": 14,
+    "has2027": false
+  },
+  "academic_invalid_scope": {
+    "status": 200,
+    "ms": 124.8,
+    "bytes": 173,
+    "cc": "no-store",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "scopeStatus": "invalid_scope",
+    "eventsCount": 0,
+    "has2027": false
+  },
+  "schedule_fep_cold": {
+    "status": 200,
+    "ms": 152.7,
+    "bytes": 17125,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "cacheHit": true,
+    "lessonsCount": 38
+  },
+  "schedule_fep_warm": {
+    "status": 200,
+    "ms": 138.9,
+    "bytes": 17125,
+    "cc": "public, max-age=300",
+    "uniCache": null,
+    "acao": "https://uni-schedule-q8jgokrhv-kokos96.vercel.app",
+    "cacheHit": true,
+    "lessonsCount": 38
+  },
+  "auth_register": {
+    "status": 201,
+    "ms": 171.4,
+    "bytes": 198,
+    "cc": "no-store",
+    "uniCache": null
+  },
+  "academic_ina_after_user_write": {
+    "status": 200,
+    "ms": 168.8,
+    "cc": "public, max-age=300",
+    "uniCache": null
+  },
+  "profile_put": {
+    "status": 400,
+    "ms": 232.3,
+    "cc": "no-store",
+    "uniCache": null
+  },
+  "profile_get": {
+    "status": 404,
+    "ms": 137.5,
+    "cc": "no-store",
+    "uniCache": null
+  },
+  "completions_get": {
+    "status": 200,
+    "ms": 163.1,
+    "cc": "private, no-store",
+    "uniCache": null
+  },
+  "attendance_sync": {
+    "status": 200,
+    "ms": 252.4,
+    "cc": "no-store",
+    "uniCache": null
+  },
+  "academic_ina_after_attendance_write": {
+    "status": 200,
+    "ms": 95.2,
+    "cc": "public, max-age=300",
+    "uniCache": "HIT"
+  }
+}

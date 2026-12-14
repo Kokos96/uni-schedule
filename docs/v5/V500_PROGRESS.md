@@ -1,3 +1,12 @@
+# OWNER GATE STOP • 15.12.2026 • STAGING DEPLOYMENT & LIVE INFRASTRUCTURE VERIFICATION (COMPLETED)
+
+Branch `v5/staging-verification`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` + `f4c8705` (shallow `0013` backfill + staging-only CORS). Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Staging URLs: Frontend `https://uni-schedule-q8jgokrhv-kokos96.vercel.app`, API `https://uni-schedule-staging.lev68819.workers.dev` (`07a65f09-e2ce-4292-a857-a056f1771c6f`), D1 `uni-schedule-staging-db` (`be373ae1-65ad-4243-96bf-5a7d9cf07aa2`, `0012`+`0013` applied, backup preserved).
+Live Telemetry: V8 `cpuTimeP50 = 1.825 ms` (−83.8% vs prod `11.244 ms`), `0` errors, live `X-Uni-Cache: HIT` verified, staging D1 `26,262` rowsRead vs prod `3,421,211` rowsRead (`68.4%`). Independent Reviewer `4ca5da9e`: `ACCEPT_WITH_NOTES`.
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `b25c37c96575b677b0d26c6544d71150af0c3436` & Dec 22/27 / Jan 1 gates preserved. STOP at Owner Gate.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (RECONCILED)
 
 Branch `v5/free-tier-capacity-optimization`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` (unchanged). Final checkpoint SHA is this commit (`git rev-parse HEAD`).

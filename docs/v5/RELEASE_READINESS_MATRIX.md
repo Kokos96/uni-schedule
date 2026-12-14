@@ -51,3 +51,15 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
   - Core App (mixed 31-day month with 2 SW releases + 5% new installs + actual startup `GET /api/profile` sync): **2,693–3,771 DAU** (50%–30% reserve) / **5,387 DAU** max (Vercel Edge Requests `1M/mo`); steady-state without releases: **5,555–7,777 DAU** (`10,752–11,904` max). Cloudflare Workers Free (`8.0 req/day` typical): **6,214–8,714 DAU** (`12,464` max).
   - Push Notifications (separate ceiling): **84–120** (`before_lesson`) / **252–360** (`morning`) simultaneous subscribers.
 - **Remaining Staging/Production Blockers:** Unchanged (`NOT READY` for production until staging V8 CPU `10 ms` check, live D1 billing verification, Physical iPhone/WebKit acceptance, `V5-042` SW cutover, `V5-037`/`V5-001` owner decisions, `U59` 2 `.doc` + 105 cells review / prod D1 backfill approval, and Safe Migration physical acceptance).
+
+## Staging Deployment & Live Infrastructure Verification (`v5/staging-verification`, 2026-12-15)
+- **Staging Frontend (Vercel Preview):** `https://uni-schedule-q8jgokrhv-kokos96.vercel.app` (isolated non-prod preview, `HAS_STAGING_API=1`, `HAS_PROD_API=0`, HSTS + hash-pinned CSP verified).
+- **Staging Backend (Cloudflare Worker):** `https://uni-schedule-staging.lev68819.workers.dev` (Version `07a65f09-e2ce-4292-a857-a056f1771c6f`, bound exclusively to `uni-schedule-staging-db` `be373ae1-65ad-4243-96bf-5a7d9cf07aa2`, `crons = []`, `MAX_PUSH_SUBREQUESTS_PER_TICK = "40"`).
+- **Live Telemetry (GraphQL Analytics):** `uni-schedule-staging` real V8 **`cpuTimeP50 = 1.825 ms`** (−83.8% vs frozen prod `11.244 ms`, well inside `10 ms` Free limit), `cpuTimeP99 = 54.176 ms` (cold 1,752-group catalog sync), `0` errors; staging D1 `26,262` `rowsRead` (`0.53%` of cap) vs frozen prod `3,421,211` `rowsRead` (`68.4%` of cap). Live `X-Uni-Cache: HIT` confirmed across public endpoints and preserved after `POST /api/attendance/sync`.
+- **Staging Catches Fixed / Documented:** `0013` migration shallow 3-UPDATE backfill (`f4c8705`) prevented SQLite parser stack overflow; legacy lowercase `university_groups` duplicates discovered on staging → **mandatory pre-cutover duplicate audit added for production `uni-schedule-db`**.
+- **Independent Reviewer (`4ca5da9e`):** **`ACCEPT_WITH_NOTES`**.
+- **Remaining Production Release Blockers (`NOT READY`):**
+  1. Owner Physical iPhone / WebKit QA (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`) + `Safe Migration` Backup v3 physical acceptance (`BLOCKED FOR PRODUCTION`).
+  2. `V5-042` controlled Service Worker cutover & compatible rollback artifact for RC.
+  3. Owner product decisions (`OWNER_DECISION_CARDS.md`): `V5-001`, `V5-037`, `V5-005`, `V5-063`, `U59` (2 `.doc` + 105 cells + prod D1 duplicate audit & backfill approval).
+  4. Vercel Hobby non-commercial legal gate.
