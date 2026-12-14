@@ -63,3 +63,16 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
   2. `V5-042` controlled Service Worker cutover & compatible rollback artifact for RC.
   3. Owner product decisions (`OWNER_DECISION_CARDS.md`): `V5-001`, `V5-037`, `V5-005`, `V5-063`, `U59` (2 `.doc` + 105 cells + prod D1 duplicate audit & backfill approval).
   4. Vercel Hobby non-commercial legal gate.
+
+## Final Pre-Release Preparation (`v5/final-release-preparation`, 2026-12-15)
+- **Production D1 Preflight (Read-Only):** `uni-schedule-db` (`7.63 MB`, `1,753` groups) verified **`0` duplicate `group_name_norm` groups** and **`0` NBSP rows** (`1,753` rows read, `0` writes). Pending migrations: `0012` & shallow `0013`. Cutover plan: [`PRODUCTION_DB_CUTOVER_PLAN.md`](./PRODUCTION_DB_CUTOVER_PLAN.md).
+- **Academic Quarantine Triage (`U59`):** [`U59_QUARANTINE_TRIAGE.md`](./U59_QUARANTINE_TRIAGE.md) separates `423` confirmed events from `2` course-only `.doc` files (`41` rows) + `64` ambiguous cells (`105` total quarantined; zero invented data).
+- **SW Release Safety (`V5-042`):** [`SW_RELEASE_SAFETY_PLAN.md`](./SW_RELEASE_SAFETY_PLAN.md) defines `v39 → v40` RC cutover and Git-reproducible compatible rollback.
+- **Documentation (`V5.14`):** Created `README.md`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `docs/v5/DOCUMENTATION_INDEX.md`, and updated `docs/KNOWN_ISSUES.md`.
+- **Authorship, Licensing, Privacy & Legal:** [`LEGAL_LICENSING_PRIVACY_REPORT.md`](./LEGAL_LICENSING_PRIVACY_REPORT.md) (`100%` sole authorship, `0` copyleft in runtime frontend/Worker, SIL OFL 1.1 fonts, LNU non-affiliation, Privacy/Terms checklist, Vercel Hobby non-commercial restriction).
+- **RC Plan (`V5.15`):** [`RC_DEPLOYMENT_PLAN.md`](./RC_DEPLOYMENT_PLAN.md) ready for explicit owner Go/No-Go authorization.
+- **Final Real Release Blockers (Before RC / Production):**
+  1. **Physical iPhone / WebKit QA + Safe Migration physical acceptance** (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`).
+  2. **5 Owner Product Decisions** (`OWNER_DECISION_CARDS.md`: `V5-001`, `V5-005`, `V5-037`, `V5-063`, `U59` backfill scope) + **Project License & Privacy Policy publication** (`LEGAL_LICENSING_PRIVACY_REPORT.md`).
+  3. **`V5-042` SW Cutover (`v39 → v40`) + Remote GitHub Actions CI run** (executed only at authorized RC freeze).
+  4. **Vercel Hobby Non-Commercial Legal Constraint** (confirm non-commercial status).

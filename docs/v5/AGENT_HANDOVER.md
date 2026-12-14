@@ -1,3 +1,11 @@
+# OWNER GATE STOP • 15.12.2026 • FINAL PRE-RELEASE PREPARATION (V5.14 / V5.15 — READY FOR RC GO/NO-GO)
+
+Branch `v5/final-release-preparation`. Runtime SHA unchanged (`0e078fcecb09c83857c5aee62287c5b3e2f138b0` + `f4c87057916489ed9811a18098a4a3a74dada981`). Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Completed: Read-only production D1 preflight (`uni-schedule-db`: `1,753` groups, **`0` duplicate `group_name_norm`**, **`0` NBSP rows**, `7.63 MB`, pending `0012`+`0013`), `PRODUCTION_DB_CUTOVER_PLAN.md`, `U59_QUARANTINE_TRIAGE.md` (`423` confirmed vs `2` course-only `.doc` [`41` rows] + `64` ambiguous cells = `105` quarantined), `SW_RELEASE_SAFETY_PLAN.md`, `LEGAL_LICENSING_PRIVACY_REPORT.md`, `THIRD_PARTY_NOTICES.md`, `RC_DEPLOYMENT_PLAN.md`, `DOCUMENTATION_INDEX.md`, root `README.md`, `CHANGELOG.md`, updated `docs/KNOWN_ISSUES.md` & `RELEASE_READINESS_MATRIX.md`.
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436` & Dec 22/27 / Jan 1 gates preserved. STOP before RC publication.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • STAGING DEPLOYMENT & LIVE INFRASTRUCTURE VERIFICATION (COMPLETED)
 
 Branch `v5/staging-verification`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` + staging migration/CORS commit `f4c8705`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
