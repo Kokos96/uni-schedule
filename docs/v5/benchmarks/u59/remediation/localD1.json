@@ -1,0 +1,197 @@
+{
+  "sha": "cebe0eb0e7e35282faf8a89eb30cd52a90311718",
+  "metrics": [
+    {
+      "stage": "before",
+      "group": "ФЕП-33с",
+      "faculty": "1005",
+      "queries": 3,
+      "read": 3250,
+      "written": 0,
+      "bytes": 8643,
+      "events": 14
+    },
+    {
+      "stage": "before",
+      "group": "ІНА-35с",
+      "faculty": "1007",
+      "queries": 3,
+      "read": 3241,
+      "written": 0,
+      "bytes": 3351,
+      "events": 5
+    },
+    {
+      "stage": "before",
+      "group": "ІНАМ-21с",
+      "faculty": "1007",
+      "queries": 3,
+      "read": 3244,
+      "written": 0,
+      "bytes": 5233,
+      "events": 8
+    },
+    {
+      "stage": "before",
+      "group": "МВП-33с",
+      "faculty": "1021",
+      "queries": 3,
+      "read": 3243,
+      "written": 0,
+      "bytes": 4939,
+      "events": 8
+    },
+    {
+      "stage": "before",
+      "group": "ФЕП-33с",
+      "faculty": "1007",
+      "queries": 3,
+      "read": 3250,
+      "written": 0,
+      "bytes": 8586,
+      "events": 14
+    },
+    {
+      "stage": "after",
+      "group": "ФЕП-33с",
+      "faculty": "1005",
+      "queries": 4,
+      "read": 43,
+      "written": 0,
+      "bytes": 8662,
+      "events": 14,
+      "status": "ok"
+    },
+    {
+      "stage": "after",
+      "group": "ІНА-35с",
+      "faculty": "1007",
+      "queries": 4,
+      "read": 31,
+      "written": 0,
+      "bytes": 6038,
+      "events": 10,
+      "status": "ok"
+    },
+    {
+      "stage": "after",
+      "group": "ІНАМ-21с",
+      "faculty": "1007",
+      "queries": 4,
+      "read": 25,
+      "written": 0,
+      "bytes": 5178,
+      "events": 8,
+      "status": "ok"
+    },
+    {
+      "stage": "after",
+      "group": "МВП-33с",
+      "faculty": "1021",
+      "queries": 2,
+      "read": 7,
+      "written": 0,
+      "bytes": 173,
+      "events": 0,
+      "status": "invalid_scope"
+    },
+    {
+      "stage": "after",
+      "group": "ФЕП-33с",
+      "faculty": "1007",
+      "queries": 2,
+      "read": 13,
+      "written": 0,
+      "bytes": 173,
+      "events": 0,
+      "status": "invalid_scope"
+    }
+  ],
+  "plans": {
+    "beforeSELECT id, group_name, faculty_id\n         FROM university_groups\n         WHERE id = ?\n         LIMIT 1": [
+      "SEARCH university_groups USING INDEX sqlite_autoindex_university_groups_1 (id=?)"
+    ],
+    "beforeSELECT id, university_id, scope_type, faculty_id, group_id, applicable_groups_json,\n              academic_year, semester_id, event_type, subject, event_date, end_date,\n              start_time, end_time, teacher, classroom, building, description,\n              source_url, source_hash, source_published_at, last_verified_at,\n              confirmation_status, updated_at\n       FROM academic_events\n       WHERE university_id = ? AND confirmation_status != 'cancelled' AND (scope_type = 'university' OR (scope_type = 'faculty' AND faculty_id = ?) OR (scope_type = 'group' AND group_id = ?))\n       ORDER BY event_date ASC, COALESCE(start_time, '99:99') ASC, subject ASC\n       LIMIT 300": [
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "beforeSELECT id, university_id, faculty_id, faculty_name, source_url, coverage_status,\n                etag, last_modified, content_hash, discovered_files_count,\n                covered_groups_count, events_count, change_detected, last_checked_at, note\n         FROM academic_sources\n         WHERE university_id = ? AND faculty_id = ?\n         LIMIT 1": [
+      "SEARCH academic_sources USING INDEX idx_academic_sources_uni_faculty (university_id=? AND faculty_id=?)"
+    ],
+    "afterSELECT id, group_name, faculty_id FROM university_groups\n     WHERE (university_id = ? AND group_name_norm = ?) OR (university_id = ? AND id = ?)\n     LIMIT 2": [
+      "MULTI-INDEX OR",
+      "INDEX 1",
+      "SEARCH university_groups USING INDEX idx_university_groups_univ_norm (university_id=? AND group_name_norm=?)",
+      "INDEX 2",
+      "SEARCH university_groups USING INDEX sqlite_autoindex_university_groups_1 (id=?)"
+    ],
+    "afterSELECT DISTINCT faculty_id FROM academic_events INDEXED BY idx_academic_events_group_date\n     WHERE university_id = ? AND scope_type = 'group' AND group_id = ?\n       AND confirmation_status != 'cancelled' LIMIT 2": [
+      "SEARCH academic_events USING INDEX idx_academic_events_group_date (university_id=? AND scope_type=? AND group_id=?)",
+      "USE TEMP B-TREE FOR DISTINCT"
+    ],
+    "afterSELECT * FROM (\n         SELECT * FROM academic_events\n           WHERE university_id = ? AND scope_type = 'university' AND faculty_id IS NULL AND group_id IS NULL\n         UNION ALL\n         SELECT * FROM academic_events INDEXED BY idx_academic_events_faculty_date\n           WHERE university_id = ? AND scope_type = 'faculty' AND faculty_id = ? AND group_id IS NULL\n         UNION ALL\n         SELECT * FROM academic_events INDEXED BY idx_academic_events_group_date\n           WHERE university_id = ? AND scope_type = 'group' AND group_id = ? AND faculty_id = ?\n       )\n       WHERE confirmation_status != 'cancelled'\n         AND (? IS NULL OR COALESCE(end_date, event_date) >= ?)\n         AND (? IS NULL OR event_date <= ?)\n       ORDER BY event_date ASC, COALESCE(start_time, '99:99') ASC, subject ASC\n       LIMIT 300": [
+      "CO-ROUTINE (subquery-3)",
+      "COMPOUND QUERY",
+      "LEFT-MOST SUBQUERY",
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=? AND scope_type=? AND faculty_id=?)",
+      "UNION ALL",
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=? AND scope_type=? AND faculty_id=?)",
+      "UNION ALL",
+      "SEARCH academic_events USING INDEX idx_academic_events_group_date (university_id=? AND scope_type=? AND group_id=?)",
+      "SCAN (subquery-3)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "afterSELECT id, university_id, faculty_id, faculty_name, source_url, coverage_status,\n                etag, last_modified, content_hash, discovered_files_count,\n                covered_groups_count, events_count, change_detected, last_checked_at, note\n         FROM academic_sources\n         WHERE university_id = ? AND faculty_id = ?\n         LIMIT 1": [
+      "SEARCH academic_sources USING INDEX idx_academic_sources_uni_faculty (university_id=? AND faculty_id=?)"
+    ]
+  },
+  "import": [
+    {
+      "queries": 426,
+      "read": 19135,
+      "written": 2117,
+      "added": 423,
+      "ms": 1324.3869849999974
+    },
+    {
+      "queries": 1,
+      "read": 3657,
+      "written": 0,
+      "added": 0,
+      "ms": 30.1900229999992
+    }
+  ],
+  "migrations": [
+    "0001_initial.sql",
+    "0002_push_notifications.sql",
+    "0003_attendance_sync.sql",
+    "0004_attendance_versioning.sql",
+    "0005_schedule_electives.sql",
+    "0006_schedule_coverage.sql",
+    "0007_profile_source_revision.sql",
+    "0008_academic_catalog_metadata.sql",
+    "0009_profile_parallel_groups.sql",
+    "0010_release_communication.sql",
+    "0011_academic_calendar_session.sql",
+    "0012_wave2_indexes_and_hygiene.sql",
+    "0013_wave5b2_group_norm_and_cron_queue.sql"
+  ],
+  "seed": {
+    "queries": 3234,
+    "read": 9702,
+    "written": 16170
+  },
+  "before": {
+    "events": 3234,
+    "bytes": 2641920
+  },
+  "after": {
+    "events": 3657,
+    "bytes": 2916352
+  },
+  "partialRollback": true,
+  "keys": 1752,
+  "ok": 791,
+  "general": 960,
+  "quarantined": 1
+}

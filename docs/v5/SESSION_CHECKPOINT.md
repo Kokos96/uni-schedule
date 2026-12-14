@@ -1,3 +1,9 @@
+# PAUSED_SAFE • 15.12.2026 • Wave 5C.2 / 5C.3 • U59
+
+v5/wave5c2-academic-remediation. Pre-pause HEAD 48ec66534eab517589fef3833b6c31b10781afe2. Pause SHA via git log -1 --format=%H --grep='checkpoint: pause U59 for AntiGravity'. Stop until explicit owner resume. No push, merge, deployment, migrations, imports to production, staging, SW changes, real notifications, STRUM, destructive operations or next package. Production v4.4.2 SW39 frozen.
+
+NEXT EXACT ACTION for AntiGravity after authorization: read docs/v5/benchmarks/u59/remediation/checks.txt and corresponding logs, finish only interrupted/missing final-frontend, final-backend, final-import at 48ec665. Then adapt a COPY of benchmarks/u59/ui59.py to afterFixtures.json, release path pointer and v2 scoped cache. Cover ІНА-35с Dec 15 credit, Dec 19 exam, Jan 8, ФЕП-33с, ІНАМ-21с and invalid МВП-33с (no cache), online/offline Day/Week/Session, switching, delayed responses, legacy quarantine, backup/recovery. Update both coverage matrices using afterApi and afterSnapshot, registry U59, readiness and WAVE5C_REMEDIATION_REPORT.md. Complete independent review and stop at Owner Gate. U59 remains open.
+
 # Wave 5C.2 + 5C.3 • 15.12.2026
 
 v5/wave5c2-academic-remediation from 670c197. Owner authorized local U59 remediation and acceptance only. No remote, production, staging, data changes outside isolated local D1, SW or unrelated changes. Production 4.4.2 SW39 frozen. Evidence docs/v5/benchmarks/u59/remediation. 5C.3 runtime cebe0eb. Initial unit gate found TS control-flow narrowing in new test and expired Dec 13 fixture. Tests only corrected with same assertions. Local browser and final checks pending.
