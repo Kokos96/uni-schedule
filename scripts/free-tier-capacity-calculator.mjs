@@ -121,7 +121,8 @@ export const USER_PROFILES = {
   firstInstall: {
     label: 'First-time installation day (full precache + onboarding + group discovery)',
     workerReqsPerDay: 7.0,
-    d1RowsReadPerReq: 35,
+    // Accounts for cold GET /api/universities/lnu/groups scanning ~1,752 catalog rows across 7 install-day requests
+    d1RowsReadPerReq: 280,
     d1RowsWrittenPerDay: 6.0,
     inIsolateCacheHitRatio: 0.4,
     vercelEdgeReqsPerDay: 42,
@@ -130,6 +131,37 @@ export const USER_PROFILES = {
   },
 };
 
+/**
+ * @typedef {{
+ *   workerReqsPerDay: number;
+ *   d1RowsReadPerReq: number;
+ *   d1RowsWrittenPerDay: number;
+ *   inIsolateCacheHitRatio?: number;
+ *   vercelEdgeReqsPerDay?: number;
+ *   vercelTransferKbPerDay?: number;
+ *   storageKbPerUser?: number;
+ *   pushSubscriptionPct?: number;
+ *   cronWorkerReqs?: number;
+ *   cronD1RowsRead?: number;
+ *   cronD1RowsWritten?: number;
+ *   baseDbSizeMb?: number;
+ *   reserveRatio?: number;
+ *   mauToDauRatio?: number;
+ * }} CapacityInput
+ *
+ * @typedef {{
+ *   label: string;
+ *   workerReqsPerDay: number;
+ *   d1RowsReadPerReq: number;
+ *   d1RowsWrittenPerDay: number;
+ *   inIsolateCacheHitRatio: number;
+ *   vercelEdgeReqsPerDay: number;
+ *   vercelTransferKbPerDay: number;
+ *   storageKbPerUser: number;
+ * }} UserProfile
+ */
+
+/** @param {CapacityInput} params */
 export function calculateCapacity(params) {
   const {
     workerReqsPerDay,
@@ -174,8 +206,8 @@ export function calculateCapacity(params) {
   const vercelEdgeDau = Math.floor(edgeReqsAvailMonth / Math.max(vercelEdgeReqsPerDay * 30, 1));
 
   // Independent Push Notification Free Tier ceiling (40 pushes/tick * window ticks)
-  const pushMaxMorningSimultaneous = Math.floor(360 * usableFactor);
-  const pushMaxBeforeLessonSimultaneous = Math.floor(120 * usableFactor);
+  const pushMaxMorningSimultaneous = Math.floor(360 * usableFactor + 1e-9);
+  const pushMaxBeforeLessonSimultaneous = Math.floor(120 * usableFactor + 1e-9);
   const pushImpliedDauMorning = pushSubscriptionPct > 0
     ? Math.floor(pushMaxMorningSimultaneous / pushSubscriptionPct)
     : Infinity;
@@ -212,6 +244,11 @@ export function calculateCapacity(params) {
   };
 }
 
+/**
+ * @param {UserProfile} profile
+ * @param {number[]} [dauLevels]
+ * @param {number} [pushPct]
+ */
 export function evaluateScaleTable(profile, dauLevels = [100, 500, 1000, 2500, 5000, 10000, 20000, 50000], pushPct = 0.15) {
   return dauLevels.map((dau) => {
     const workerReqsDay = Math.round(dau * profile.workerReqsPerDay + BASELINE_CRON_DAILY.workerRequests);
@@ -257,11 +294,16 @@ export function evaluateScaleTable(profile, dauLevels = [100, 500, 1000, 2500, 5
   });
 }
 
+/**
+ * @param {string[]} argv
+ * @returns {Record<string, string | boolean>}
+ */
 function parseCliArgs(argv) {
+  /** @type {Record<string, string | boolean>} */
   const args = {};
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
-    if (token.startsWith('--')) {
+    if (token && token.startsWith('--')) {
       const key = token.slice(2);
       const next = argv[i + 1];
       if (!next || next.startsWith('--')) {
@@ -278,6 +320,7 @@ function parseCliArgs(argv) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = parseCliArgs(process.argv.slice(2));
 
+  /** @type {Record<string, { profile: UserProfile; theoreticalMax: ReturnType<typeof calculateCapacity>; reserve20: ReturnType<typeof calculateCapacity>; reserve30: ReturnType<typeof calculateCapacity>; reserve50: ReturnType<typeof calculateCapacity> }>} */
   const profileSummaries = {};
   for (const [key, prof] of Object.entries(USER_PROFILES)) {
     profileSummaries[key] = {
@@ -298,15 +341,30 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     profiles: profileSummaries,
     typicalStudentScaleTable: evaluateScaleTable(USER_PROFILES.typical),
     customScenario: args.dau
-      ? calculateCapacity({
-          workerReqsPerDay: Number(args['req-per-user'] ?? USER_PROFILES.typical.workerReqsPerDay),
-          d1RowsReadPerReq: Number(args['rows-read-per-req'] ?? USER_PROFILES.typical.d1RowsReadPerReq),
-          d1RowsWrittenPerDay: Number(args['rows-written-per-user'] ?? USER_PROFILES.typical.d1RowsWrittenPerDay),
-          inIsolateCacheHitRatio: Number(args['cache-hit-ratio'] ?? USER_PROFILES.typical.inIsolateCacheHitRatio),
-          pushSubscriptionPct: Number(args['push-pct'] ?? 0.15),
-          vercelTransferKbPerDay: Number(args['bandwidth-kb-per-user'] ?? USER_PROFILES.typical.vercelTransferKbPerDay),
-          reserveRatio: Number(args.reserve ?? 0.3),
-        })
+      ? {
+          dau: Number(args.dau),
+          capacity: calculateCapacity({
+            workerReqsPerDay: Number(args['req-per-user'] ?? USER_PROFILES.typical.workerReqsPerDay),
+            d1RowsReadPerReq: Number(args['rows-read-per-req'] ?? USER_PROFILES.typical.d1RowsReadPerReq),
+            d1RowsWrittenPerDay: Number(args['rows-written-per-user'] ?? USER_PROFILES.typical.d1RowsWrittenPerDay),
+            inIsolateCacheHitRatio: Number(args['cache-hit-ratio'] ?? USER_PROFILES.typical.inIsolateCacheHitRatio),
+            pushSubscriptionPct: Number(args['push-pct'] ?? 0.15),
+            vercelTransferKbPerDay: Number(args['bandwidth-kb-per-user'] ?? USER_PROFILES.typical.vercelTransferKbPerDay),
+            reserveRatio: Number(args.reserve ?? 0.3),
+          }),
+          utilizationAtDau: evaluateScaleTable(
+            {
+              ...USER_PROFILES.typical,
+              workerReqsPerDay: Number(args['req-per-user'] ?? USER_PROFILES.typical.workerReqsPerDay),
+              d1RowsReadPerReq: Number(args['rows-read-per-req'] ?? USER_PROFILES.typical.d1RowsReadPerReq),
+              d1RowsWrittenPerDay: Number(args['rows-written-per-user'] ?? USER_PROFILES.typical.d1RowsWrittenPerDay),
+              inIsolateCacheHitRatio: Number(args['cache-hit-ratio'] ?? USER_PROFILES.typical.inIsolateCacheHitRatio),
+              vercelTransferKbPerDay: Number(args['bandwidth-kb-per-user'] ?? USER_PROFILES.typical.vercelTransferKbPerDay),
+            },
+            [Number(args.dau)],
+            Number(args['push-pct'] ?? 0.15)
+          )[0],
+        }
       : null,
   };
 

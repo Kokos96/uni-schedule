@@ -80,7 +80,13 @@ async function seedDatabase(db: RealSqliteD1) {
       .run(id, fac, name, name, norm, now, now);
   }
 
-  // Seed 45 realistic schedule lessons for ФЕП-33с and ІНА-35с
+  // Seed fresh groups directory sync log so GET /api/universities/lnu/groups stays 100% local (0 upstream HTTP calls)
+  db.sqlite
+    .prepare(
+      `INSERT OR IGNORE INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+       VALUES ('dir_sync_bench', 'lnu:__directory__', 'success', 25, NULL, ?)`
+    )
+    .run(now);
   for (const [gid] of groups.slice(0, 2)) {
     for (let d = 1; d <= 15; d++) {
       const dateStr = `2026-12-${String(d + 5).padStart(2, '0')}`;
@@ -443,6 +449,13 @@ async function runGracefulDegradationChecks(env: Env) {
 }
 
 async function main() {
+  // Strictly block any accidental outbound network calls (university servers or production) during benchmark
+  const origGlobalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const u = typeof input === 'string' ? input : input.toString();
+    throw new Error(`BLOCKED_OUTBOUND_FETCH_IN_BENCHMARK: ${u}`);
+  }) as typeof fetch;
+
   const db = new RealSqliteD1(':memory:');
   const migrations = db.applyMigrations(MIGRATIONS_DIR);
   const vapid = await generateTestVapidKeys();
@@ -633,6 +646,7 @@ async function main() {
   }
   console.log('\n--- DEGRADATION ---', JSON.stringify(degradation));
   db.sqlite.close();
+  globalThis.fetch = origGlobalFetch;
 }
 
 main().catch((err) => {

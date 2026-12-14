@@ -232,7 +232,7 @@ export function clearInIsolateRateLimitCache(): void {
  * Bounded in-isolate fixed-window rate limiter for read-only GET traffic.
  * Eliminates D1 write amplification on Free Tier (100k rows written/day) while preserving
  * 429 RATE_LIMITED + Retry-After protection per Worker isolate.
- * All state-mutating, auth, force-refresh, and admin routes remain globally D1-enforced.
+ * All state-mutating (POST/PUT/DELETE), force-refresh (force=1), and admin routes remain globally D1-enforced.
  */
 export function checkInIsolateRateLimit(
   bucketKey: string,

@@ -165,6 +165,30 @@ describe('Free Tier Capacity Optimization (Hybrid Rate Limit + Public Cache + De
     );
     assert.equal(reg.status, 201);
     assert.ok(db.metrics.writeStatements > 0);
+
+    // User-scoped write must NOT flush shared public GET cache
+    const pub1 = await worker.fetch(
+      new Request('https://api.local/api/universities/lnu/faculties', {
+        headers: { Origin: ORIGIN, 'CF-Connecting-IP': '10.0.2.3' },
+      }),
+      env
+    );
+    assert.equal(pub1.status, 200);
+    await worker.fetch(
+      new Request('https://api.local/api/auth/register', {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.2.4' },
+        body: JSON.stringify({ deviceName: 'Device2' }),
+      }),
+      env
+    );
+    const pub2 = await worker.fetch(
+      new Request('https://api.local/api/universities/lnu/faculties', {
+        headers: { Origin: ORIGIN, 'CF-Connecting-IP': '10.0.2.5' },
+      }),
+      env
+    );
+    assert.equal(pub2.headers.get('X-Uni-Cache'), 'HIT');
     db.sqlite.close();
   });
 

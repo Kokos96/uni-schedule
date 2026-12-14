@@ -421,8 +421,12 @@ export default {
       }
 
       // Bounded in-isolate cache for strictly public, non-authenticated, non-force GET routes.
-      // Keyed per D1Database binding + full pathname+query to preserve faculty isolation and test isolation.
-      if (isAdminRoute || request.method !== 'GET' || url.searchParams.get('force') === '1') {
+      // Only admin mutations or explicit schedule force-refresh invalidate public cached entries;
+      // user-scoped writes (attendance, profile, register, push) must NOT flush shared public cache.
+      if (
+        (isAdminRoute && request.method !== 'GET') ||
+        (path === '/api/schedule' && url.searchParams.get('force') === '1')
+      ) {
         clearPublicResponseCache(env.DB);
       }
 
