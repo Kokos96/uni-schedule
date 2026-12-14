@@ -1,3 +1,12 @@
+# OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (COMPLETED LOCALLY)
+
+Branch `v5/free-tier-capacity-optimization`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Verified: `400/400` unit tests (`307` FE + `93` BE), `4/4` Python importer, `check:all` PASS, `git diff --check` = `0`, independent reviewer `eacc3640` (`ACCEPT_WITH_NOTES` -> both concrete defects fixed in `0e078fc`).
+Deliverables: `FREE_TIER_CAPACITY_REPORT.md`, `INFRASTRUCTURE_LIMITS.md`, `LOAD_TESTING_REPORT.md`, `FREE_TIER_OPTIMIZATION_BEFORE_AFTER.md`, `FREE_TIER_CAPACITY_MODEL.json`, `scripts/free-tier-capacity-calculator.mjs`.
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `b25c37c96575b677b0d26c6544d71150af0c3436` & Dec 22/27 / Jan 1 gates preserved. STOP at Owner Gate.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • Wave 5C.2 / 5C.3 • U59 (COMPLETED LOCALLY)
 
 Branch `v5/wave5c2-academic-remediation`. Runtime SHA `cebe0eb0e7e35282faf8a89eb30cd52a90311718`, test SHA `48ec66534eab517589fef3833b6c31b10781afe2`, Codex pause SHA `c65779e992334100711da0aa5fd72695e86a20d5`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).

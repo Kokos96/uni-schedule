@@ -1,3 +1,11 @@
+# OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (COMPLETED LOCALLY)
+
+Branch `v5/free-tier-capacity-optimization`. Runtime implementation SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` (builds on `df99213f420bec87c0cfd4b34d78d10a4ff3bcd3` and Wave 5C gate `3cc5beed4ef2d6fc11f73285a54b3022069146e0`). Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Completed: Official Free Tier limits (`INFRASTRUCTURE_LIMITS.md`, verified 2026-12-15), 15-scenario resource model + reproducible calculator (`scripts/free-tier-capacity-calculator.mjs` -> `FREE_TIER_CAPACITY_MODEL.json`), local stepped load & push capacity tests (`LOAD_TESTING_REPORT.md`, `free-tier-before.json` / `free-tier-after.json`), targeted optimizations (`FREE_TIER_OPTIMIZATION_BEFORE_AFTER.md`: hybrid in-isolate read rate limit, bounded public GET isolate cache preserved across user writes, public `Cache-Control`, `MAX_PUSH_SUBREQUESTS_PER_TICK=40`, `503` D1 fail-closed), full regression `npm run check:all` (`307/307` FE + `93/93` BE = `400/400 PASS`), Python importer `4/4 PASS`, `git diff --check` = `0`, and independent read-only review (`eacc3640`: `ACCEPT_WITH_NOTES` -> both concrete defects fixed in `0e078fc` and re-verified).
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436` preserved. Next recommended stage: **Staging Deployment & Live Telemetry / Physical iPhone Acceptance** (NOT yet authorized). STOP at Owner Gate.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • Wave 5C.2 / 5C.3 • U59 (COMPLETED LOCALLY)
 
 Branch `v5/wave5c2-academic-remediation`. Runtime SHA `cebe0eb0e7e35282faf8a89eb30cd52a90311718`, test SHA `48ec66534eab517589fef3833b6c31b10781afe2`, Codex pause SHA `c65779e992334100711da0aa5fd72695e86a20d5`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).

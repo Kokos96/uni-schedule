@@ -41,3 +41,10 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
   3. Staging deployment & live remote D1 migration (`0012`/`0013`) + controlled academic backfill rehearsal.
   4. Physical iPhone/WebKit PWA QA (including Safe Migration / Backup v3 — currently `BLOCKED FOR PRODUCTION`).
   5. Owner product decisions: `V5-001` (`4.4.0`/`4.4.0.1` drafts), `V5-005` (warm perf acceptance), `V5-037` (Clear All contract), `V5-063` (device cap `10`).
+
+## Free Tier Capacity & Infrastructure Optimization (`v5/free-tier-capacity-optimization`, 2026-12-15)
+- **Local Capacity Verification:** **COMPLETE** (`FREE_TIER_CAPACITY_REPORT.md`, `INFRASTRUCTURE_LIMITS.md`, `LOAD_TESTING_REPORT.md`, `FREE_TIER_OPTIMIZATION_BEFORE_AFTER.md`, `FREE_TIER_CAPACITY_MODEL.json`, `scripts/free-tier-capacity-calculator.mjs`).
+- **Runtime Optimizations (`df99213` + post-review fix `0e078fc`):** Hybrid in-isolate read rate limiting (`-100%` D1 writes on read GETs, `503` fail-closed on D1 outage), bounded public GET isolate cache (`-100%` warm D1 reads on shared group stampedes, preserved across user writes), complete public `Cache-Control` headers, and explicit `MAX_PUSH_SUBREQUESTS_PER_TICK = "40"` in `wrangler.toml`.
+- **Regression Matrix:** `npm run check:all` PASS (`307/307` FE + `93/93` BE = **`400/400 PASS`**), Python importer **`4/4 PASS`**, `git diff --check` = `0`.
+- **Independent Reviewer (`eacc3640`):** `ACCEPT_WITH_NOTES` — both concrete defects (user-write public cache flush & unmocked `/groups` fetch in benchmark) fixed in `0e078fc` and re-verified with `400/400 PASS`.
+- **Remaining Staging/Production Blockers:** Unchanged (`NOT READY` for production until staging V8 CPU `10 ms` check, live D1 billing verification, Physical iPhone/WebKit acceptance, `V5-042` SW cutover, `V5-037`/`V5-001` owner decisions, and Safe Migration physical acceptance).
