@@ -69,30 +69,30 @@ export const BASELINE_CRON_DAILY = {
  */
 export const USER_PROFILES = {
   light: {
-    label: 'Light user (offline-first / built-in or rare checks)',
-    workerReqsPerDay: 2.0,
+    label: 'Light user (offline-first / 1 online check every 1-2 days)',
+    workerReqsPerDay: 3.0,
     d1RowsReadPerReq: 10,
-    d1RowsWrittenPerDay: 0.5,
+    d1RowsWrittenPerDay: 1.0,
     inIsolateCacheHitRatio: 0.6,
     vercelEdgeReqsPerDay: 2,
     vercelTransferKbPerDay: 35,
     storageKbPerUser: 2,
   },
   typical: {
-    label: 'Typical student (2-3 opens/day, live LNU schedule + session + occasional attendance)',
-    workerReqsPerDay: 5.5,
-    d1RowsReadPerReq: 18,
-    d1RowsWrittenPerDay: 2.5,
+    label: 'Typical student (2 opens/day: schedule + session + releases + startup GET /api/profile, GET /api/academic/completions, POST /api/attendance/sync)',
+    workerReqsPerDay: 8.0,
+    d1RowsReadPerReq: 16,
+    d1RowsWrittenPerDay: 3.0,
     inIsolateCacheHitRatio: 0.5,
     vercelEdgeReqsPerDay: 3,
     vercelTransferKbPerDay: 65,
     storageKbPerUser: 6,
   },
   heavy: {
-    label: 'Heavy user (6+ opens/day, multiple attendance/session updates, group switches)',
-    workerReqsPerDay: 14.0,
-    d1RowsReadPerReq: 28,
-    d1RowsWrittenPerDay: 10.0,
+    label: 'Heavy user (5+ opens/day, frequent attendance/session updates, group switches)',
+    workerReqsPerDay: 18.0,
+    d1RowsReadPerReq: 24,
+    d1RowsWrittenPerDay: 11.0,
     inIsolateCacheHitRatio: 0.4,
     vercelEdgeReqsPerDay: 6,
     vercelTransferKbPerDay: 140,
@@ -100,9 +100,9 @@ export const USER_PROFILES = {
   },
   multiDevice: {
     label: 'Multi-device student (phone + laptop = 2 active devices)',
-    workerReqsPerDay: 9.5,
-    d1RowsReadPerReq: 20,
-    d1RowsWrittenPerDay: 5.0,
+    workerReqsPerDay: 14.0,
+    d1RowsReadPerReq: 18,
+    d1RowsWrittenPerDay: 6.0,
     inIsolateCacheHitRatio: 0.5,
     vercelEdgeReqsPerDay: 5,
     vercelTransferKbPerDay: 110,
@@ -110,19 +110,19 @@ export const USER_PROFILES = {
   },
   offlineFirst: {
     label: 'Returning offline-first student (mostly SW cache, syncs once/day)',
-    workerReqsPerDay: 1.5,
+    workerReqsPerDay: 2.5,
     d1RowsReadPerReq: 12,
-    d1RowsWrittenPerDay: 0.5,
+    d1RowsWrittenPerDay: 1.0,
     inIsolateCacheHitRatio: 0.6,
     vercelEdgeReqsPerDay: 1.5,
     vercelTransferKbPerDay: 25,
     storageKbPerUser: 4,
   },
   firstInstall: {
-    label: 'First-time installation day (full precache + onboarding + group discovery)',
-    workerReqsPerDay: 7.0,
-    // Accounts for cold GET /api/universities/lnu/groups scanning ~1,752 catalog rows across 7 install-day requests
-    d1RowsReadPerReq: 280,
+    label: 'First-time installation day (full precache + onboarding + group discovery + startup sync)',
+    workerReqsPerDay: 8.0,
+    // Accounts for cold GET /api/universities/lnu/groups scanning ~1,752 catalog rows across 8 install-day requests
+    d1RowsReadPerReq: 250,
     d1RowsWrittenPerDay: 6.0,
     inIsolateCacheHitRatio: 0.4,
     vercelEdgeReqsPerDay: 42,
@@ -295,6 +295,60 @@ export function evaluateScaleTable(profile, dauLevels = [100, 500, 1000, 2500, 5
 }
 
 /**
+ * Evaluates Vercel Hobby Edge Request (1M/mo) & Fast Data Transfer (100 GB/mo)
+ * across 28-, 30-, and 31-day months, explicitly accounting for:
+ * - Daily repeat opens / reloads (`vercelEdgeReqsPerDay` * `daysInMonth`)
+ * - Monthly new installs (`newInstallMauPct` * MAU * 42 Edge reqs & 620 kB gz)
+ * - Monthly SW releases (`swReleasesPerMonth` * MAU * `swChangedAssets` Edge reqs & 360 kB gz)
+ *
+ * @param {{
+ *   daysInMonth: number;
+ *   vercelEdgeReqsPerDay: number;
+ *   vercelTransferKbPerDay: number;
+ *   mauToDauRatio?: number;
+ *   newInstallMauPct?: number;
+ *   swReleasesPerMonth?: number;
+ *   swChangedAssetsPerRelease?: number;
+ *   reserveRatio?: number;
+ * }} opts
+ */
+export function evaluateVercelMonthlyScenario(opts) {
+  const {
+    daysInMonth,
+    vercelEdgeReqsPerDay,
+    vercelTransferKbPerDay,
+    mauToDauRatio = 2.2,
+    newInstallMauPct = 0.05,
+    swReleasesPerMonth = 2,
+    swChangedAssetsPerRelease = 20,
+    reserveRatio = 0,
+  } = opts;
+  const usable = 1 - reserveRatio;
+  const edgeReqsPerDauMonth =
+    vercelEdgeReqsPerDay * daysInMonth +
+    mauToDauRatio * newInstallMauPct * 42 +
+    mauToDauRatio * swReleasesPerMonth * swChangedAssetsPerRelease;
+  const transferKbPerDauMonth =
+    vercelTransferKbPerDay * daysInMonth +
+    mauToDauRatio * newInstallMauPct * 620 +
+    mauToDauRatio * swReleasesPerMonth * 360;
+  const maxDauByEdge = Math.floor((FREE_TIER_LIMITS.vercelHobby.edgeRequestsPerMonth * usable) / edgeReqsPerDauMonth);
+  const maxDauByBandwidth = Math.floor(
+    (FREE_TIER_LIMITS.vercelHobby.fastDataTransferGbPerMonth * 1024 * 1024 * usable) / transferKbPerDauMonth
+  );
+  return {
+    daysInMonth,
+    reservePct: Math.round(reserveRatio * 100),
+    swReleasesPerMonth,
+    newInstallMauPct,
+    edgeReqsPerDauMonth: Number(edgeReqsPerDauMonth.toFixed(1)),
+    transferKbPerDauMonth: Number(transferKbPerDauMonth.toFixed(1)),
+    maxDauByEdge,
+    maxDauByBandwidth,
+  };
+}
+
+/**
  * @param {string[]} argv
  * @returns {Record<string, string | boolean>}
  */
@@ -339,6 +393,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     limits: FREE_TIER_LIMITS,
     baselineCronDaily: BASELINE_CRON_DAILY,
     profiles: profileSummaries,
+    vercelMonthlySensitivity: {
+      steadyState28d: evaluateVercelMonthlyScenario({ daysInMonth: 28, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0, swReleasesPerMonth: 0, reserveRatio: 0 }),
+      steadyState30d: evaluateVercelMonthlyScenario({ daysInMonth: 30, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0, swReleasesPerMonth: 0, reserveRatio: 0 }),
+      steadyState31d: evaluateVercelMonthlyScenario({ daysInMonth: 31, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0, swReleasesPerMonth: 0, reserveRatio: 0 }),
+      mixedMonth31d_0pctReserve: evaluateVercelMonthlyScenario({ daysInMonth: 31, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0.05, swReleasesPerMonth: 2, reserveRatio: 0 }),
+      mixedMonth31d_30pctReserve: evaluateVercelMonthlyScenario({ daysInMonth: 31, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0.05, swReleasesPerMonth: 2, reserveRatio: 0.3 }),
+      mixedMonth31d_50pctReserve: evaluateVercelMonthlyScenario({ daysInMonth: 31, vercelEdgeReqsPerDay: 3, vercelTransferKbPerDay: 65, newInstallMauPct: 0.05, swReleasesPerMonth: 2, reserveRatio: 0.5 }),
+    },
     typicalStudentScaleTable: evaluateScaleTable(USER_PROFILES.typical),
     customScenario: args.dau
       ? {

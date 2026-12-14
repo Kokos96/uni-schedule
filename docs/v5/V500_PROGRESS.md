@@ -1,8 +1,7 @@
-# OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (COMPLETED LOCALLY)
+# OWNER GATE STOP • 15.12.2026 • FREE TIER CAPACITY & INFRASTRUCTURE OPTIMIZATION (RECONCILED)
 
-Branch `v5/free-tier-capacity-optimization`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
-Verified: `400/400` unit tests (`307` FE + `93` BE), `4/4` Python importer, `check:all` PASS, `git diff --check` = `0`, independent reviewer `eacc3640` (`ACCEPT_WITH_NOTES` -> both concrete defects fixed in `0e078fc`).
-Deliverables: `FREE_TIER_CAPACITY_REPORT.md`, `INFRASTRUCTURE_LIMITS.md`, `LOAD_TESTING_REPORT.md`, `FREE_TIER_OPTIMIZATION_BEFORE_AFTER.md`, `FREE_TIER_CAPACITY_MODEL.json`, `scripts/free-tier-capacity-calculator.mjs`.
+Branch `v5/free-tier-capacity-optimization`. Runtime SHA `0e078fcecb09c83857c5aee62287c5b3e2f138b0` (unchanged). Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Verified: `400/400` unit tests (`307` FE + `93` BE), `4/4` Python importer, `check:all` PASS, `git diff --check` = `0`, Independent Reviewer `eacc3640` final verdict **`ACCEPT_LOCAL`** on `0e078fc`; hanging background task `task-8171` canceled; startup `GET /api/profile` sync & 28–31d mixed Vercel Edge model reconciled (`3,771` DAU @ 30% reserve mixed month; `7,777` steady-state; `84–120` / `252–360` Push subs).
 Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `b25c37c96575b677b0d26c6544d71150af0c3436` & Dec 22/27 / Jan 1 gates preserved. STOP at Owner Gate.
 
 ---
