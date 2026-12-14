@@ -1,6 +1,6 @@
 # Wave 5C.2 + 5C.3 • 15.12.2026
 
-v5/wave5c2-academic-remediation from 670c197. Owner authorized local U59 remediation and acceptance only. No remote, production, staging, data changes outside isolated local D1, SW or unrelated changes. Production 4.4.2 SW39 frozen. Evidence docs/v5/benchmarks/u59/remediation. C. c2d4e35 dry plan. API and Cron academic scope isolation + SQLite test. Next profile cache, local D1 overlay, full acceptance.
+v5/wave5c2-academic-remediation from 670c197. Owner authorized local U59 remediation and acceptance only. No remote, production, staging, data changes outside isolated local D1, SW or unrelated changes. Production 4.4.2 SW39 frozen. Evidence docs/v5/benchmarks/u59/remediation. D. API/Cron 57fca18. Scoped v2 cache, untrusted v1 retained on disk only. Next isolated Miniflare batch, browser + cross-faculty matrix, full gates and independent review.
 
 # Wave 5C.1 / U59 • 15.12.2026
 

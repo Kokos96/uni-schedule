@@ -1,3 +1,4 @@
+import { matchesAcademicScope, type AcademicPayload } from '../utils/academicScope';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ensureRegisteredDevice, getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
 import {
@@ -11,14 +12,12 @@ import {
 import { mergeAcademicCompletionsMap } from '../utils/backupMerge';
 import { readStorage, writeStorage } from '../utils/storage';
 
-const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v1';
+const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v2';
 const ACADEMIC_COMPLETIONS_KEY = 'uni_schedule_academic_completions_v1';
 const ACADEMIC_PENDING_SYNC_KEY = 'uni_schedule_academic_pending_sync_v1';
 
-interface CachedAcademicBundle {
+interface CachedAcademicBundle extends AcademicPayload {
   profileKey: string;
-  events: AcademicEvent[];
-  facultySource: FacultyAcademicSource | null;
   fetchedAt: string;
 }
 
@@ -53,9 +52,8 @@ function readCachedBundle(profileKey: string): CachedAcademicBundle | null {
   const scoped = readStorage<CachedAcademicBundle | null>(
     `${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, null
   );
-  if (scoped?.profileKey === profileKey) return scoped;
-  const legacy = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
-  return legacy?.profileKey === profileKey ? legacy : null;
+  // Pre-scope v1 bundles have no ownership attestation. Leave them untouched.
+  return scoped?.profileKey === profileKey && matchesAcademicScope(scoped, profileKey) ? scoped : null;
 }
 
 export function useAcademicCalendar({
@@ -162,7 +160,7 @@ export function useAcademicCalendar({
     const ownsRequest = () => version === requestVersion.current && !controller.signal.aborted;
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({ universityId });
+      const params = new URLSearchParams({ universityId, scopeVersion: '2' });
       if (facultyId) params.set('facultyId', facultyId);
       if (groupName) params.set('group', groupName);
 
@@ -176,13 +174,19 @@ export function useAcademicCalendar({
         return;
       }
 
-      const data = (await res.json()) as {
-        events?: AcademicEvent[];
-        facultySource?: FacultyAcademicSource | null;
-      };
+      const data: unknown = await res.json();
       if (!ownsRequest()) return;
-      const nextEvents = Array.isArray(data.events) ? data.events : [];
-      const nextSource = data.facultySource ?? null;
+      if (!matchesAcademicScope(data, profileKey)) {
+        if (data && typeof data === 'object' && 'scopeStatus' in data && data.scopeStatus === 'invalid_scope') {
+          setEvents([]);
+          setFacultySource(null);
+          writeStorage(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, null);
+        }
+        setIsOfflineCached(true);
+        return;
+      }
+      const nextEvents = data.events;
+      const nextSource = data.facultySource;
 
       setEvents(nextEvents);
       setFacultySource(nextSource);
@@ -191,6 +195,10 @@ export function useAcademicCalendar({
 
       writeStorage<CachedAcademicBundle>(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, {
         profileKey,
+        scopeStatus: 'ok',
+        groupId: data.groupId,
+        facultyId: data.facultyId,
+        universityId: data.universityId,
         events: nextEvents,
         facultySource: nextSource,
         fetchedAt: new Date().toISOString(),
