@@ -1,3 +1,7 @@
+# Wave 5C.2 + 5C.3 • 15.12.2026
+
+v5/wave5c2-academic-remediation from 670c197. Owner authorized local U59 remediation and acceptance only. No remote, production, staging, data changes outside isolated local D1, SW or unrelated changes. Production 4.4.2 SW39 frozen. Evidence docs/v5/benchmarks/u59/remediation. A. Pinned CFB/Word97 CLX and row geometry isolated in Linux user/network namespaces and empty chroot. Converted all ten DOC incl 9 for 1007. Next parse validated candidates and replay. Node 22.23.5, U59=/home/kostia/.cache/uni-u59-e6186eb.
+
 # Wave 5C.1 / U59 • 15.12.2026
 
 v5/wave5c-academic-coverage from e6186eb. Diagnostics only. Runtime a54e39a. Production frozen, no remote, 5C.2 requires approval. Evidence docs/v5/benchmarks/u59. DIAGNOSTIC OWNER GATE STOP. 701e117 inventory, 64708bf SQLite/API/Chromium, dc0faca matrix, 5137453 report, final LF normalization. Read WAVE5C_DIAGNOSTICS_REPORT.md and benchmarks/u59/README.md. 1007 omitted DOC and mismatched public event ownership reproduced locally. 497 event groups lack catalog faculty. Device unknown. Independent conditional accept. U59 awaits explicit approval of 5C.2 steps 1–3. Next only on approval manually label originals and add scope/NULL fixtures. No imports, staging, load tests, SW changes or 5C.3. Keep contingency gates Dec 22/27 and Jan 1. Final SHA is this commit.
