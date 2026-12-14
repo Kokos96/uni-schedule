@@ -10,8 +10,8 @@ it('U59 separates malformed, unverified and foreign bundles from valid empty or 
   assert.ok(matchesAcademicScope(data,key));
   assert.ok(matchesAcademicScope(data,'lnu|1007|IHA-35c'));
   assert.ok(matchesAcademicScope({...data,events:[]},key));
-  assert.ok(!matchesAcademicScope(data,'lnu|1005|ІНА-35с'));
-  assert.ok(!matchesAcademicScope(data,'lnu|1007|ІНА-31с'));
+  assert.equal(Boolean(matchesAcademicScope(data,'lnu|1005|ІНА-35с')),false);
+  assert.equal(Boolean(matchesAcademicScope(data,'lnu|1007|ІНА-31с')),false);
   for (const patch of [{scopeStatus:undefined},{scopeStatus:'unavailable'},{scopeStatus:'invalid_scope'},
     {events:null},{events:[null]},{events:[{...event,facultyId:'1010'}]},
     {events:[{...event,groupId:'lnu:МВП-33с'}]},{facultySource:{facultyId:'1005'}}]) {
