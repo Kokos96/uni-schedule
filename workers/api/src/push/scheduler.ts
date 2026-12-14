@@ -1191,9 +1191,9 @@ export async function runNotificationCron(
       if (!acadPromise) {
         const tomorrowIso = addDaysToIso(local.isoDate, 1);
         acadPromise = academicScope(env.DB, row.university_id, row.group_id, row.faculty_id ?? null)
-          .then(scope => scope ? env.DB.prepare(
+          .then(scope => scope?.facultyId ? env.DB.prepare(
           `SELECT id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
-           FROM academic_events
+           FROM academic_events INDEXED BY idx_academic_events_group_date
            WHERE university_id = ?
              AND scope_type = 'group'
              AND group_id = ? AND faculty_id = ?

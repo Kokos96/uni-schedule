@@ -25,6 +25,12 @@ class TestImport(unittest.TestCase):
             ('2026-12-15','Ресурси мовних компетентностей'),('2026-12-19','Стилістика'),
             ('2026-12-22','Історія мови'),('2027-01-03','Філософія'),('2027-01-08','Друга іноз.мова')})
         self.assertTrue(all(e['faculty_id']=='1007' for e in items))
+        self.assertFalse(any(e['group_id'] in ('lnu:ІНІ-31с','lnu:ІНІ-32с') and
+                             e['subject']=='Друга іноземна мова' and e['event_type']=='credit'
+                             for e in self.plan['delta']))
+        exceptions=[e for e in self.plan['delta'] if e['event_date']=='2026-12-21' and e['subject']=='Перша іноземна мова (англ.)']
+        self.assertEqual(len(exceptions),7)
+        self.assertTrue(all(e['start_time'] is None for e in exceptions))
         self.assertEqual(len(self.plan['delta']),len(self.plan['provenance']))
 
     def test_partial_failure(self):

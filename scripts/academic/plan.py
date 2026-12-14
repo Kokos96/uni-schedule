@@ -56,8 +56,12 @@ def build(snapshot):
                 r['warnings'] = [i['reason'] for i in INVENTORY['review']
                                  if i['facultyId']==fac and i['source']==name]
                 continue
-            rows = convert(data,src)
-            candidates, issues = parse(rows,src,snapshot['groups'])
+            rows, footer = convert(data,src)
+            candidates, issues = parse(rows,src,snapshot['groups'],footer)
+            if '14.00' in footer:
+                r['warnings'].append('two default slots, no implicit time')
+            if name=='2-kurs.doc':
+                r['warnings'].append('21 Dec translator cell has a room-specific exception, shared time omitted')
         except (ValueError,OSError,subprocess.SubprocessError) as exc:
             r.update(status='failure',warnings=[type(exc).__name__])
             continue

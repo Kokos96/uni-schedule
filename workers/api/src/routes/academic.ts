@@ -194,40 +194,25 @@ export async function handleGetAcademicCalendar(
       ({ groupId, facultyId } = scope);
     }
 
-    // Each branch has a complete index prefix. Keep university events separate.
-    const scopes = ["(university_id = ? AND scope_type = 'university' AND faculty_id IS NULL AND group_id IS NULL)"];
-    const binds: string[] = [universityId];
-    if (facultyId) {
-      scopes.push("(university_id = ? AND scope_type = 'faculty' AND faculty_id = ? AND group_id IS NULL)");
-      binds.push(universityId, facultyId);
-    }
-    if (groupId && facultyId) {
-      scopes.push("(university_id = ? AND scope_type = 'group' AND group_id = ? AND faculty_id = ?)");
-      binds.push(universityId, groupId, facultyId);
-    }
-    const clauses = ["confirmation_status != 'cancelled'", '(' + scopes.join(' OR ') + ')'];
-    if (from) {
-      clauses.push('COALESCE(end_date, event_date) >= ?');
-      binds.push(from);
-    }
-    if (to) {
-      clauses.push('event_date <= ?');
-      binds.push(to);
-    }
-    const whereSql = clauses.join(' AND ');
-    // sql-safe-clause: whereSql joins static parameterized predicates only
+    // Disjoint branches prevent the planner scanning every group in a faculty.
     const eventsRes = await env.DB.prepare(
-      `SELECT id, university_id, scope_type, faculty_id, group_id, applicable_groups_json,
-              academic_year, semester_id, event_type, subject, event_date, end_date,
-              start_time, end_time, teacher, classroom, building, description,
-              source_url, source_hash, source_published_at, last_verified_at,
-              confirmation_status, updated_at
-       FROM academic_events
-       WHERE ${whereSql}
+      `SELECT * FROM (
+         SELECT * FROM academic_events
+           WHERE university_id = ? AND scope_type = 'university' AND faculty_id IS NULL AND group_id IS NULL
+         UNION ALL
+         SELECT * FROM academic_events INDEXED BY idx_academic_events_faculty_date
+           WHERE university_id = ? AND scope_type = 'faculty' AND faculty_id = ? AND group_id IS NULL
+         UNION ALL
+         SELECT * FROM academic_events INDEXED BY idx_academic_events_group_date
+           WHERE university_id = ? AND scope_type = 'group' AND group_id = ? AND faculty_id = ?
+       )
+       WHERE confirmation_status != 'cancelled'
+         AND (? IS NULL OR COALESCE(end_date, event_date) >= ?)
+         AND (? IS NULL OR event_date <= ?)
        ORDER BY event_date ASC, COALESCE(start_time, '99:99') ASC, subject ASC
        LIMIT 300`
     )
-      .bind(...binds)
+      .bind(universityId, universityId, facultyId, universityId, groupId, facultyId, from, from, to, to)
       .all<AcademicEventRow>();
 
     let facultySourceRow: AcademicSourceRow | null = null;
@@ -252,7 +237,7 @@ export async function handleGetAcademicCalendar(
         universityId,
         facultyId,
         groupId,
-        scopeStatus: 'ok',
+        scopeStatus: groupId && !facultyId ? 'university_only' : 'ok',
         events,
         facultySource,
         generatedAt: new Date().toISOString(),

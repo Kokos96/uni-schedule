@@ -2,7 +2,7 @@ import type { AcademicEvent, FacultyAcademicSource } from './academicCalendar';
 import { normalizeGroupHomoglyphs } from '../integrations/universities/lnu/lnuParser';
 
 export interface AcademicPayload {
-  scopeStatus: 'ok';
+  scopeStatus: 'ok' | 'university_only';
   universityId: string;
   facultyId: string | null;
   groupId: string | null;
@@ -15,10 +15,12 @@ export function matchesAcademicScope(input: unknown, profileKey: string): input 
   const [university, faculty, group, ...extra] = profileKey.split('|');
   if (!input || typeof input !== 'object' || extra.length || !university) return false;
   const data = input as Partial<AcademicPayload>;
-  if (data.scopeStatus !== 'ok' || data.universityId !== university ||
-      (faculty && data.facultyId !== faculty) || !Array.isArray(data.events)) return false;
+  const general = data.scopeStatus === 'university_only';
+  if (general && (data.facultyId !== null || !group || data.facultySource !== null)) return false;
+  if ((!general && data.scopeStatus !== 'ok') || data.universityId !== university ||
+      (!general && faculty && data.facultyId !== faculty) || !Array.isArray(data.events)) return false;
   if (group) {
-    if (!data.facultyId || typeof data.groupId !== 'string' ||
+    if ((!general && !data.facultyId) || typeof data.groupId !== 'string' ||
         !data.groupId.startsWith(university + ':') ||
         normalizeGroupHomoglyphs(data.groupId) !== normalizeGroupHomoglyphs(
           group.startsWith(university + ':') ? group : university + ':' + group)) return false;

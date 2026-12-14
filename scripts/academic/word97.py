@@ -88,7 +88,7 @@ def tables(data):
         require(len(row[1]) == n and cells[cursor+n] == '')
         cursor += n+1
     require(rows and len(cells) == cursor+1)
-    return rows
+    return rows, cells[cursor].split("Декан")[0].strip()
 
 
 if __name__ == '__main__':

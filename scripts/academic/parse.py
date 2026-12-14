@@ -56,7 +56,8 @@ def resolve_day(value):
     return str(date)
 
 
-def parse(rows, source, groups):
+def parse(rows, source, groups, footer):
+    default = '09:00' if clean(footer) == 'Початок іспитів о 9.00 год.' else None
     faculty = source['faculty']
     head, titles, _ = rows[0]
     kind, detail = classify(titles[0])
@@ -118,7 +119,7 @@ def parse(rows, source, groups):
                     reject(i,j,'unresolved header')
                     continue
                 time = re.search(r'(?:^|поч\.\s*о\s*)([01]?\d|2[0-3])[.:]([0-5]\d)\b',text)
-                start = f'{int(time[1]):02}:{time[2]}' if time else None
+                start = f'{int(time[1]):02}:{time[2]}' if time else default
                 text = re.sub(r'^\d\d\.\d\d ', '', text)
                 subject = next((s for s in sorted(SUBJECTS,key=len,reverse=True)
                                 if text == s or text.startswith(s+' ')), None)
@@ -128,5 +129,17 @@ def parse(rows, source, groups):
                 lang = re.match(r' \((англ|нім|фр|ісп|н)[. м]*\)',text[len(subject):])
                 if lang:
                     subject += lang[0]
+                # A time after the staff/room list cannot be assigned to the entire merged cell.
+                if time and time.start() > len(subject)+3:
+                    start = None
                 emit(i,j,sum(labels,[]),date,subject,start)
-    return events, issues
+    dates = defaultdict(set)
+    for event in events:
+        dates[event['group'],event['subject']].add(event['date'])
+    validated = []
+    for event in events:
+        if len(dates[event['group'],event['subject']]) > 1:
+            reject(event['row'],event['cell'],'conflicting dates, subgroup unknown')
+        else:
+            validated.append(event)
+    return validated, issues

@@ -22,13 +22,14 @@ export async function academicScope(db: D1Database, university: string, raw: str
   const group = rows[0];
   if (rows.length > 1 || (group && normalizeGroupHomoglyphs(group.group_name) !== norm)) return null;
   const owners = await db.prepare(
-    `SELECT DISTINCT faculty_id FROM academic_events
+    `SELECT DISTINCT faculty_id FROM academic_events INDEXED BY idx_academic_events_group_date
      WHERE university_id = ? AND scope_type = 'group' AND group_id = ?
        AND confirmation_status != 'cancelled' LIMIT 2`
   ).bind(university, group?.id ?? id).all<{faculty_id: string | null}>();
   if (!group || owners.results.length > 1) return null;
   const source = owners.results[0];
   const owner = group.faculty_id || source?.faculty_id;
+  if (!owner && !source) return { groupId: group.id, facultyId: null };
   if (!owner || !knownFaculty(owner) || (source && source.faculty_id !== owner) ||
       (faculty && owner !== faculty)) return null;
   return { groupId: group.id, facultyId: owner };

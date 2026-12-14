@@ -195,7 +195,7 @@ export function useAcademicCalendar({
 
       writeStorage<CachedAcademicBundle>(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, {
         profileKey,
-        scopeStatus: 'ok',
+        scopeStatus: data.scopeStatus,
         groupId: data.groupId,
         facultyId: data.facultyId,
         universityId: data.universityId,
