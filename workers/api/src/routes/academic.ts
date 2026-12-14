@@ -1,5 +1,5 @@
 import { errorResponse, jsonResponse, parseJsonBody } from '../security';
-import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
+import { academicScope, knownFaculty } from '../utils/academicScope';
 import type { AuthContext, Env } from '../types';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,48 +171,50 @@ export async function handleGetAcademicCalendar(
     return errorResponse('VALIDATION_ERROR', 'Параметр to має бути у форматі YYYY-MM-DD', 400, corsHeaders);
   }
 
-  // W1A-05 (V5-020): Resolve canonical group key (handles Latin/Cyrillic homoglyphs) & facultyId from catalog
-  if (groupId && rawGroup) {
-    const canonical = await resolveCanonicalGroupKey(env.DB, universityId, rawGroup);
-    if (canonical.matchedInCatalog) {
-      groupId = canonical.groupKey;
-      if (!facultyId && canonical.facultyId) {
-        facultyId = canonical.facultyId;
-      }
-    }
+  const params = url.searchParams;
+  const malformed = ['group', 'groupId', 'facultyId', 'universityId', 'from', 'to'].some(
+    key => params.getAll(key).length > 1 || (params.has(key) && !params.get(key)?.trim())
+  );
+  if (malformed || universityId !== 'lnu' || (facultyId && !knownFaculty(facultyId)) ||
+      (params.has('group') && params.has('groupId')) ||
+      (rawGroup && (rawGroup.length > 120 || /[|\u0000-\u001f]/.test(rawGroup))) ||
+      (from && to && from > to)) {
+    return errorResponse('VALIDATION_ERROR', 'Некоректні параметри календаря', 400, corsHeaders);
   }
-
-  // Strictly profile-scoped query (university + optional faculty + optional group)
-  const scopeConditions: string[] = [`scope_type = 'university'`];
-  const binds: unknown[] = [universityId];
-
-  if (facultyId) {
-    scopeConditions.push(`(scope_type = 'faculty' AND faculty_id = ?)`);
-    binds.push(facultyId);
-  }
-  if (groupId) {
-    scopeConditions.push(`(scope_type = 'group' AND group_id = ?)`);
-    binds.push(groupId);
-  }
-
-  const dateClauses: string[] = [];
-  if (from) {
-    dateClauses.push(`COALESCE(end_date, event_date) >= ?`);
-    binds.push(from);
-  }
-  if (to) {
-    dateClauses.push(`event_date <= ?`);
-    binds.push(to);
-  }
-
-  const whereSql = [
-    `university_id = ?`,
-    `confirmation_status != 'cancelled'`,
-    `(${scopeConditions.join(' OR ')})`,
-    ...dateClauses,
-  ].join(' AND ');
 
   try {
+    if (rawGroup) {
+      const scope = await academicScope(env.DB, universityId, rawGroup, facultyId);
+      if (!scope) {
+        return jsonResponse({
+          universityId, facultyId, groupId, scopeStatus: 'invalid_scope', events: [],
+          facultySource: null, generatedAt: new Date().toISOString(),
+        }, 200, corsHeaders, { 'Cache-Control': 'no-store' });
+      }
+      ({ groupId, facultyId } = scope);
+    }
+
+    // Each branch has a complete index prefix. Keep university events separate.
+    const scopes = ["(university_id = ? AND scope_type = 'university' AND faculty_id IS NULL AND group_id IS NULL)"];
+    const binds: string[] = [universityId];
+    if (facultyId) {
+      scopes.push("(university_id = ? AND scope_type = 'faculty' AND faculty_id = ? AND group_id IS NULL)");
+      binds.push(universityId, facultyId);
+    }
+    if (groupId && facultyId) {
+      scopes.push("(university_id = ? AND scope_type = 'group' AND group_id = ? AND faculty_id = ?)");
+      binds.push(universityId, groupId, facultyId);
+    }
+    const clauses = ["confirmation_status != 'cancelled'", '(' + scopes.join(' OR ') + ')'];
+    if (from) {
+      clauses.push('COALESCE(end_date, event_date) >= ?');
+      binds.push(from);
+    }
+    if (to) {
+      clauses.push('event_date <= ?');
+      binds.push(to);
+    }
+    const whereSql = clauses.join(' AND ');
     // sql-safe-clause: whereSql joins static parameterized predicates only
     const eventsRes = await env.DB.prepare(
       `SELECT id, university_id, scope_type, faculty_id, group_id, applicable_groups_json,
@@ -243,29 +245,14 @@ export async function handleGetAcademicCalendar(
     }
 
     const events = (eventsRes.results ?? []).map(mapEventRow);
-    const facultySource = facultySourceRow
-      ? mapSourceRow(facultySourceRow)
-      : facultyId
-        ? {
-            id: `src_${universityId}_${facultyId}`,
-            universityId,
-            facultyId,
-            facultyName: '',
-            coverageStatus: 'NOT_PUBLISHED',
-            discoveredFilesCount: 0,
-            coveredGroupsCount: 0,
-            eventsCount: 0,
-            changeDetected: false,
-            lastCheckedAt: new Date().toISOString(),
-            note: 'Офіційний розклад сесії для цього факультету ще не опублікований',
-          }
-        : null;
+    const facultySource = facultySourceRow ? mapSourceRow(facultySourceRow) : null;
 
     return jsonResponse(
       {
         universityId,
         facultyId,
         groupId,
+        scopeStatus: 'ok',
         events,
         facultySource,
         generatedAt: new Date().toISOString(),
@@ -282,6 +269,7 @@ export async function handleGetAcademicCalendar(
           universityId,
           facultyId,
           groupId,
+          scopeStatus: 'unavailable',
           events: [],
           facultySource: null,
           generatedAt: new Date().toISOString(),
@@ -336,7 +324,7 @@ export async function handleGetAcademicSources(
   } catch (err) {
     if (isMissingAcademicTableError(err)) {
       return jsonResponse(
-        { universityId, sources: [] },
+        { universityId, scopeStatus: "unavailable", sources: [] },
         200,
         corsHeaders,
         { 'Cache-Control': 'no-store' }

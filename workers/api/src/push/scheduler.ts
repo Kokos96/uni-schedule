@@ -1,3 +1,4 @@
+import { academicScope } from '../utils/academicScope';
 import { resolveDepartmentsForLesson } from '../../../../src/data/academicProgramRegistry';
 import {
   computeParallelDimensionKey,
@@ -99,6 +100,7 @@ export interface ActiveSubscriptionRow {
   p256dh: string;
   auth: string;
   university_id: string;
+  faculty_id?: string | null;
   group_id: string;
   subgroup: number;
   timezone: string;
@@ -1113,7 +1115,7 @@ export async function runNotificationCron(
 
   const subsResult = await env.DB.prepare(
     `SELECT ps.id AS sub_id, ps.user_id, ps.device_id, ps.endpoint, ps.p256dh, ps.auth,
-            sp.university_id, sp.group_id, sp.subgroup, sp.timezone,
+            sp.university_id, sp.faculty_id, sp.group_id, sp.subgroup, sp.timezone,
             np.morning_enabled, np.morning_time,
             np.before_lesson_enabled, np.before_lesson_minutes,
             np.before_end_enabled, np.before_end_minutes,
@@ -1183,24 +1185,26 @@ export async function runNotificationCron(
         ((row.covered_from && local.isoDate < row.covered_from) ||
           (row.covered_to && local.isoDate > row.covered_to));
 
-      // Fetch group-scoped academic events for [today, tomorrow] (1 shared D1 query per active group)
-      let acadPromise = academicEventsCache.get(dayCacheKey);
+      // Share the scope checks and reminder query across matching profiles for this tick.
+      const academicKey = JSON.stringify([row.university_id, row.faculty_id, row.group_id, local.isoDate]);
+      let acadPromise = academicEventsCache.get(academicKey);
       if (!acadPromise) {
         const tomorrowIso = addDaysToIso(local.isoDate, 1);
-        acadPromise = env.DB.prepare(
+        acadPromise = academicScope(env.DB, row.university_id, row.group_id, row.faculty_id ?? null)
+          .then(scope => scope ? env.DB.prepare(
           `SELECT id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
            FROM academic_events
            WHERE university_id = ?
              AND scope_type = 'group'
-             AND group_id = ?
+             AND group_id = ? AND faculty_id = ?
              AND confirmation_status = 'confirmed'
              AND event_date IN (?, ?)`
         )
-          .bind(row.university_id, groupKey, local.isoDate, tomorrowIso)
+          .bind(row.university_id, scope.groupId, scope.facultyId, local.isoDate, tomorrowIso)
           .all<ScheduledAcademicEventRow>()
-          .then((r) => r.results ?? [])
+          .then((r) => r.results ?? []) : [])
           .catch(() => []);
-        academicEventsCache.set(dayCacheKey, acadPromise);
+        academicEventsCache.set(academicKey, acadPromise);
       }
       const academicRows = await acadPromise;
       const academicCandidates = evaluateAcademicRemindersForUser(row, local, academicRows);
