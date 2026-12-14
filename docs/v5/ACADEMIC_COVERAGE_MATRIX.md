@@ -33,3 +33,32 @@
 Усі 1 752 ключі історичного каталогу перевірені в локальному handler. 277 мають факультет у каталозі, для решти використовували власника події за наявності. 773 запити прив’язані до 19 факультетів, один до коледжу, 978 без факультету. 567 груп мають події. UI перевірено для 4 груп, 1 748 поза браузерною вибіркою. Фактичний повний перелік чинних груп невідомий.
 
 У [JSON](academic-coverage-matrix.json) shared містить спільні джерела та порядок полів для apiTested і unassigned. Курс 1–6 є вибором адаптера. Спеціальності й префікси наведені лише за локальним каталогом. Порожній список означає брак доказів. Джерела подій наведено окремо за типами, повний список файлів і SHA у [інвентарі](benchmarks/u59/inventory.json). lastChecked є історичною міткою джерела. sourceLabel та limitations відтворюють старі метадані без повторної сертифікації.
+
+## Wave 5C.3 — Post-Remediation BEFORE / AFTER Coverage (2026-12-15)
+
+- **Runtime SHA:** `cebe0eb0e7e35282faf8a89eb30cd52a90311718` | **Test SHA:** `48ec66534eab517589fef3833b6c31b10781afe2`
+- **Aggregate BEFORE -> AFTER (Disposable Local D1 Export `afterSnapshot.json`):**
+  - Total events: `3,234` -> **`3,657`** (`+423`)
+  - Exams: `1,599` -> **`1,886`** (`+287`: `1007` `+285`, `1006` `+2`)
+  - Credits: `1,630` -> **`1,766`** (`+136`: `1007` `+136`)
+  - Unique groups with personal events: `566` -> **`656`** (`+90`: `1007` `6 -> 94`, `1006` `13 -> 15`)
+  - Structural API check (`1,752` groups): **`791`** `ok`, **`960`** `university_only`, **`1`** quarantined `invalid_scope` (`МВП-33с`)
+  - Chromium Browser Coverage: **13/13 PASS** (`ІНА-35с` Dec 15/Dec 19/Jan 8, `ФЕП-33с` positive control, `ІНАМ-21с`, invalid `МВП-33с`, cross-faculty poison rejection, legacy `v1` quarantine, `503` cache preservation, profile-switch stale response, valid empty `NOT_PUBLISHED`). *Physical iPhone/WebKit: NOT TESTED.*
+
+| Faculty ID | Exams (B->A) | Credits (B->A) | Groups w/ Events (B->A) | API Scope Breakdown | Remediation Status / Notes |
+|---|---:|---:|---:|---|---|
+| `1001` | 0 -> **0** | 66 -> **66** | 3 -> **3** | ok:3 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1002` | 126 -> **126** | 206 -> **206** | 64 -> **64** | ok:64 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1003` | 0 -> **0** | 45 -> **45** | 12 -> **12** | ok:12 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1004` | 263 -> **263** | 42 -> **42** | 82 -> **82** | ok:82 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1005` | 148 -> **148** | 213 -> **213** | 59 -> **59** | ok:66 / uni-only:0 / inv:0 | Positive control verified (Day/Week/Session online+offline) |
+| `1006` | 42 -> **44** | 0 -> **0** | 13 -> **15** | ok:15 / uni-only:0 / inv:0 | Word97 .doc imported (+2 exams) |
+| `1007` | 0 -> **285** | 14 -> **150** | 6 -> **94** | ok:101 / uni-only:0 / inv:0 | Word97 .doc imported (+285 exams, +136 credits; 2 course-only DOCs held in review) |
+| `1010` | 322 -> **322** | 0 -> **0** | 82 -> **82** | ok:81 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1011` | 0 -> **0** | 63 -> **63** | 5 -> **5** | ok:5 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1012` | 105 -> **105** | 0 -> **0** | 11 -> **11** | ok:16 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1013` | 9 -> **9** | 20 -> **20** | 8 -> **8** | ok:60 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1015` | 79 -> **79** | 101 -> **101** | 27 -> **27** | ok:27 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1016` | 307 -> **307** | 0 -> **0** | 93 -> **93** | ok:93 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1017` | 189 -> **189** | 437 -> **437** | 57 -> **57** | ok:57 / uni-only:0 / inv:0 | Unchanged baseline |
+| `1019` | 9 -> **9** | 423 -> **423** | 45 -> **45** | ok:45 / uni-only:0 / inv:0 | Unchanged baseline |

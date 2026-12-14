@@ -31,3 +31,13 @@
 ## RC protocol, deferred
 
 Freeze build hashes, device/OS, profile, API fixture, cache state, motion and network. Compare interleaved paired baseline and RC cold install, controlled warm reload, offline and resume. Preserve distributions, FCP, first accepted input and visible response, long tasks, JS and render commits. Set owner materiality limits before measurement. Maintain entry below 400000 raw and 125000 gzip9. Require no material degradation, blank screens, input stalls or lost animations. Capture React render counts and durations separately from user timings. Measure heap and Cache Storage over multiple updates, old-tab close and subsequent activation, including quota pressure. Require demonstrated reclamation. Repeat on physical iPhone/WebKit in browser and installed PWA. No new performance cycle in U58.
+
+## Wave 5C.2 / 5C.3 — Academic Remediation Readiness Update (2026-12-15)
+
+- **U59 Cross-Faculty Academic Remediation:** **`VERIFIED_FIXED_LOCAL`** (runtime `cebe0eb`, tests `48ec665`, reviewer `13f7f87a` `ACCEPT_LOCAL`, 396/396 unit/API + 4/4 importer + 5/5 local Wrangler/D1/Cron + 13/13 Chromium browser PASS).
+- **Remaining Production Release Blockers (Unchanged):**
+  1. `V5-042` (`PARTIALLY_FIXED`): waiting-worker rollback offline reload gate & RC SW cutover (`SW39` frozen).
+  2. Free Tier Capacity Testing (next authorized package before staging).
+  3. Staging deployment & live remote D1 migration (`0012`/`0013`) + controlled academic backfill rehearsal.
+  4. Physical iPhone/WebKit PWA QA (including Safe Migration / Backup v3 — currently `BLOCKED FOR PRODUCTION`).
+  5. Owner product decisions: `V5-001` (`4.4.0`/`4.4.0.1` drafts), `V5-005` (warm perf acceptance), `V5-037` (Clear All contract), `V5-063` (device cap `10`).

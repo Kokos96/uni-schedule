@@ -20,7 +20,9 @@
     "backendToolchainCandidate": "9bb532d",
     "frontendToolchainCandidate": "29a4eee",
     "wave5b5Implementation": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
-    "wave5b5AcceptanceConfiguration": "fef0c3a3c6c1c1a0ae5205eefaf7a18463bda501"
+    "wave5b5AcceptanceConfiguration": "fef0c3a3c6c1c1a0ae5205eefaf7a18463bda501",
+    "wave5cRuntimeSha": "cebe0eb0e7e35282faf8a89eb30cd52a90311718",
+    "wave5cTestSha": "48ec66534eab517589fef3833b6c31b10781afe2"
   },
   "summary": {
     "totalFindings": 64,
@@ -2027,13 +2029,16 @@
       "wave5b5Verdict": "VERIFIED_FIXED_LOCAL"
     }
   ],
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-15",
   "deferredOwnerIssues": [
     {
       "notionId": "U59",
       "package": "Wave 5C",
-      "status": "DIAGNOSED_LOCAL_AWAITING_OWNER",
-      "summary": "Archived 1007 legacy DOC omission and inconsistent group/faculty scope reproduced locally. Device cause unknown. See WAVE5C_DIAGNOSTICS_REPORT.md. Implementation not approved."
+      "status": "VERIFIED_FIXED_LOCAL",
+      "summary": "Wave 5C.2/5C.3 local remediation verified: offline Word97 .doc importer (+423 events: 1007 +285 exams/+136 credits, 1006 +2 exams; 2 course-only DOCs held in review), strict faculty ownership isolation (1752 groups: 791 ok, 960 university_only, 1 quarantined МВП-33с), v2 scoped academic cache with legacy v1 quarantine, 396/396 unit/API + 4/4 importer + 13/13 Chromium PASS, independent review ACCEPT_LOCAL. Production D1 backfill remains gated pending Owner approval.",
+      "runtimeSha": "cebe0eb0e7e35282faf8a89eb30cd52a90311718",
+      "testSha": "48ec66534eab517589fef3833b6c31b10781afe2",
+      "reviewerVerdict": "ACCEPT_LOCAL (13f7f87a)"
     }
   ]
 }

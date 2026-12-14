@@ -1,3 +1,11 @@
+# OWNER GATE STOP • 15.12.2026 • Wave 5C.2 / 5C.3 • U59 (COMPLETED LOCALLY)
+
+Branch `v5/wave5c2-academic-remediation`. Runtime SHA `cebe0eb0e7e35282faf8a89eb30cd52a90311718`, test SHA `48ec66534eab517589fef3833b6c31b10781afe2`, Codex pause SHA `c65779e992334100711da0aa5fd72695e86a20d5`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Completed by AntiGravity after Codex handover: `final-frontend` 307/307 PASS, `final-backend` 89/89 PASS (396/396 total), `final-import` 4/4 PASS, `diff-check` 0, Chromium browser acceptance 13/13 PASS (`docs/v5/benchmarks/u59/remediation/browser-acceptance.json`), cross-faculty matrices updated (`ACADEMIC_COVERAGE_MATRIX.md` / `academic-coverage-matrix.json`), canonical registry (`60 VERIFIED_FIXED_LOCAL, 4 PARTIALLY_FIXED, 0 OPEN; U59 VERIFIED_FIXED_LOCAL`), `RELEASE_READINESS_MATRIX.md`, `WAVE5C_REMEDIATION_REPORT.md`, and independent read-only review (`13f7f87a`: `ACCEPT_LOCAL`).
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436` preserved. Next recommended package: **Free Tier Capacity Testing** (NOT yet authorized). STOP at Owner Gate.
+
+---
+
 # PAUSED_SAFE • 15.12.2026 • Wave 5C.2 / 5C.3 • U59
 
 v5/wave5c2-academic-remediation. Pre-pause HEAD 48ec66534eab517589fef3833b6c31b10781afe2. Pause SHA via git log -1 --format=%H --grep='checkpoint: pause U59 for AntiGravity'. Stop until explicit owner resume. No push, merge, deployment, migrations, imports to production, staging, SW changes, real notifications, STRUM, destructive operations or next package. Production v4.4.2 SW39 frozen.
