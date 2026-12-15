@@ -1,3 +1,13 @@
+# PRODUCTION RELEASE COMPLETE • 15.12.2026 • UNI SCHEDULE v5.0.0 (Designed & Engineered by K96 Labs)
+
+Tag `v5.0.0` @ `7f3434b8ee7fe4d5bf28b0942a3317bb7fdad220` (`main`). GitHub Release: https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0 (ID `483200561`).
+Production Frontend: https://uni-schedule-opal.vercel.app (Vercel `2zwH4wDzaoXioCLHa28NQHzMuMt2`, `SW43`: `v43-09a61575496a564b93398d193b29a231ea75eb0bda00ecdc3e8248c4d2fba9e5`, CSP SHA-256, HSTS, `X-Frame-Options: DENY`).
+Production Worker: `uni-schedule-api` (`89ae4c76-3aad-4579-917c-9b928643e489`, Cron `*/5 * * * *`, `0` errors).
+Production D1 (`uni-schedule-db`): Backup `backups/prod-pre-v500-20261215.sql` (`SHA-256: 3b3a2e7a74b05d9331f8152472577b2fc19a1141307dd9aeefbd814d9f26672f`), Time Travel bookmark `00001d7f-00000000-00005142-d99d0bc2b30c693ca97d61f18da156cc`, migrations `0012`+`0013` applied (`59.86 ms`), `+423` U59 academic events imported (`3,234 → 3,657`, `8.50 MB`; `2` `.doc` + `105` cells quarantined), all user data preserved (`118` users, `372` attendance, `9` push subs).
+Post-deployment live smoke: ALL PASS (`health` 200, `releases` latest `5.0.0`, `ІНА-35с` 10, `ФЕП-33с` 14, cross-faculty 0, Free Tier `$0/month`).
+
+---
+
 # FINAL OWNER GATE • 15.12.2026 • PHYSICAL iPHONE QA PASS (A/B/C) & SW42 READY (`v5.0.0-rc.1`)
 
 Branch `v5/release-candidate`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).

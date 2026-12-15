@@ -1,26 +1,16 @@
-# AGENT HANDOVER — Uni Schedule v5.0.0-rc.1 (Physical iPhone QA A/B/C PASS & SW42 Ready)
+# AGENT HANDOVER — Uni Schedule v5.0.0 (PRODUCTION RELEASED — LIVE)
 
 - **Date:** `2026-12-15`
-- **Repository:** `/home/kostia/projects/rozklad`
-- **Active Branch:** `v5/release-candidate`
-- **Latest Verified Runtime + Tests (`SW42`):** `npm run check:all` **406/406 PASS**, `155` static-gate files `0` violations, Vite build `1.87s` (`394.36 kB` raw / `108.49 kB` gzip)
-- **Single Staging-Origin Alias:** `https://uni-schedule-staging-qa.vercel.app` → now serving **`v5.0.0-rc.1` (`SW42`)** (`https://uni-schedule-q6hddjppm-kokos96.vercel.app`, `v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`)
-- **Preserved Rollback Artifact (`v4.4.2` UI + `SW41`):** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (verified live `CACHE_VERSION = 'v41'`; reproducible from `a07777d` + `CACHE_VERSION = 'v41'`)
-- **Staging API:** `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `46eb05d5-5cc7-4bfa-8329-04c61518f344`, D1 `uni-schedule-staging-db`, `crons = []`)
-- **Production Baseline (FROZEN & UNCHANGED):** `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` (`https://uni-schedule-opal.vercel.app`)
-- **Contingency Hotfix (PRESERVED):** `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436`
-
-## Physical iPhone QA Results (2026-12-15)
-- **Phase A (`OLD SW39` on `uni-schedule-staging-qa.vercel.app`):** **PASS** (owner physical iPhone test, standalone PWA, offline survival, test data seeded).
-- **Phase B (`NEW SW40` / `v5.0.0-rc.1` on same origin):** **PASS** (update confirmation without reload loops, data preserved from Phase A, academic calendar, Backup v3 / Safe Migration, Clear All, Devices, K96 Labs legal section, bottom sheet gestures, offline launch).
-- **Phase C (`ROLLBACK SW41` / `v4.4.2` UI on same origin):** **PASS** (clean rollback to `v4.4.2`, zero reload loops, all user data preserved, offline launch works).
-- **Not Yet Explicitly Confirmed on Device (kept NOT_VERIFIED):** post-rollback forward re-upgrade `SW41 → SW42` (now live on `uni-schedule-staging-qa.vercel.app` for optional 1-click check) and multi-device concurrent account-wide delete.
-
-## Canonical Defect Registry
-- **`63 VERIFIED_FIXED_LOCAL`**, **`1 ACCEPTED_RISK`** (`V5-005`), **`0 PARTIALLY_FIXED`**, **`0 OPEN`** (all 64 tracked findings + `U59 VERIFIED_FIXED_LOCAL`).
-
-## Remaining Owner Decisions Before Production Cutover
-1. Explicit owner sign-off on `README.md`, `COPYRIGHT.md`, `LICENSE`, `PRIVACY.md`, `TERMS.md`.
-2. Explicit owner confirmation of rights for binary visual assets (`public/icons/*`, `src/assets/cozy-room.webp`, `src/assets/cozy-santa.webp`) & Vercel Hobby non-commercial status.
-3. Optional 1-click check of `SW41 → SW42` re-upgrade on `https://uni-schedule-staging-qa.vercel.app`.
-4. Explicit Owner **GO** command to execute [FINAL_PRODUCTION_RELEASE_PLAN.md](./FINAL_PRODUCTION_RELEASE_PLAN.md).
+- **Brand:** `Designed & Engineered by K96 Labs` · `© 2026 K96 Labs. All rights reserved.`
+- **Status:** **`PRODUCTION_RELEASED_AND_VERIFIED`**
+- **Release Tag & Stable SHA:** `v5.0.0` @ `7f3434b8ee7fe4d5bf28b0942a3317bb7fdad220` (`main` merged from `v5/release-candidate` `6bd7a0e89c9614735365f4b93fcbfdcaa16315c9`)
+- **GitHub Release:** https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0 (ID `483200561`)
+- **Production Frontend URL:** https://uni-schedule-opal.vercel.app (Vercel Deployment: `https://uni-schedule-7hvfdfj7e-kokos96.vercel.app`, Inspect ID `2zwH4wDzaoXioCLHa28NQHzMuMt2`)
+- **Production API Worker:** https://uni-schedule-api.lev68819.workers.dev (Version ID `89ae4c76-3aad-4579-917c-9b928643e489`, Cron `*/5 * * * *`)
+- **Production D1 (`uni-schedule-db`, `6f4410a0-5082-452a-9a5b-9e58b9cbfe3e`):** Migrations `0001`–`0013` applied (`59.86 ms`), `+423` U59 events backfilled (`3,234 → 3,657`, `8.50 MB`), `118` users / `372` attendance / `9` push subs preserved.
+- **Pre-Cutover D1 Backup:** `/home/kostia/projects/rozklad/backups/prod-pre-v500-20261215.sql` (`11 MB`, SHA-256 `3b3a2e7a74b05d9331f8152472577b2fc19a1141307dd9aeefbd814d9f26672f`, `PRAGMA integrity_check = ok`).
+- **Pre-Cutover Time Travel Bookmark:** `00001d7f-00000000-00005142-d99d0bc2b30c693ca97d61f18da156cc`.
+- **Production Service Worker:** `v43-09a61575496a564b93398d193b29a231ea75eb0bda00ecdc3e8248c4d2fba9e5` (`40` precached hashed assets).
+- **Preserved Rollback Baseline:** `v4.4.2` (`a07777d79de0237aa612c121e30f8ec1362fe118`), compatible rollback preview `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (if emergency rollback is ever needed from `SW43`, build `a07777d` with `CACHE_VERSION = 'v44'`; never serve raw `SW39`).
+- **Contingency Hotfix (Preserved):** `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436`.
+- **Cost:** `$0/month` (Cloudflare Workers Free + D1 Free + Vercel Hobby).

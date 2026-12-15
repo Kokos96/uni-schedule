@@ -1,10 +1,12 @@
-# SESSION CHECKPOINT — 2026-12-15 • Uni Schedule v5.0.0-rc.1 (Physical QA A/B/C PASS, SW42 Live)
+# SESSION CHECKPOINT — 2026-12-15 • Uni Schedule v5.0.0 STABLE RELEASED
 
-- **Branch:** `v5/release-candidate`
-- **SW42 Regression:** `npm run check:all` **406/406 PASS**, `git diff --check` CLEAN
-- **Staging-QA Origin (`SW42`):** `https://uni-schedule-staging-qa.vercel.app` → `https://uni-schedule-q6hddjppm-kokos96.vercel.app` (`v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`)
-- **Preserved Rollback Artifact (`SW41`):** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (`v4.4.2` UI + `CACHE_VERSION = 'v41'`)
-- **Physical iPhone QA:** Phase A (`SW39`) **PASS**, Phase B (`SW40` + Safe Migration) **PASS**, Phase C (`SW41`) **PASS**; post-rollback `SW41 → SW42` live & ready for optional 1-click verify
-- **Canonical Defect Registry:** `63 VERIFIED_FIXED_LOCAL`, `1 ACCEPTED_RISK` (`V5-005`), `0 PARTIALLY_FIXED`, `0 OPEN`; `U59 VERIFIED_FIXED_LOCAL`
-- **Production Baseline (FROZEN):** `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` (`https://uni-schedule-opal.vercel.app`)
-- **State:** `FINAL_OWNER_GATE_GO_NOGO` (NO production deployment until explicit Owner GO).
+- **Release:** `Uni Schedule v5.0.0` (`Designed & Engineered by K96 Labs`)
+- **Tag / Production Code SHA:** `v5.0.0` @ `7f3434b8ee7fe4d5bf28b0942a3317bb7fdad220`
+- **GitHub Release:** https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0
+- **Production Frontend:** https://uni-schedule-opal.vercel.app (`2zwH4wDzaoXioCLHa28NQHzMuMt2`)
+- **Production Service Worker:** `v43-09a61575496a564b93398d193b29a231ea75eb0bda00ecdc3e8248c4d2fba9e5`
+- **Production Worker:** `uni-schedule-api` (`89ae4c76-3aad-4579-917c-9b928643e489`)
+- **Production D1:** `uni-schedule-db` (`0012`+`0013` applied, `3,657` academic events = `+423` U59, `8.50 MB`)
+- **D1 Pre-Cutover Backup:** `backups/prod-pre-v500-20261215.sql` (`SHA-256: 3b3a2e7a74b05d9331f8152472577b2fc19a1141307dd9aeefbd814d9f26672f`), Time Travel bookmark `00001d7f-00000000-00005142-d99d0bc2b30c693ca97d61f18da156cc`
+- **Verification:** `406/406` tests PASS, Remote CI `49539972549` PASS, live production smoke tests PASS (`0` Worker errors), Free Tier `$0/month`
+- **State:** `RELEASE_COMPLETE`

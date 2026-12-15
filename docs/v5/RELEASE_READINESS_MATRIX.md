@@ -105,3 +105,13 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
 - **Preserved Rollback Artifact:** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (`v4.4.2` UI + `SW41`).
 - **Canonical Registry:** **`63 VERIFIED_FIXED_LOCAL`**, **`1 ACCEPTED_RISK`** (`V5-005`), **`0 PARTIALLY_FIXED`**, **`0 OPEN`**; `U59 VERIFIED_FIXED_LOCAL`.
 - **Production Readiness:** **`READY_FOR_OWNER_GO_NO_GO`** (remaining non-technical gates: owner sign-off on legal docs, binary visual asset rights, and explicit GO for `FINAL_PRODUCTION_RELEASE_PLAN.md`).
+
+## Final Production Release (`v5.0.0` STABLE, 2026-12-15)
+
+- **Status:** **`PRODUCTION_RELEASED_AND_VERIFIED`**
+- **Tag / Stable SHA:** `v5.0.0` @ `7f3434b8ee7fe4d5bf28b0942a3317bb7fdad220`
+- **GitHub Release:** https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0
+- **Production Frontend:** https://uni-schedule-opal.vercel.app (`SW43`: `v43-09a61575496a564b93398d193b29a231ea75eb0bda00ecdc3e8248c4d2fba9e5`)
+- **Production API:** https://uni-schedule-api.lev68819.workers.dev (`89ae4c76-3aad-4579-917c-9b928643e489`)
+- **Production D1:** `uni-schedule-db` (`0012`+`0013` applied, `+423` U59 events = `3,657` total, `8.50 MB`, backup & Time Travel bookmark verified)
+- **Cost:** `$0/month` (Free Tier quotas healthy).
