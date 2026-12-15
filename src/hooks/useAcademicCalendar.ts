@@ -10,11 +10,14 @@ import {
   type FacultyAcademicSource,
 } from '../utils/academicCalendar';
 import { mergeAcademicCompletionsMap } from '../utils/backupMerge';
+import {
+  ACADEMIC_PENDING_SYNC_KEY,
+  flushPendingAcademicCompletions,
+} from '../utils/academicCompletionSync';
 import { readStorage, writeStorage } from '../utils/storage';
 
 const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v2';
 const ACADEMIC_COMPLETIONS_KEY = 'uni_schedule_academic_completions_v1';
-const ACADEMIC_PENDING_SYNC_KEY = 'uni_schedule_academic_pending_sync_v1';
 
 interface CachedAcademicBundle extends AcademicPayload {
   profileKey: string;
@@ -110,32 +113,7 @@ export function useAcademicCalendar({
   }, [profileKey]);
 
   const flushPendingCompletions = useCallback(async () => {
-    const apiBase = getApiBaseUrl();
-    if (!apiBase) return;
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-
-    const pending = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
-    if (pending.length === 0) return;
-
-    try {
-      const auth = getStoredDeviceAuth() ?? (await ensureRegisteredDevice(apiBase));
-      if (!auth?.syncToken) return;
-      const res = await fetch(`${apiBase}/api/academic/completions`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${auth.syncToken}`,
-        },
-        body: JSON.stringify({ completions: pending }),
-      });
-      if (res.ok) {
-        const current = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
-        const sent = new Map(pending.map((item) => [item.eventId, item.updatedAt]));
-        writeStorage(ACADEMIC_PENDING_SYNC_KEY, current.filter((item) => sent.get(item.eventId) !== item.updatedAt));
-      }
-    } catch {
-      // Keep pending queue for next online retry
-    }
+    await flushPendingAcademicCompletions();
   }, []);
 
   const refresh = useCallback(async () => {
