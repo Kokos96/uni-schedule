@@ -705,6 +705,7 @@ export interface CronRunStats {
 const MAX_SUBSCRIPTIONS_PER_TICK = 25;
 const MAX_CONCURRENT_DELIVERIES = 10;
 const MAX_QUEUE_DELIVERY_ATTEMPTS = 3;
+const durableQueueSupportByDb = new WeakMap<D1Database, boolean>();
 
 /**
  * Maximum acceptable delivery lateness (in minutes) before a queued notification
@@ -1073,15 +1074,20 @@ export async function runNotificationCron(
     return true;
   };
 
-  // Detect whether migration 0013 durable delivery queue table is available
-  let hasDurableQueue = false;
-  try {
-    const tableCheck = await env.DB.prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
-    ).first<{ name?: string }>();
-    hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
-  } catch {
-    hasDurableQueue = false;
+  // OMEGA-007: Cache durable queue table presence per DB binding (once true, avoids 288 sqlite_master scans/day)
+  let hasDurableQueue = durableQueueSupportByDb.get(env.DB) ?? false;
+  if (!hasDurableQueue) {
+    try {
+      const tableCheck = await env.DB.prepare(
+        `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
+      ).first<{ name?: string }>();
+      hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
+      if (hasDurableQueue) {
+        durableQueueSupportByDb.set(env.DB, true);
+      }
+    } catch {
+      hasDurableQueue = false;
+    }
   }
 
   const nowIsoTick = nowUtc.toISOString();
@@ -1213,7 +1219,8 @@ export async function runNotificationCron(
       }
     }
 
-    // 1. Batched university_groups lookup (replaces per-group resolveCanonicalGroupKey + academicScope directory query)
+    // 1. Batched university_groups lookup (OMEGA-007: PK id IN first to use sqlite_autoindex_university_groups_1,
+    // falling back to indexed (university_id, group_name_norm) ONLY for unmatched homoglyph labels — eliminates full SCAN university_groups!)
     const dirById = new Map<string, { university_id: string; id: string; group_name: string; faculty_id: string | null }>();
     const dirByUniNorm = new Map<string, Array<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>>();
     const infoList = Array.from(rawGroupInfos.values()).filter((g) => g.stripped && !g.stripped.startsWith('__'));
@@ -1221,15 +1228,13 @@ export async function runNotificationCron(
     for (let i = 0; i < infoList.length; i += MAX_SQL_BATCH_KEYS) {
       const slice = infoList.slice(i, i + MAX_SQL_BATCH_KEYS);
       const ids = Array.from(new Set(slice.map((g) => g.fallbackKey)));
-      const norms = Array.from(new Set(slice.map((g) => g.norm)));
       try {
         const dirRes = await env.DB.prepare(
           `SELECT university_id, id, group_name, faculty_id
            FROM university_groups
-           WHERE id IN (SELECT value FROM json_each(?))
-              OR group_name_norm IN (SELECT value FROM json_each(?))`
+           WHERE id IN (SELECT value FROM json_each(?))`
         )
-          .bind(JSON.stringify(ids), JSON.stringify(norms))
+          .bind(JSON.stringify(ids))
           .all<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>();
         for (const gRow of dirRes.results ?? []) {
           dirById.set(gRow.id, gRow);
@@ -1237,6 +1242,30 @@ export async function runNotificationCron(
           const list = dirByUniNorm.get(nKey) ?? [];
           if (!list.some((x) => x.id === gRow.id)) list.push(gRow);
           dirByUniNorm.set(nKey, list);
+        }
+        // Only query by (university_id, group_name_norm) for groups NOT found by exact PK id
+        const unmatchedLnuNorms = Array.from(
+          new Set(
+            slice
+              .filter((g) => g.universityId === 'lnu' && !dirById.has(g.fallbackKey))
+              .map((g) => g.norm)
+          )
+        );
+        if (unmatchedLnuNorms.length > 0) {
+          const normRes = await env.DB.prepare(
+            `SELECT university_id, id, group_name, faculty_id
+             FROM university_groups
+             WHERE university_id = 'lnu' AND group_name_norm IN (SELECT value FROM json_each(?))`
+          )
+            .bind(JSON.stringify(unmatchedLnuNorms))
+            .all<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>();
+          for (const gRow of normRes.results ?? []) {
+            dirById.set(gRow.id, gRow);
+            const nKey = `${gRow.university_id}|${normalizeGroupHomoglyphs(gRow.group_name)}`;
+            const list = dirByUniNorm.get(nKey) ?? [];
+            if (!list.some((x) => x.id === gRow.id)) list.push(gRow);
+            dirByUniNorm.set(nKey, list);
+          }
         }
       } catch {
         dirBatchOk = false;
@@ -1299,7 +1328,8 @@ export async function runNotificationCron(
           const ownRes = await env.DB.prepare(
             `SELECT DISTINCT university_id, group_id, faculty_id
              FROM academic_events INDEXED BY idx_academic_events_group_date
-             WHERE scope_type = 'group'
+             WHERE university_id = 'lnu'
+               AND scope_type = 'group'
                AND confirmation_status != 'cancelled'
                AND group_id IN (SELECT value FROM json_each(?))`
           )
@@ -1371,7 +1401,8 @@ export async function runNotificationCron(
             const evRes = await env.DB.prepare(
               `SELECT university_id, faculty_id, group_id, id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
                FROM academic_events INDEXED BY idx_academic_events_group_date
-               WHERE scope_type = 'group'
+               WHERE university_id = 'lnu'
+                 AND scope_type = 'group'
                  AND confirmation_status = 'confirmed'
                  AND group_id IN (SELECT value FROM json_each(?))
                  AND event_date IN (SELECT value FROM json_each(?))`
@@ -1915,8 +1946,9 @@ export async function runNotificationCron(
     }
   }
 
-  // Phase 2 (V5-026): Drain durable pending delivery queue fairly within synchronous subrequest budget
-  if (hasDurableQueue) {
+  // Phase 2 (V5-026 + OMEGA-007): Drain durable pending delivery queue fairly within synchronous subrequest budget.
+  // Fast-exit when queue had 0 pending items at tick start AND 0 new items were enqueued this tick.
+  if (hasDurableQueue && (alreadyPendingKeys.size > 0 || pendingEnqueueItems.length > 0)) {
     interface QueuedDeliveryRow {
       id: string;
       dedup_key: string;
