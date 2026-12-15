@@ -74,7 +74,7 @@
 - **Студентська продуктивність:** приватні нотатки до пар, трекінг дедлайнів із пріоритетами та облік відвідуваності з аналітикою цілей.
 - **Локальний пріоритет і міжпристрійний синк:** нотатки й дедлайни зберігаються виключно локально у браузері; відвідуваність та відмітки сесії синхронізуються між пристроями (до 10 пристроїв) за псевдонімізованими токенами.
 - **Backup v3 і контроль даних:** повний JSON експорт/імпорт (`Merge` / `Replace` із транзакційним відновленням через `RecoverySafeMode`), окреме очищення лише на поточному пристрої та захищене видалення синхронізованих даних акаунта.
-- **Нативний мобільний досвід:** інтерактивні bottom sheet жести на iOS Safari/PWA, Web Push нагадування про пари, темна/світла/сезонна теми й миттєвий холодний запуск офлайн.
+- **Мобільний PWA-досвід:** інтерактивні bottom sheet жести на iOS Safari/PWA, Web Push нагадування про пари, темна/світла/сезонна теми та швидкий запуск офлайн із кешованої оболонки.
 
 ---
 
@@ -88,7 +88,7 @@
 | **Безпечна синхронізація** | Fail-closed `TOKEN_PEPPER` (`SHA-256` хешування токенів), SQL-ізоляція `WHERE user_id = ?`, атомарний ліміт 10 пристроїв із заміною та монотонні LWW tombstones проти воскресіння видалених даних. |
 | **Backup v3 та відновлення** | Валідований JSON експорт/імпорт (сумісний із `v1`/`v2`/`v3`), журнал відновлення та pre-mount `RecoverySafeMode` при вичерпанні квоти сховища. |
 | **Оптимізація Free Tier (`$0/міс`)** | Гібридний rate limiting (in-isolate для `GET` + глобальний D1 для мутацій/admin), обмежений публічний кеш, `MAX_PUSH_SUBREQUESTS_PER_TICK=40` та надійна Cron-черга `*/5` (`0013`). |
-| **Контрольовані релізи й Rollback** | Фізично перевірений на iPhone життєвий цикл `SW39 → SW40 → SW41 → SW42 → SW43`, повні SQL-бекапи D1 + Time Travel bookmarks і сумісні rollback-артефакти. |
+| **Контрольовані релізи й Rollback** | Життєвий цикл оновлення й відкату фізично перевірено на iPhone на staging (`SW39 → SW40 → SW41 → SW42`); для production `SW43` підтверджено автотестами, Remote CI та live smoke-перевірками. Аварійний rollback виконується виключно через сумісний артефакт із новою ревізією SW (`SW44+`) — без прямого повернення на сирий історичний `SW39` — разом із SQL-бекапами D1 і Time Travel bookmarks. |
 
 ---
 
@@ -97,6 +97,46 @@
 <p align="center">
   <img src="./docs/assets/github/architecture.svg" alt="Системна архітектура Uni Schedule v5.0.0" width="100%" />
 </p>
+
+<details>
+<summary><strong>Інтерактивна діаграма Mermaid</strong></summary>
+
+```mermaid
+flowchart LR
+  subgraph Client["Клієнт (Браузер / iOS та Android PWA)"]
+    UI["React 18 + TS SPA"]
+    SW["Service Worker SW43\n(SHA-256 Precache + Оренда чанків)"]
+    LS["localStorage та Backup v3\n(Нотатки, Дедлайни, Scoped-кеш v2)"]
+    UI <--> SW
+    UI <--> LS
+  end
+
+  subgraph Hosting["Статичний Edge (Vercel Hobby)"]
+    CDN["Статичний SPA + Суворий CSP\n(SHA-256 скрипти, HSTS, DENY)"]
+  end
+
+  subgraph EdgeAPI["Serverless API (Cloudflare Workers)"]
+    API["uni-schedule-api\n(0 сторонніх runtime-залежностей)"]
+    CACHE["In-Isolate Публічний кеш\n+ Гібридний Rate Limiter"]
+    CRON["Cron Trigger (*/5 * * * *)\nЛіміт 40 підзапитів"]
+    API <--> CACHE
+  end
+
+  subgraph Data["Зберігання та зовнішні джерела"]
+    D1[("Cloudflare D1\nSQLite 3 · 13 міграцій")]
+    LNU["Портал розкладу ЛНУ\nта офлайн .doc імпортер"]
+    PUSH["Провайдери Web Push\n(APNs · FCM · Autopush)"]
+  end
+
+  SW -->|"HTTPS"| CDN
+  UI <-->|"REST JSON (Bearer Token)"| API
+  API <--> D1
+  API --> LNU
+  CRON <--> D1
+  CRON -->|"VAPID"| PUSH
+```
+
+</details>
 
 ---
 

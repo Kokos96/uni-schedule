@@ -74,7 +74,7 @@ University timetables are rarely simple static grids. Students navigate alternat
 - **Student Productivity:** Per-lesson private notes, deadline tracking with priority and completion states, and attendance tracking with goal analytics.
 - **Local-First & Multi-Device Sync:** Notes and deadlines stay strictly local in the browser; attendance and session completions synchronize across up to 10 linked devices via pseudonymized tokens.
 - **Portable Backup v3 & Data Control:** Full JSON export/import (`Merge` / `Replace` with transactional rollback via `RecoverySafeMode`), plus separate device-local clearing and confirmed account-wide deletion.
-- **Native-Like Mobile UX:** Direct-manipulation bottom sheets on iOS Safari/PWA, Web Push class reminders, adaptive dark/light/seasonal themes, and instant cold offline launch.
+- **Mobile-First PWA UX:** Direct-manipulation bottom sheets on iOS Safari/PWA, Web Push class reminders, adaptive dark/light/seasonal themes, and fast offline launch from the cached shell.
 
 ---
 
@@ -88,7 +88,7 @@ University timetables are rarely simple static grids. Students navigate alternat
 | **Secure Sync & Data Hygiene** | Fail-closed `TOKEN_PEPPER` (`SHA-256` token hashing), strict `WHERE user_id = ?` SQL isolation, atomic 10-device cap with explicit replacement, and monotonic LWW tombstones preventing stale offline resurrection. |
 | **Backup v3 & Recovery** | Schema-validated JSON export/import (`v1`/`v2`/`v3` compatible) with write-ahead recovery journaling and pre-mount `RecoverySafeMode` on storage quota failure. |
 | **Free Tier Engineering (`$0/mo`)** | Hybrid rate limiting (bounded in-isolate `GET` limits + global D1 write/admin limits), bounded public GET cache, `MAX_PUSH_SUBREQUESTS_PER_TICK=40`, and durable `*/5` Cron delivery queue (`0013`). |
-| **Controlled Release & Rollback** | Deterministic `SW` cutover verified physically on iPhone (`SW39 → SW40 → SW41 → SW42 → SW43`), D1 SQL backups + Time Travel bookmarks, and forward-compatible rollback artifacts. |
+| **Controlled Release & Rollback** | Service Worker update/rollback lifecycle physically verified on iPhone staging (`SW39 → SW40 → SW41 → SW42`) and verified in production (`SW43`) via automated suite, Remote CI, and live smoke checks. Emergency rollback uses a forward-compatible rollback artifact with a fresh SW revision (`SW44+`) — never raw historical `SW39` — alongside D1 SQL backups and Time Travel bookmarks. |
 
 ---
 
