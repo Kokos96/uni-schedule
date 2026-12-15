@@ -65,15 +65,23 @@ The optional **Winter Edition** adapts colors and festive accents without alteri
 | --- | --- | --- |
 | ![Winter Theme](./docs/assets/github/screens/04-mobile-day-winter.png) | ![Academic Calendar Session](./docs/assets/github/screens/05-mobile-session.png) | ![Deadlines View](./docs/assets/github/screens/06-mobile-deadlines.png) |
 
-### 1.3. Attendance Analytics, Directory & Settings
+### 1.3. Attendance Analytics & Directory
 
-**Attendance** calculates monthly and semester attendance rates with a configurable goal calculator (`50%–100%`). **Directory** indexes teachers, classrooms, and faculty session calendars. **Settings** centralizes profile configuration, appearance, notifications, **Backup JSON v3** (`Merge` / `Replace` + `RecoverySafeMode`), split local vs. account-wide data clearing, linked device management (up to 10 devices), and in-app legal notices:
+**Attendance** calculates monthly and semester attendance rates with a configurable goal calculator (`50%–100%`). **Directory** indexes teachers, classrooms, and faculty session calendars for quick offline lookup:
 
-| Attendance & Goal Calculator | Directory (Teachers & Rooms) | Settings & Profile | Backup v3, Clear All & Legal |
-| --- | --- | --- | --- |
-| ![Attendance Analytics](./docs/assets/github/screens/07-mobile-stats.png) | ![Directory View](./docs/assets/github/screens/08-mobile-directory.png) | ![Settings View](./docs/assets/github/screens/09-mobile-settings.png) | ![Backup and Clear All](./docs/assets/github/screens/10-mobile-backup-devices.png) |
+| Attendance & Goal Calculator | Directory (Teachers & Rooms) |
+| --- | --- |
+| ![Attendance Analytics](./docs/assets/github/screens/07-mobile-stats.png) | ![Directory View](./docs/assets/github/screens/08-mobile-directory.png) |
 
-### 1.4. Desktop Workspace (`1920×1080`)
+### 1.4. Settings, Backup v3 & Device Management
+
+**Settings** centralizes profile configuration, appearance, notifications, **Backup JSON v3** (`Merge` / `Replace` + `RecoverySafeMode`), split local vs. account-wide data clearing, linked device management (up to 10 devices), and in-app legal notices:
+
+| Settings & Profile | Backup v3, Clear All & Legal |
+| --- | --- |
+| ![Settings View](./docs/assets/github/screens/09-mobile-settings.png) | ![Backup and Clear All](./docs/assets/github/screens/10-mobile-backup-devices.png) |
+
+### 1.5. Desktop Workspace (`1920×1080`)
 
 On wider screens, Uni Schedule expands into a full-width weekly grid with persistent sidebar navigation, live status summary, and instant light/dark theme switching:
 
@@ -208,7 +216,10 @@ npm --prefix workers/api run dev
 - **`2026-12-05` · `v4.4.1`:** Schedule stability fixes and winter theme refinements (`SW36`).
 - **`2026-12-03` · `v4.4.0` / `v4.4.0.1`:** Christmas Signature Edition seasonal theme engine and stabilization hotfix.
 - **`2026-11-29` · `v4.3.x`:** Academic Calendar & Winter Session (`0011`), release communication catalog (`0010`), electives & parallel groups.
-- **`2026-11-19` · `v3.0.0`:** Cloudflare Workers + D1 serverless backend, multi-device attendance sync, and Web Push foundation.
+- **`2026-11-25` · `v4.0.0` (`16a1199`):** Native mobile experience, live university timetable integration, and academic profiles.
+- **`2026-11-19` · `v3.0.0` (`61f4cac`):** Cloudflare Workers + D1 serverless backend, multi-device attendance sync, and Web Push foundation.
+- **`2026-11-13` · `v2.0.0` (Graphite Glass Redesign, `81943de`):** Graphite Glass design system, responsive desktop `WeekGrid` + `SidebarNav`, deadlines, directory, stats charts, offline PWA Service Worker, backup portability, and initial domain test suite.
+- **`2026-09-03` · `v1` (Initial Foundation, `92639bd`):** First React + TypeScript student schedule app with department and elective filtering, date picker, campus room addresses, and monthly attendance statistics.
 
 ---
 
@@ -226,6 +237,7 @@ npm --prefix workers/api run dev
 ---
 
 <p align="center">
+  <img src="./docs/assets/github/k96-labs-wordmark.svg" alt="K96 Labs" height="22" /><br /><br />
   <strong>Designed &amp; Engineered by K96 Labs</strong><br />
   © 2026 K96 Labs. All rights reserved.<br />
   <sub>K96 Labs is a personal author brand of an independent developer (Костянтин Чорний / Kokos96), not a registered legal entity.</sub>
