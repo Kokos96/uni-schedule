@@ -21,8 +21,8 @@
 
 | Канал | Версія | Service Worker | Середовище |
 | --- | --- | --- | --- |
-| **Production (Live)** | `v4.4.2` | `SW39` | https://uni-schedule-opal.vercel.app |
-| **Release Candidate** | `v5.0.0-rc.1` | `SW40` | Гілка `v5/release-candidate` (staging перевірено; production cutover очікує фінального рішення власника) |
+| **Production (Live)** | `v5.0.0` | `SW43` | https://uni-schedule-opal.vercel.app |
+| **Rollback Baseline** | `v4.4.2` | `SW41` (сумісний rollback) | Збережений артефакт (`a07777d`) |
 
 ## Основні можливості
 

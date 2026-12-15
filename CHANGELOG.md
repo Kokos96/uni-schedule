@@ -5,9 +5,9 @@
 
 ---
 
-## [5.0.0-rc.1] — 2026-12-15 (Release Candidate — Pre-Production)
+## [5.0.0] — 2026-12-15 (Final Architecture & Quality Release — STABLE)
 
-> **Статус:** Release Candidate (не опубліковано у production). Стабільний тег `v5.0.0` буде створено лише після фінального фізичного QA на iPhone та окремого погодження production cutover.
+> **Статус:** Стабільний production-реліз (`v5.0.0`, `SW43`). Designed & Engineered by K96 Labs · © 2026 K96 Labs. All rights reserved.
 
 ### Product & Governance Finalization
 - **V5-037 (Option C — Split Clear Actions):** розмежовано локальне очищення даних на пристрої («Очистити дані лише на цьому пристрої», без відправлення серверних tombstones) та глобальне очищення синхронізованих даних акаунта (`POST /api/account/clear-synced-data` із підтвердженням `ВИДАЛИТИ`, рекомендацією backup та монотонними серверними tombstones проти воскресіння застарілих офлайн-даних).

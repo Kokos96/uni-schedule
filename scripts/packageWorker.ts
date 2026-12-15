@@ -25,10 +25,10 @@ export function packageWorker(dir: string, template: string) {
     hashes[url] = digest(bytes)
   }
   hashes['/'] = hashes['/index.html']
-  const revision = 'v42-' + digest(JSON.stringify([template, hashes]))
+  const revision = 'v43-' + digest(JSON.stringify([template, hashes]))
   let worker = template
   for (const [marker, value] of [
-    ["const CACHE_VERSION = 'v42';", "const CACHE_VERSION = '" + revision + "';"],
+    ["const CACHE_VERSION = 'v43';", "const CACHE_VERSION = '" + revision + "';"],
     ['/* __PRECACHE_MANIFEST__ */ []', JSON.stringify(assets)],
     ['/* __PRECACHE_HASHES__ */ {}', JSON.stringify(hashes)],
   ]) {

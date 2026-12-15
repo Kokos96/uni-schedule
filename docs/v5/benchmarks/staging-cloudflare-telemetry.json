@@ -9,10 +9,10 @@
                 "databaseId": "6f4410a0-5082-452a-9a5b-9e58b9cbfe3e"
               },
               "sum": {
-                "readQueries": 2118,
-                "rowsRead": 3421211,
-                "rowsWritten": 4064,
-                "writeQueries": 1991
+                "readQueries": 2251,
+                "rowsRead": 3529416,
+                "rowsWritten": 4291,
+                "writeQueries": 2113
               }
             },
             {
@@ -20,10 +20,10 @@
                 "databaseId": "be373ae1-65ad-4243-96bf-5a7d9cf07aa2"
               },
               "sum": {
-                "readQueries": 53,
-                "rowsRead": 26262,
-                "rowsWritten": 16424,
-                "writeQueries": 1803
+                "readQueries": 185,
+                "rowsRead": 59327,
+                "rowsWritten": 16941,
+                "writeQueries": 1982
               }
             }
           ],
@@ -33,15 +33,15 @@
                 "scriptName": "uni-schedule-api"
               },
               "quantiles": {
-                "cpuTimeP50": 11244,
-                "cpuTimeP99": 30714,
-                "durationP50": 0.051423,
-                "durationP99": 0.28526112
+                "cpuTimeP50": 10401,
+                "cpuTimeP99": 30471,
+                "durationP50": 0.03068025,
+                "durationP99": 0.211887
               },
               "sum": {
                 "errors": 0,
-                "requests": 335,
-                "subrequests": 44
+                "requests": 408,
+                "subrequests": 48
               }
             },
             {
@@ -49,15 +49,15 @@
                 "scriptName": "uni-schedule-staging"
               },
               "quantiles": {
-                "cpuTimeP50": 1825,
-                "cpuTimeP99": 54176,
-                "durationP50": 0.003336,
-                "durationP99": 0.19979624
+                "cpuTimeP50": 1807,
+                "cpuTimeP99": 24986,
+                "durationP50": 0.005597875,
+                "durationP99": 0.0721305
               },
               "sum": {
                 "errors": 0,
-                "requests": 33,
-                "subrequests": 3
+                "requests": 109,
+                "subrequests": 9
               }
             }
           ]

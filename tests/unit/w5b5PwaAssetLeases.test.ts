@@ -17,7 +17,7 @@ test('W5B5 PWA: old open documents retain lazy chunks, leases expire, private AP
       keys: async () => Array.from(data.keys()).map(url => new Request(url)),
     };
   };
-  await (await open('rozklad-shell-v42')).put('/index.html', new Response('current shell'));
+  await (await open('rozklad-shell-v43')).put('/index.html', new Response('current shell'));
   await (await open('rozklad-shell-old')).put('/index.html', new Response('old shell'));
   await (await open('rozklad-assets-old')).put('/assets/old-lazy.js', new Response('old lazy module'));
   await (await open('unrelated-cache')).put('/assets/private.js', new Response('unrelated'));
