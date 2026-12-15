@@ -26,6 +26,7 @@ export interface RemoteAttendanceRecord {
 
 export const ATTENDANCE_QUEUE_KEY = 'uni_schedule_attendance_queue_v1';
 export const ATTENDANCE_LAST_SYNC_KEY = 'uni_schedule_attendance_last_sync_v1';
+export const ATTENDANCE_SYNC_CURSOR_KEY = 'uni_schedule_attendance_sync_cursor_v1';
 
 export function toSyncStatus(status: AttendanceStatus | null): SyncAttendanceStatus {
   if (status === 'present') return 'attended';
@@ -334,6 +335,11 @@ async function runAttendanceSync(
 
   const pendingSnapshot = readPendingQueue();
   let lastSyncAt = readStorage<string | null>(ATTENDANCE_LAST_SYNC_KEY, null);
+  const rawSyncSeq = readStorage<unknown>(ATTENDANCE_SYNC_CURSOR_KEY, null);
+  let lastSyncSeq =
+    typeof rawSyncSeq === 'number' && Number.isInteger(rawSyncSeq) && rawSyncSeq >= 0
+      ? rawSyncSeq
+      : null;
 
   // If this is the very first sync and user has legacy local records, push them too
   const initialMutations: AttendanceMutation[] =
@@ -379,6 +385,7 @@ async function runAttendanceSync(
       body: JSON.stringify({
         mutations: batch,
         lastSyncAt,
+        ...(lastSyncSeq !== null ? { lastSyncSeq } : {}),
       }),
     });
 
@@ -401,6 +408,7 @@ async function runAttendanceSync(
 
     const data = (await res.json()) as {
       serverTime: string;
+      syncCursor?: number;
       records: RemoteAttendanceRecord[];
     };
 
@@ -434,6 +442,14 @@ async function runAttendanceSync(
     writeStorage(ATTENDANCE_QUEUE_KEY, remainingQueue);
     writeStorage(ATTENDANCE_LAST_SYNC_KEY, data.serverTime);
     lastSyncAt = data.serverTime;
+    if (
+      typeof data.syncCursor === 'number' &&
+      Number.isInteger(data.syncCursor) &&
+      data.syncCursor >= 0
+    ) {
+      writeStorage(ATTENDANCE_SYNC_CURSOR_KEY, data.syncCursor);
+      lastSyncSeq = data.syncCursor;
+    }
   }
 
   const finalRemainingQueue = readPendingQueue();
