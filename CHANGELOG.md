@@ -1,8 +1,21 @@
 # Changelog — Uni Schedule
 
 Усі суттєві зміни проєкту фіксуються в цьому файлі.
+*Designed & Engineered by K96 Labs · © 2026 K96 Labs. All rights reserved.*
 
-## [5.0.0] — Unreleased (Final Architecture & Quality Release — Pre-Release Preparation)
+---
+
+## [5.0.0-rc.1] — 2026-12-15 (Release Candidate — Pre-Production)
+
+> **Статус:** Release Candidate (не опубліковано у production). Стабільний тег `v5.0.0` буде створено лише після фінального фізичного QA на iPhone та окремого погодження production cutover.
+
+### Product & Governance Finalization
+- **V5-037 (Option C — Split Clear Actions):** розмежовано локальне очищення даних на пристрої («Очистити дані лише на цьому пристрої», без відправлення серверних tombstones) та глобальне очищення синхронізованих даних акаунта (`POST /api/account/clear-synced-data` із підтвердженням `ВИДАЛИТИ`, рекомендацією backup та монотонними серверними tombstones проти воскресіння застарілих офлайн-даних).
+- **V5-063 (Device Management):** затверджено ліміт `MAX_ACTIVE_DEVICES_PER_USER = 10`, додано атомарну заміну пристрою (`replaceDeviceId`) на бекенді та компактний інтерфейс керування підключеними пристроями (`DevicesSection`) у Налаштуваннях.
+- **V5-001 (Option B — Archived Releases):** відновлено історичні релізи `4.4.0` та `4.4.0.1` як архівні опубліковані записи (`publishedAt: 2026-12-03` за верифікованими Git-тегами) без повторних push-сповіщень.
+- **V5-005 (Option A):** залишковий ризик warm-start frontend performance regression офіційно зафіксовано зі статусом `ACCEPTED_RISK`.
+- **Service Worker Cutover (`SW40`):** ізольовано кеш-простір `v40-<sha256>` від production `v39` із підтримкою контрольованого `OLD → NEW → ROLLBACK`.
+- **Legal, IP & Branding (`K96 Labs`):** додано `LICENSE` (Proprietary / All Rights Reserved), `COPYRIGHT.md`, `PRIVACY.md`, `TERMS.md`, `SECURITY.md`, `CONTRIBUTING.md`, оновлено `THIRD_PARTY_NOTICES.md`, `README.md` та компактну секцію «Про застосунок» (`AboutLegalSection`) у Налаштуваннях.
 
 ### Security & Hardening
 - Hardened CSP in `vercel.json` with deterministic SHA-256 `script-src` hashes (`0` `'unsafe-inline'`), pinned `connect-src`, HSTS preload, `X-Frame-Options: DENY`, `Permissions-Policy`.
@@ -10,22 +23,20 @@
 - Added strict cross-faculty academic isolation (`academicScope`), scoped `uni_schedule_academic_v2` client cache, and legacy `v1` cache quarantine.
 
 ### Performance & Free Tier Capacity (`$0/month`)
-- Hybrid rate limiting: bounded in-isolate rate limiting for read-only `GET`s (`-100%` D1 writes on read traffic) while preserving global D1 rate limiting on all non-GET (`POST`/`PUT`/`DELETE`), admin, and `force=1` routes + `503 DATABASE_UNAVAILABLE` fail-closed degradation.
-- Bounded in-isolate public GET cache (`WeakMap<D1Database, Map>`) + complete public `Cache-Control` headers (`-100%` warm D1 reads on shared group stampedes; preserved across user writes).
-- Live staging verification confirmed Worker V8 `cpuTimeP50 = 1.825 ms` (**−83.8%** vs production `v4.4.2` `11.244 ms`).
+- Hybrid rate limiting: bounded in-isolate rate limiting for read-only `GET`s while preserving global D1 rate limiting on all non-GET (`POST`/`PUT`/`DELETE`), admin, and `force=1` routes + `503 DATABASE_UNAVAILABLE` fail-closed degradation.
+- Bounded in-isolate public GET cache (`WeakMap<D1Database, Map>`) + complete public `Cache-Control` headers.
+- Live staging verification confirmed Worker V8 `cpuTimeP50 = 1.807–1.825 ms` (vs production `v4.4.2` `11.244 ms`).
 - Pinned `MAX_PUSH_SUBREQUESTS_PER_TICK = "40"` in `wrangler.toml` for Workers Free 50-subrequest safety.
 
 ### Database, Cron & Academic Integrity
 - Migration `0012`: composite indexes for attendance pulls, active push scans, TTL retention pruning, and `group_name_norm`.
-- Migration `0013`: durable time-bounded `notification_delivery_queue` (`*/5 * * * *` zero starvation + max-lateness expiration) and shallow 3-UPDATE `group_name_norm` backfill (SQLite/D1 stack-safe).
-- Offline operator-only Word97 `.doc` academic importer validated (`423` new events across `1007`/`1006`; 2 course-only `.doc` files and 105 ambiguous cells safely quarantined).
+- Migration `0013`: durable time-bounded `notification_delivery_queue` (`*/5 * * * *`) and shallow 3-UPDATE `group_name_norm` backfill (SQLite/D1 stack-safe).
+- Offline operator-only Word97 `.doc` academic importer validated (`423` confirmed events ready for authorized production backfill; 2 course-only `.doc` files and 105 ambiguous cells quarantined).
 - Academic calendar 2027 rollover protection (`V5-016` / `V5-017`).
 
 ### Architecture, Toolchain & Quality
 - Upgraded frontend/backend toolchain to Vite 8 (Rolldown), TypeScript 5.9.3, Wrangler 4, pinned Node `22.23.5` (`.nvmrc`) and `tsx@4.23.15`; `0` dependency advisories.
-- Decomposed `App.tsx`, added `static-quality-gate.mjs` (`152` files, `0` violations), full test/script typechecking (`tsconfig.test.json`), and `400/400` automated tests + `4/4` Python importer tests.
-- Service Worker `public/sw.js` enhanced with `SHA-256` precache verification and live-tab asset cache leases (`ASSET_CLIENTS_URL`).
-- Safe Migration (Backup v3 + `RecoverySafeMode`) integrated locally (**PENDING physical iPhone acceptance**).
+- Decomposed `App.tsx`, added `static-quality-gate.mjs`, full test/script typechecking (`tsconfig.test.json`), and Safe Migration (`Backup v3` + `RecoverySafeMode`, pending physical iPhone acceptance).
 
 ---
 
@@ -36,6 +47,12 @@
 
 ## [4.4.1] — 2026-12-05
 - Rollback baseline (`a256c52`, `SW36`) with Winter theme polish and schedule stability fixes.
+
+## [4.4.0.1] — 2026-12-03 (Archived)
+- Stabilization hotfix for Christmas Signature Edition (`4cc295d`).
+
+## [4.4.0] — 2026-12-03 (Archived)
+- Christmas Signature Edition (`0a1eaf5`) — seasonal theme engine & UI.
 
 ## [4.3.x] — 2026-11-29
 - Academic Calendar & Winter Session (`0011_academic_calendar_session.sql`), release communication catalog (`0010`), parallel groups & electives support.

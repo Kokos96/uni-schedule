@@ -66,7 +66,13 @@
       "P1": 1,
       "P2": 3,
       "P3": 0
-    }
+    },
+    "statusCounts": {
+      "VERIFIED_FIXED_LOCAL": 62,
+      "ACCEPTED_RISK": 1,
+      "PARTIALLY_FIXED": 1
+    },
+    "updatedAt": "2026-12-15"
   },
   "findings": [
     {
@@ -93,7 +99,7 @@
       "regression_risk": "Low",
       "acceptance_criteria": "All 34/34 backend tests PASS independent of future RELEASES_CATALOG version additions.",
       "rollback": "Revert test/catalog commit; zero runtime D1 schema changes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 1A (V5.06)",
       "commitSha": "62cb111",
       "verification": "workers/api/tests/releases.test.ts (4/4 PASS)",
@@ -103,7 +109,8 @@
       "wave5b3Commit": "6da9ac6",
       "wave5b3Verdict": "PARTIALLY_FIXED",
       "wave5b3Note": "Backend catalog DI & tests pass 100%; historical 4.4.0/4.4.0.1 kept as draft per Section 9 ('do not publish or alter historical release records'). Awaits Owner disposition (accept as by-design internal drafts vs publish later).",
-      "u58Evidence": "Local catalog drafts, historical GitHub release evidence. OWNER_DECISION_CARDS.md §1."
+      "u58Evidence": "Local catalog drafts, historical GitHub release evidence. OWNER_DECISION_CARDS.md §1.",
+      "notes": "Owner Decision Option B: restored archived 4.4.0 and 4.4.0.1 as published (2026-12-03 from verified Git tags); added 5.0.0-rc.1 draft; Git tags/GitHub Releases untouched."
     },
     {
       "id": "V5-002",
@@ -225,7 +232,7 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Main entry chunk < 400 kB raw (< 125 kB gzip) with zero visual/motion regressions.",
       "rollback": "Revert lazy-loading/chunking changes.",
-      "status": "PARTIALLY_FIXED",
+      "status": "ACCEPTED_RISK",
       "assignedWave": "Wave 4 (V5.09-V5.10)",
       "commitSha": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
       "verification": "INDEPENDENT_WAVE5B5_REVIEW.md; WAVE5B5_REPORT.md; benchmarks/w5b5/final-96/results.json +browser-96 +typecheck-coverage-expanded.json",
@@ -235,7 +242,8 @@
       "assignedWave5BPackage": "Wave 5B.5 — Architecture, Performance & Cleanup",
       "wave5b5Note": "Wave 5B.5-R matched warm paired D-B +12.818 ms (11/12 slower), D-C +0.002 ms. Entry targets met. Specific cause unresolved. See WAVE5B5R_REPORT.md.",
       "wave5b5Verdict": "PARTIALLY_FIXED",
-      "u58Evidence": "Wave 5B.5-R matched evidence retained for RC. RELEASE_READINESS_MATRIX.md."
+      "u58Evidence": "Wave 5B.5-R matched evidence retained for RC. RELEASE_READINESS_MATRIX.md.",
+      "notes": "Owner Decision Option A: warm-start frontend performance regression residual risk formally accepted with documented evidence and limits; backend CPU improvements are tracked separately."
     },
     {
       "id": "V5-006",
@@ -1253,7 +1261,7 @@
       "regression_risk": "Low",
       "acceptance_criteria": "After 'Clear All Data' + online reload, attendance, notes, deadlines, and academic completions remain empty.",
       "rollback": "Revert handleClearAll/clearRecords.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupAUxA11y.test.ts (tombstone clearRecords + academic completions wipe)",
@@ -1265,7 +1273,8 @@
       "wave5b1Verdict": "VERIFIED_FIXED_LOCAL",
       "wave5b1Note": "handleClearAll() in src/App.tsx:814 calls academicCalendar.replaceCompletions({}) (clearing state & enqueueing delete tombstones) and BackupSection.tsx:711-718 aligns confirmation dialog copy with actual sync scope. Verified by Playwright E2E and independent reviewer fe9d9903.",
       "wave5b2_note": "Technical tombstone sync implemented in Wave 5B.1, but account-wide deletion is NOT approved as product contract; adjusted honestly pending Owner choice (Device-local wipe vs Account-wide deletion).",
-      "u58Evidence": "Local notes/deadlines and synced tombstones. Contract undecided. OWNER_DECISION_CARDS.md §2."
+      "u58Evidence": "Local notes/deadlines and synced tombstones. Contract undecided. OWNER_DECISION_CARDS.md §2.",
+      "notes": "Owner Decision Option C: implemented split Device-Local Clear (zero server tombstones) and Account-Wide Synchronized Delete (POST /api/account/clear-synced-data, auth + DELETE_SYNCED_DATA + UI ВИДАЛИТИ guard + backup prompt + monotonic server tombstones preventing stale-sync resurrection)."
     },
     {
       "id": "V5-038",
@@ -1430,7 +1439,8 @@
       "wave5b3Note": "public/sw.js:154-164 no longer overwrites active SHELL_CACHE HTML on navigation (verified in VM sandbox). CACHE_VERSION intentionally kept at 'v39' per Section 10 ('do not alter live SW39'); bump to 'v40' deferred to release cutover.",
       "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual.",
       "u58Evidence": "benchmarks/u58 at ab6e451. Same v39 install collision and unmodified B rollback failed. Multi-revision and distinct controls passed. Block release.",
-      "wave5b6rEvidence": "a54e39a / 48cd11e • content-isolated install and compatible R rollback locally verified. Extra rollback waiting reload failed. Raw historical worker unsafe. See WAVE5B6R_REPORT.md."
+      "wave5b6rEvidence": "a54e39a / 48cd11e • content-isolated install and compatible R rollback locally verified. Extra rollback waiting reload failed. Raw historical worker unsafe. See WAVE5B6R_REPORT.md.",
+      "notes": "SW cutover bumped to v40-<sha256> isolated from production v39; controlled OLD->NEW->ROLLBACK staging & physical iPhone acceptance remains PENDING."
     },
     {
       "id": "V5-043",
@@ -1998,7 +2008,8 @@
       "wave5Note": "Corroborated by Security and Backend auditors.",
       "assignedWave5BPackage": "Wave 5B.2 — Backend, D1, Cron & Device Integrity",
       "wave5b2_note": "Atomic conditional INSERT enforces MAX_ACTIVE_DEVICES_PER_USER=10 without TOCTOU or auto-revocation; GET /api/push/subscriptions filters revoked devices (92589fe; verified by c58ea0a3). Product cap 10 pending Owner decision in DEVICE_LIMIT_POLICY.md.",
-      "u58Evidence": "Concurrency locally verified, numeric device policy pending. OWNER_DECISION_CARDS.md §3."
+      "u58Evidence": "Concurrency locally verified, numeric device policy pending. OWNER_DECISION_CARDS.md §3.",
+      "notes": "Owner Decision: MAX_ACTIVE_DEVICES_PER_USER=10 confirmed; added atomic replaceDeviceId in POST /api/devices/link and compact DevicesSection management UI in Settings."
     },
     {
       "id": "V5-064",
