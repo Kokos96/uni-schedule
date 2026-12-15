@@ -3,6 +3,7 @@ import {
   ArrowsClockwise,
   CheckCircle,
   ClipboardText,
+  CloudSlash,
   Copy,
   Database,
   DownloadSimple,
@@ -59,7 +60,9 @@ export interface BackupSectionProps {
     data: UniScheduleBackupData,
     meta?: BackupImportMeta
   ) => RecoverableWriteResult | void;
-  onClearAll: () => void;
+  onClearAll?: () => void;
+  onClearLocal?: () => void;
+  onClearAccountSynced?: () => Promise<{ ok: true } | { ok: false; message: string }>;
   className?: string;
 }
 
@@ -154,6 +157,8 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
   onImportReplace,
   onImportMerge,
   onClearAll,
+  onClearLocal,
+  onClearAccountSynced,
   className,
 }) => {
   const { toast } = useToast();
@@ -168,7 +173,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     details?: string[];
   } | null>(null);
   const [pendingImport, setPendingImport] = useState<BackupValidationSuccess | null>(null);
-  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [confirmClearLocalOpen, setConfirmClearLocalOpen] = useState(false);
+  const [confirmClearAccountOpen, setConfirmClearAccountOpen] = useState(false);
+  const [accountConfirmPhrase, setAccountConfirmPhrase] = useState('');
+  const [accountClearBusy, setAccountClearBusy] = useState(false);
+  const [accountClearError, setAccountClearError] = useState<string | null>(null);
 
   const academicCompletionCount = Object.keys(academicCompletions).length;
 
@@ -338,10 +347,40 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
     setImportError(null);
   };
 
-  const handleConfirmClearAll = () => {
-    onClearAll();
-    setConfirmClearOpen(false);
-    toast.info('Локальні дані очищено');
+  const handleConfirmClearLocal = () => {
+    if (onClearLocal) {
+      onClearLocal();
+    } else if (onClearAll) {
+      onClearAll();
+    }
+    setConfirmClearLocalOpen(false);
+    toast.info('Локальні дані на цьому пристрої очищено', {
+      description: 'Серверні дані акаунта та інші пристрої не змінювалися.',
+    });
+  };
+
+  const handleConfirmClearAccount = async () => {
+    if (!onClearAccountSynced || accountConfirmPhrase.trim().toUpperCase() !== 'ВИДАЛИТИ') {
+      return;
+    }
+    setAccountClearBusy(true);
+    setAccountClearError(null);
+    try {
+      const result = await onClearAccountSynced();
+      if (!result.ok) {
+        setAccountClearError(result.message);
+        return;
+      }
+      setConfirmClearAccountOpen(false);
+      setAccountConfirmPhrase('');
+      toast.info('Синхронізовані дані акаунта видалено', {
+        description: 'Відвідуваність та відмітки сесії очищено на сервері й синхронізовано між пристроями.',
+      });
+    } catch {
+      setAccountClearError('Мережева помилка. Перевірте підключення та спробуйте ще раз.');
+    } finally {
+      setAccountClearBusy(false);
+    }
   };
 
   const shareSupported =
@@ -572,16 +611,37 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         )}
       </div>
 
-      {/* Clear All Data Danger Action */}
-      <div className="mt-4 border-t border-line/70 pt-4">
+      {/* V5-037 Option C: Two clearly separated clear actions */}
+      <div className="mt-4 space-y-2 border-t border-line/70 pt-4">
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-secondary">
+          Очищення даних
+        </span>
+
         <button
           type="button"
-          onClick={() => setConfirmClearOpen(true)}
+          data-testid="clear-local-data-btn"
+          onClick={() => setConfirmClearLocalOpen(true)}
           className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-terracotta/30 bg-terracotta-soft/70 px-3.5 py-2 text-xs font-semibold text-terracotta-fg transition-colors hover:border-terracotta/55 hover:bg-terracotta-soft active:scale-[0.98]"
         >
           <Trash weight="regular" className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Очистити всі дані на пристрої</span>
+          <span>Очистити дані лише на цьому пристрої</span>
         </button>
+
+        {onClearAccountSynced && (
+          <button
+            type="button"
+            data-testid="clear-account-synced-btn"
+            onClick={() => {
+              setAccountConfirmPhrase('');
+              setAccountClearError(null);
+              setConfirmClearAccountOpen(true);
+            }}
+            className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-terracotta/50 bg-transparent px-3.5 py-2 text-xs font-semibold text-terracotta-fg transition-colors hover:bg-terracotta-soft/60 active:scale-[0.98]"
+          >
+            <CloudSlash weight="regular" className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Видалити синхронізовані дані акаунта</span>
+          </button>
+        )}
       </div>
 
       {/* Import Confirmation ModalDrawer */}
@@ -709,41 +769,134 @@ export const BackupSection: React.FC<BackupSectionProps> = ({
         )}
       </ModalDrawer>
 
-      {/* Clear All Confirmation ModalDrawer */}
+      {/* Device-Local Clear Confirmation ModalDrawer */}
       <ModalDrawer
-        open={confirmClearOpen}
-        onClose={() => setConfirmClearOpen(false)}
-        title="Очистити всі дані?"
-        description="Ця дія незворотна без попередньо збереженої резервної копії"
+        open={confirmClearLocalOpen}
+        onClose={() => setConfirmClearLocalOpen(false)}
+        title="Очистити дані на цьому пристрої?"
+        description="Локальне очищення браузера без видалення даних на сервері"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-terracotta/35 bg-terracotta-soft p-3.5 text-xs text-terracotta-fg">
+          <div className="flex items-start gap-3 rounded-xl border border-amber/35 bg-amber-soft p-3.5 text-xs text-amber-fg">
             <Warning weight="duotone" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p className="leading-relaxed">
-              Буде видалено всі відмітки відвідуваності ({attendanceRecords.length}), відмітки
-              сесії ({Object.keys(academicCompletions).length}), нотатки ({notes.length}) та
-              дедлайни ({deadlines.length}). Нотатки й дедлайни видаляються локально з цього
-              браузера; очищення відвідуваності та відміток сесії також синхронізується з вашим
-              обліковим записом, щоб видалені дані не поверталися після перезавантаження. Профіль
-              групи та налаштування залишаться без змін.
-            </p>
+            <div className="space-y-1.5 leading-relaxed">
+              <p>
+                Буде видалено <strong className="font-semibold">лише на цьому пристрої</strong>:
+                локальні відмітки відвідуваності ({attendanceRecords.length}), відмітки сесії (
+                {academicCompletionCount}), нотатки ({notes.length}) та дедлайни ({deadlines.length}
+                ).
+              </p>
+              <p>
+                Дані на сервері та на інших підключених пристроях <strong>не видаляються</strong>.
+                Профіль групи та налаштування залишаються без змін.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={() => setConfirmClearOpen(false)}
+              onClick={() => setConfirmClearLocalOpen(false)}
               className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-line bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink hover:border-line-strong"
             >
               Скасувати
             </button>
             <button
               type="button"
-              onClick={handleConfirmClearAll}
+              data-testid="confirm-clear-local-btn"
+              onClick={handleConfirmClearLocal}
               className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-terracotta/50 bg-terracotta-soft px-4 py-2 text-xs font-semibold text-terracotta-fg hover:bg-terracotta/25"
             >
               <Trash weight="regular" className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Так, очистити все</span>
+              <span>Очистити локально</span>
+            </button>
+          </div>
+        </div>
+      </ModalDrawer>
+
+      {/* Account-Wide Synchronized Delete ModalDrawer */}
+      <ModalDrawer
+        open={confirmClearAccountOpen}
+        onClose={() => {
+          if (!accountClearBusy) setConfirmClearAccountOpen(false);
+        }}
+        title="Видалити синхронізовані дані акаунта?"
+        description="Поширюється на сервер та всі підключені пристрої"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-terracotta/45 bg-terracotta-soft p-3.5 text-xs text-terracotta-fg">
+            <Warning weight="duotone" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="space-y-1.5 leading-relaxed">
+              <p>
+                Буде безповоротно очищено синхронізовану <strong>відвідуваність</strong> та{' '}
+                <strong>відмітки сесії</strong> у вашому акаунті на сервері та на всіх пов&apos;язаних
+                пристроях. Сервер зафіксує маркери видалення, щоб старі офлайн-копії не відновили
+                видалені записи.
+              </p>
+              <p>
+                Нотатки та дедлайни зберігаються лише локально й цією дією не зачіпаються.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadJson}
+            className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-amber/40 bg-amber-soft px-3.5 py-2 text-xs font-semibold text-amber-fg transition-colors hover:bg-amber/20"
+          >
+            <DownloadSimple weight="regular" className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Рекомендовано: спершу зберегти резервну копію JSON</span>
+          </button>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="clear-account-confirm-input"
+              className="block text-xs font-medium text-ink-secondary"
+            >
+              Для підтвердження введіть слово <strong className="font-mono text-ink">ВИДАЛИТИ</strong>:
+            </label>
+            <input
+              id="clear-account-confirm-input"
+              data-testid="clear-account-confirm-input"
+              type="text"
+              autoComplete="off"
+              value={accountConfirmPhrase}
+              onChange={(e) => setAccountConfirmPhrase(e.target.value)}
+              placeholder="ВИДАЛИТИ"
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-terracotta focus:outline-none"
+            />
+          </div>
+
+          {accountClearError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-terracotta/45 bg-terracotta-soft px-3 py-2 text-xs text-terracotta-fg"
+            >
+              {accountClearError}
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={accountClearBusy}
+              onClick={() => setConfirmClearAccountOpen(false)}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-line bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink hover:border-line-strong disabled:opacity-50"
+            >
+              Скасувати
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-clear-account-btn"
+              disabled={
+                accountClearBusy ||
+                accountConfirmPhrase.trim().toUpperCase() !== 'ВИДАЛИТИ'
+              }
+              onClick={() => void handleConfirmClearAccount()}
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-terracotta/55 bg-terracotta-soft px-4 py-2 text-xs font-semibold text-terracotta-fg hover:bg-terracotta/25 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CloudSlash weight="regular" className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{accountClearBusy ? 'Видалення…' : 'Видалити в акаунті'}</span>
             </button>
           </div>
         </div>

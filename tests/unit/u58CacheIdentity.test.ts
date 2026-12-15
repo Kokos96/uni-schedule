@@ -17,7 +17,7 @@ test('V5-042 immutable cache identity covers shell, manifest, lazy assets and wo
   put('assets/lazy.js', 'lazy')
   const current = () => packageWorker(dir, template)
   const first = current()
-  assert.match(first, /^v39-[a-f0-9]{64}$/)
+  assert.match(first, /^v40-[a-f0-9]{64}$/)
   assert.equal(current(), first)
   const ids = new Set([first, packageWorker(dir, template + '\n// next policy')])
   for (const [file, content] of [

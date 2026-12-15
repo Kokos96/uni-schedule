@@ -127,8 +127,10 @@ test('W5B1-E (V5-037): Clear All clears academicCompletions via hook and aligns 
     'utf8'
   );
   assert.match(backupSectionSrc, /відмітки\s+сесії/);
-  assert.match(backupSectionSrc, /синхронізується з вашим/);
-  assert.match(backupSectionSrc, /Профіль\s+групи та налаштування залишаться без змін/);
+  assert.match(backupSectionSrc, /clear-local-data-btn/);
+  assert.match(backupSectionSrc, /clear-account-synced-btn/);
+  assert.match(backupSectionSrc, /ВИДАЛИТИ/);
+  assert.match(backupSectionSrc, /Профіль\s+групи та налаштування залишаються без змін/);
 });
 
 test('W5B1-F (V5-046): isEligibleIphonePwaDevice excludes iPad, iPadOS MacIntel, and >=700px tablets while keeping iPhone', () => {

@@ -4,6 +4,7 @@ import {
   handleGetAcademicSources,
   handleUpsertAcademicCompletions,
 } from './routes/academic';
+import { handleClearSyncedAccountData } from './routes/accountData';
 import { handleGetAttendance, handleSyncAttendance } from './routes/attendance';
 import {
   handleLinkDevice,
@@ -290,6 +291,13 @@ export default {
             req.method === 'GET'
               ? handleGetAcademicCompletions(auth!, e, ch)
               : handleUpsertAcademicCompletions(req, auth!, e, ch),
+        },
+        {
+          pattern: '/api/account/clear-synced-data',
+          methods: ['POST'],
+          authRequired: true,
+          handler: ({ request: req, auth, env: e, corsHeaders: ch }) =>
+            handleClearSyncedAccountData(req, auth!, e, ch),
         },
         {
           pattern: '/api/auth/register',

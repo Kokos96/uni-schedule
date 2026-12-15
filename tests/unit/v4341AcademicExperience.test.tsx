@@ -154,6 +154,7 @@ describe('v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)', 
       refresh: async () => {},
       replaceCompletions: () => {},
       mergeCompletions: () => {},
+      clearCompletionsLocalOnly: () => {},
     };
 
     const html = renderToStaticMarkup(createElement(DirectoryView, {

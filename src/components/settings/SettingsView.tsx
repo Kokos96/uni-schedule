@@ -32,8 +32,10 @@ import { EditorialUnderline } from '../ui/EditorialOrnaments';
 import { GlassCard } from '../ui/GlassCard';
 import { ModalDrawer } from '../ui/ModalDrawer';
 import { useToast } from '../ui/Toast';
+import { AboutLegalSection } from './AboutLegalSection';
 import { AppearanceSettingsSection } from './AppearanceSettingsSection';
 import { BackupImportMeta, BackupSection } from './BackupSection';
+import { DevicesSection } from './DevicesSection';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileSettingsSection } from './ProfileSettingsSection';
 import { SeasonalSettingsSection } from './SeasonalSettingsSection';
@@ -56,6 +58,8 @@ export interface SettingsViewProps {
     meta?: BackupImportMeta
   ) => RecoverableWriteResult | void;
   onClearAll?: () => void;
+  onClearLocal?: () => void;
+  onClearAccountSynced?: () => Promise<{ ok: true } | { ok: false; message: string }>;
   syncStatus?: ScheduleSyncStatus;
   lastSyncedAt?: string | null;
   syncError?: string | null;
@@ -98,6 +102,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onImportReplace = NOOP,
   onImportMerge = NOOP,
   onClearAll = NOOP,
+  onClearLocal,
+  onClearAccountSynced,
   syncStatus,
   lastSyncedAt,
   syncError,
@@ -262,7 +268,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onImportReplace={onImportReplace}
             onImportMerge={onImportMerge}
             onClearAll={onClearAll}
+            onClearLocal={onClearLocal}
+            onClearAccountSynced={onClearAccountSynced}
           />
+
+          <DevicesSection />
 
           <GlassCard variant="matte" padding="md">
             <div className="flex items-center justify-between gap-3">
@@ -370,6 +380,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           </GlassCard>
+
+          <AboutLegalSection />
 
           <GlassCard variant="glass" padding="lg" data-testid="developer-contact-card" className="space-y-3">
             <div>

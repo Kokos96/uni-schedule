@@ -346,12 +346,12 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
     );
     assert.equal(r400Confirm.status, 400);
 
-    // 9. Live dispatch WITH confirmLive: true on draft release -> 409 RELEASE_NOT_PUBLISHED
+    // 9. Live dispatch WITH confirmLive: true on draft release (5.0.0-rc.1) -> 409 RELEASE_NOT_PUBLISHED
     const r409Draft = await worker.fetch(
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', dryRun: false, confirmLive: true }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', dryRun: false, confirmLive: true }),
       }),
       env
     );
@@ -362,7 +362,7 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1' }),
       }),
       env
     );
@@ -370,43 +370,43 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
     assert.equal(((await rDefaultDry.json()) as { dryRun: boolean }).dryRun, true);
     assert.equal(db.deliveries.size, 0);
 
-    // 11. Publish draft 4.4.0 -> visible at /api/releases/4.4.0; Rollback to draft -> hidden (404) again!
+    // 11. Publish draft 5.0.0-rc.1 -> visible at /api/releases/5.0.0-rc.1; Rollback to draft -> hidden (404) again!
     //     Also verify /api/releases/latest always equals the highest published SemVer in catalog.
     const expectedHighestPublished = [...RELEASES_CATALOG]
       .filter((r) => r.publicationStatus === 'published')
       .sort((a, b) => compareSemver(b.version, a.version))[0]!.version;
 
-    const beforePubGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
-    assert.equal(beforePubGet.status, 404, 'Draft 4.4.0 must be hidden before publish');
+    const beforePubGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(beforePubGet.status, 404, 'Draft 5.0.0-rc.1 must be hidden before publish');
 
     const pubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', publicationStatus: 'published' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', publicationStatus: 'published' }),
       }),
       env
     );
     assert.equal(pubRes.status, 200);
-    const afterPubGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
-    assert.equal(afterPubGet.status, 200, 'Published 4.4.0 must become visible via /api/releases/4.4.0');
+    const afterPubGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(afterPubGet.status, 200, 'Published 5.0.0-rc.1 must become visible via /api/releases/5.0.0-rc.1');
     const latestAfterPub = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
     assert.equal(
       latestAfterPub.release.version,
-      compareSemver('4.4.0', expectedHighestPublished) > 0 ? '4.4.0' : expectedHighestPublished
+      compareSemver('5.0.0-rc.1', expectedHighestPublished) > 0 ? '5.0.0-rc.1' : expectedHighestPublished
     );
 
     const unpubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', publicationStatus: 'draft' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', publicationStatus: 'draft' }),
       }),
       env
     );
     assert.equal(unpubRes.status, 200);
-    const afterRollbackGet = await worker.fetch(new Request('https://api.test/api/releases/4.4.0'), env);
-    assert.equal(afterRollbackGet.status, 404, 'Rolled-back draft 4.4.0 must be hidden again');
+    const afterRollbackGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(afterRollbackGet.status, 404, 'Rolled-back draft 5.0.0-rc.1 must be hidden again');
     const latestAfterRollback = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
     assert.equal(latestAfterRollback.release.version, expectedHighestPublished);
 

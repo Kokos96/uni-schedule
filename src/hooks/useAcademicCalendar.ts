@@ -41,6 +41,7 @@ export interface UseAcademicCalendarResult {
   toggleEventCompleted: (eventId: string, note?: string) => void;
   replaceCompletions: (nextCompletions: Readonly<Record<string, AcademicEventCompletion>>) => void;
   mergeCompletions: (incomingCompletions: Readonly<Record<string, AcademicEventCompletion>>) => void;
+  clearCompletionsLocalOnly: () => void;
   refresh: () => Promise<void>;
 }
 
@@ -357,6 +358,15 @@ export function useAcademicCalendar({
     [applyCompletionTransaction]
   );
 
+  // V5-037 (Option C): Device-local clear removes ONLY local completion state & pending queue
+  // without emitting server-side delete tombstones.
+  const clearCompletionsLocalOnly = useCallback(() => {
+    completionsRef.current = {};
+    setCompletions({});
+    writeStorage(ACADEMIC_COMPLETIONS_KEY, {});
+    writeStorage(ACADEMIC_PENDING_SYNC_KEY, []);
+  }, []);
+
   useEffect(() => {
     void flushPendingCompletions();
   }, [completions, flushPendingCompletions]);
@@ -391,6 +401,7 @@ export function useAcademicCalendar({
     toggleEventCompleted,
     replaceCompletions,
     mergeCompletions,
+    clearCompletionsLocalOnly,
     refresh,
   }), [
     visibleEvents,
@@ -404,6 +415,7 @@ export function useAcademicCalendar({
     toggleEventCompleted,
     replaceCompletions,
     mergeCompletions,
+    clearCompletionsLocalOnly,
     refresh
   ]);
 }

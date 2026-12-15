@@ -42,6 +42,7 @@ import {
   consumeStartupRecoveryResult,
   type RecoverableWriteResult,
 } from './utils/backupRecovery';
+import { clearSyncedAccountDataOnBackend } from './services/apiClient';
 import { readStorage } from './utils/storage';
 import {
   getHistoricalAttendanceEntriesForDate,
@@ -161,6 +162,7 @@ const AppContent: React.FC = () => {
     replaceRecords,
     mergeRecords,
     clearRecords,
+    clearRecordsLocalOnly,
     storageError: attendanceStorageError,
   } = useAttendance();
 
@@ -532,12 +534,27 @@ const AppContent: React.FC = () => {
     [applyBackupImport]
   );
 
+  const handleClearLocal = useCallback(() => {
+    clearRecordsLocalOnly();
+    clearNotes();
+    clearDeadlines();
+    academicCalendar.clearCompletionsLocalOnly();
+  }, [clearRecordsLocalOnly, clearNotes, clearDeadlines, academicCalendar.clearCompletionsLocalOnly]);
+
+  const handleClearAccountSynced = useCallback(async () => {
+    const result = await clearSyncedAccountDataOnBackend();
+    if (!result.ok) {
+      return { ok: false as const, message: result.message };
+    }
+    clearRecordsLocalOnly();
+    academicCalendar.clearCompletionsLocalOnly();
+    return { ok: true as const };
+  }, [clearRecordsLocalOnly, academicCalendar.clearCompletionsLocalOnly]);
+
   const handleClearAll = useCallback(() => {
     clearRecords();
     clearNotes();
     clearDeadlines();
-    // V5-037: Clear academic completions via hook so in-memory state is cleared immediately
-    // and delete tombstones are enqueued, preventing stale UI and server resurrection on reload.
     academicCalendar.replaceCompletions({});
   }, [clearRecords, clearNotes, clearDeadlines, academicCalendar.replaceCompletions]);
 
@@ -844,6 +861,8 @@ const AppContent: React.FC = () => {
                 onImportReplace={handleImportReplace}
                 onImportMerge={handleImportMerge}
                 onClearAll={handleClearAll}
+                onClearLocal={handleClearLocal}
+                onClearAccountSynced={handleClearAccountSynced}
                 syncStatus={scheduleSource.syncStatus}
                 lastSyncedAt={scheduleSource.lastSyncedAt}
                 syncError={scheduleSource.syncError}

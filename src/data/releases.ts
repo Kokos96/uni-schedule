@@ -31,6 +31,32 @@ export {
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
   {
+    id: 'rel_5_0_0_rc_1',
+    version: '5.0.0-rc.1',
+    title: 'Uni Schedule v5.0.0-rc.1 — Release Candidate',
+    ukTitle: 'Кандидат у реліз v5.0.0 — Архітектура, безпека та Free Tier',
+    summary:
+      'Комплексна архітектурна та безпекова модернізація, Free Tier оптимізація Cloudflare Workers/D1, розмежування локального та акаунт-очищення, керування пристроями та юридична інформація в застосунку.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'Дві чітко розмежовані дії очищення даних: лише на поточному пристрої або синхронізованих даних акаунта з явним підтвердженням і захистом від відновлення застарілою синхронізацією.',
+      'Керування пов’язаними пристроями (ліміт до 10 активних пристроїв, перегляд та відкликання доступу в Налаштуваннях).',
+      'Розділ «Про застосунок» із інформацією про версію, авторство, конфіденційність, умови користування, ліцензії та дисклеймер ЛНУ.',
+    ],
+    improvements: [
+      'Гібридний rate limiting та публічний кеш в ізоляті Cloudflare Worker (−100% D1 записів на read-only GET та −83.8% P50 CPU на staging).',
+      'Міжфакультетська ізоляція академічного календаря, scoped-кеш v2 та оптимізована робота D1-черги сповіщень.',
+      'Оновлений стек збірки (Vite 8, TypeScript 5.9, Wrangler 4) та посилена CSP-політика з SHA-256 хешами.',
+    ],
+    fixes: [
+      'Відновлено архівні записи історичних релізів v4.4.0 та v4.4.0.1 у хронології оновлень.',
+      'Покращено деградацію при недоступності D1 (HTTP 503 DATABASE_UNAVAILABLE замість 500).',
+    ],
+    notificationTitle: 'Uni Schedule v5.0.0-rc.1',
+    notificationBody: 'Кандидат у реліз v5.0.0 — безпека, стабільність та оптимізація.',
+  },
+  {
     id: 'rel_4_4_2',
     version: '4.4.2',
     title: 'Uni Schedule v4.4.2 — Final Winter Polish',
@@ -82,13 +108,14 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     title: 'Christmas Experience Hotfix',
     ukTitle: 'Стабілізація різдвяного оформлення та взаємодій',
     summary: 'Виправлення відліку часу, незалежні сезонні ефекти, адаптивний запуск, декор усіх основних розділів і стабілізація навігації.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-03',
+    publicationStatus: 'published',
     features: [],
     improvements: ['Незалежні налаштування снігопаду, гірлянд та інших святкових анімацій.', 'Адаптивна композиція запуску та узгоджений статичний декор мобільних і desktop-екранів.'],
     fixes: ['Секундний відлік до першої пари.', 'Розгортання викладачів та аудиторій, гістерезис нижньої навігації й посилена обробка відновлення снігопаду після повернення до застосунку.'],
     notificationTitle: 'Uni Schedule v4.4.0.1',
     notificationBody: 'Christmas Experience Hotfix',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.0.1',
   },
   {
     id: 'rel_4_4_0',
@@ -97,8 +124,8 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Різдвяно-новорічне оформлення Christmas Signature Edition',
     summary:
       'Святкова тема Christmas Signature Edition із динамічною зміною атмосфери протягом доби (Midnight Blue → Winter Blue → Purple → Burgundy), анімованими гірляндами, снігопадом та миттєвим поверненням до класичного дизайну.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-03',
+    publicationStatus: 'published',
     features: [
       'Динамічна різдвяна атмосфера (Dynamic Christmas Ambience): плавна OKLab-інтерполяція палітр за локальним часом доби (Магічна ніч, Зимовий день, Святковий вечір, Різдвяний вечір Бургунді) для Темної та Світлої тем.',
       'Сезонний рушій оформлення: режими «Автоматично» (1 грудня — 14 січня з автоповерненням класики 15 січня), «Святкове оформлення», «Класичне оформлення» та кнопка швидкого повернення «Повернути класичний дизайн».',
@@ -115,6 +142,7 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     notificationTitle: 'Uni Schedule v4.4.0 — Christmas Signature Edition',
     notificationBody:
       'Різдвяні теми Midnight Blue та Frosted Light, неонові гірлянди, снігопад і святкова анімація запуску.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.0',
   },
   {
     id: 'rel_4_3_4_1',

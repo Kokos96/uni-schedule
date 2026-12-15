@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ATTENDANCE_LAST_SYNC_KEY,
+  ATTENDANCE_QUEUE_KEY,
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
   mergeAttendanceWithRemote,
@@ -55,6 +57,7 @@ export interface UseAttendanceResult {
   replaceRecords: (nextRecords: readonly AttendanceRecord[]) => void;
   mergeRecords: (incomingRecords: readonly AttendanceRecord[]) => void;
   clearRecords: () => void;
+  clearRecordsLocalOnly: () => void;
   storageError: StorageErrorCode | null;
 }
 
@@ -265,6 +268,16 @@ export const useAttendance = (): UseAttendanceResult => {
     replaceRecords([]);
   }, [replaceRecords]);
 
+  // V5-037 (Option C): Device-local clear removes ONLY local records & pending queue
+  // without sending delete tombstones to the server or affecting other devices.
+  const clearRecordsLocalOnly = useCallback(() => {
+    recordsRef.current = [];
+    setRecords([]);
+    writeStorage(STORAGE_KEY, []);
+    writeStorage(ATTENDANCE_QUEUE_KEY, []);
+    writeStorage(ATTENDANCE_LAST_SYNC_KEY, null);
+  }, []);
+
   return useMemo(() => ({
     records,
     toggleAttendance,
@@ -273,6 +286,7 @@ export const useAttendance = (): UseAttendanceResult => {
     replaceRecords,
     mergeRecords,
     clearRecords,
+    clearRecordsLocalOnly,
     storageError,
-  }), [records, toggleAttendance, setAttendance, getStatus, replaceRecords, mergeRecords, clearRecords, storageError]);
+  }), [records, toggleAttendance, setAttendance, getStatus, replaceRecords, mergeRecords, clearRecords, clearRecordsLocalOnly, storageError]);
 };

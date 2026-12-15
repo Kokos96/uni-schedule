@@ -3,7 +3,7 @@
  * Keeps the initial startup bundle free of historical release notes (~23 kB minified).
  */
 
-export const INSTALLED_APP_VERSION = '4.4.2';
+export const INSTALLED_APP_VERSION = '5.0.0-rc.1';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 
@@ -36,16 +36,24 @@ export interface ReleaseEntry {
   githubReleaseUrl?: string;
 }
 
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/;
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-rc\.(\d+))?$/;
 
 export function isValidSemver(version: string): boolean {
   return SEMVER_RE.test(version.trim());
 }
 
-export function parseSemver(version: string): [number, number, number, number] | null {
+export function parseSemver(version: string): [number, number, number, number, number] | null {
   const match = version.trim().match(SEMVER_RE);
   if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] ? Number(match[4]) : 0];
+  // Stable releases sort above -rc.N of the same core version (Infinity > rc number)
+  const rcRank = match[5] !== undefined ? Number(match[5]) : Number.POSITIVE_INFINITY;
+  return [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    match[4] ? Number(match[4]) : 0,
+    rcRank,
+  ];
 }
 
 export function compareSemver(a: string, b: string): number {
@@ -55,7 +63,9 @@ export function compareSemver(a: string, b: string): number {
   if (pa[0] !== pb[0]) return pa[0] - pb[0];
   if (pa[1] !== pb[1]) return pa[1] - pb[1];
   if (pa[2] !== pb[2]) return pa[2] - pb[2];
-  return pa[3] - pb[3];
+  if (pa[3] !== pb[3]) return pa[3] - pb[3];
+  if (pa[4] === pb[4]) return 0;
+  return pa[4] < pb[4] ? -1 : 1;
 }
 
 export function getReleasesFromCatalog(

@@ -1,7 +1,7 @@
 {
   "name": "uni-schedule-api",
   "private": true,
-  "version": "4.4.2",
+  "version": "5.0.0-rc.1",
   "type": "module",
   "engines": {
     "node": ">=22.13.0 <23.0.0"
