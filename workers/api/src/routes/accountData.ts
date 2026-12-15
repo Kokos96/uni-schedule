@@ -8,7 +8,7 @@ const REQUIRED_CONFIRM_TOKEN = 'DELETE_SYNCED_DATA';
  *
  * Converts all server-side `attendance_records` and `academic_event_completions`
  * for `auth.userId` into monotonic LWW tombstones (`status = 'unmarked'`,
- * `is_completed = 0`, `updated_at = now`, `server_version = server_version + 1`).
+ * `completed = 0`, `updated_at = now`, `server_version = server_version + 1`).
  *
  * Why tombstones instead of raw DELETE:
  * - Other devices pulling incremental sync receive the tombstones and clear their local copies.

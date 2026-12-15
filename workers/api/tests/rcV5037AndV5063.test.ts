@@ -193,6 +193,34 @@ describe('v5.0.0-rc.1 — V5-037 Account-Wide Synced Data Delete & V5-063 Device
         .prepare(`SELECT revoked_at FROM user_devices WHERE id = 'dev-10'`)
         .get() as { revoked_at: string | null };
       assert.ok(dev10.revoked_at, 'Replaced device must be revoked');
+
+      // 4. Regression (RC Reviewer Finding #1): invalid replaceDeviceId when active < 10 must NOT leak a ghost device
+      db.sqlite.exec(`UPDATE user_devices SET revoked_at = '${now}' WHERE id = 'dev-9';`);
+      const beforeGhost = db.sqlite
+        .prepare(`SELECT COUNT(*) AS cnt FROM user_devices WHERE user_id = 'u1' AND revoked_at IS NULL`)
+        .get() as { cnt: number };
+      assert.equal(beforeGhost.cnt, MAX_ACTIVE_DEVICES_PER_USER - 1);
+
+      const badReplace = await handleLinkDevice(
+        new Request('https://api.example/api/devices/link', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceName: 'Ghost Device', replaceDeviceId: 'nonexistent-dev' }),
+        }),
+        auth,
+        env,
+        {}
+      );
+      assert.equal(badReplace.status, 404);
+
+      const afterGhost = db.sqlite
+        .prepare(`SELECT COUNT(*) AS cnt FROM user_devices WHERE user_id = 'u1' AND revoked_at IS NULL`)
+        .get() as { cnt: number };
+      assert.equal(
+        afterGhost.cnt,
+        beforeGhost.cnt,
+        'Invalid replaceDeviceId when active < 10 must not insert an orphaned active device'
+      );
     } finally {
       db.close();
     }

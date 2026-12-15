@@ -135,7 +135,11 @@ export async function handleLinkDevice(
       env.DB.prepare(
         `INSERT INTO user_devices (id, user_id, device_name, token_hash, created_at, last_seen_at, revoked_at)
          SELECT ?, ?, ?, ?, ?, ?, NULL
-         WHERE (
+         WHERE EXISTS (
+           SELECT 1
+           FROM user_devices
+           WHERE id = ? AND user_id = ? AND revoked_at = ?
+         ) AND (
            SELECT COUNT(*)
            FROM user_devices
            WHERE user_id = ? AND revoked_at IS NULL
@@ -146,6 +150,9 @@ export async function handleLinkDevice(
         deviceName,
         tokenHash,
         now,
+        now,
+        replaceDeviceId,
+        auth.userId,
         now,
         auth.userId,
         MAX_ACTIVE_DEVICES_PER_USER

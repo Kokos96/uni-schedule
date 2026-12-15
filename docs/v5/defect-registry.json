@@ -41,30 +41,31 @@
       "wave4-candidate": 6
     },
     "byStatus": {
-      "PARTIALLY_FIXED": 4,
-      "VERIFIED_FIXED_LOCAL": 60
+      "VERIFIED_FIXED_LOCAL": 62,
+      "ACCEPTED_RISK": 1,
+      "PARTIALLY_FIXED": 1
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
-      "P1": 1,
-      "P2": 3,
+      "P1": 0,
+      "P2": 1,
       "P3": 0
     },
     "originalFindings": 51,
     "newWave5Findings": 13,
-    "verifiedFixedLocal": 60,
-    "unresolvedTotal": 4,
+    "verifiedFixedLocal": 62,
+    "unresolvedTotal": 1,
     "total": 64,
     "by_status": {
-      "PARTIALLY_FIXED": 4,
-      "VERIFIED_FIXED_LOCAL": 60
+      "VERIFIED_FIXED_LOCAL": 62,
+      "ACCEPTED_RISK": 1,
+      "PARTIALLY_FIXED": 1
     },
-    "updated_at": "2026-12-13",
+    "updated_at": "2026-12-15",
     "remainingNonVerified": {
-      "total": 4,
       "P0": 0,
-      "P1": 1,
-      "P2": 3,
+      "P1": 0,
+      "P2": 1,
       "P3": 0
     },
     "statusCounts": {
@@ -72,7 +73,9 @@
       "ACCEPTED_RISK": 1,
       "PARTIALLY_FIXED": 1
     },
-    "updatedAt": "2026-12-15"
+    "updatedAt": "2026-12-15",
+    "acceptedRisk": 1,
+    "partiallyFixed": 1
   },
   "findings": [
     {
