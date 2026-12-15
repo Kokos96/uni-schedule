@@ -585,7 +585,6 @@ export default {
                 'X-Content-Type-Options': 'nosniff',
                 'Referrer-Policy': 'no-referrer',
                 ...(payload.cacheControl ? { 'Cache-Control': payload.cacheControl } : {}),
-                'X-Uni-Cache': 'MISS',
                 ...corsHeaders,
               },
             });

@@ -72,8 +72,6 @@ function makeEnv(d1: MeteredAsyncSqliteD1): Env {
   } as unknown as Env;
 }
 
-const dummyCtx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
-
 describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', () => {
   it('coalesces 1, 10, 50, and 100 concurrent cold requests to ~4 SQL (vs 200 before) and serves warm at 0 SQL', async () => {
     const url = 'https://api.local/api/academic/calendar?universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81';
@@ -94,8 +92,7 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
                 'CF-Connecting-IP': `10.0.${Math.floor(i / 20)}.${(i % 20) + 1}`,
               },
             }),
-            env,
-            dummyCtx
+            env
           )
         )
       );
@@ -114,7 +111,7 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
 
       // Warm cache verification: 0 SQL
       const beforeWarm = d1.sqlCount;
-      const warmRes = await worker.fetch(new Request(url), env, dummyCtx);
+      const warmRes = await worker.fetch(new Request(url), env);
       assert.equal(warmRes.status, 200);
       assert.equal(warmRes.headers.get('X-Uni-Cache'), 'HIT');
       assert.equal(d1.sqlCount, beforeWarm);
@@ -134,8 +131,8 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
 
     // 1. Different faculties/groups never coalesce together
     const [resA, resB] = await Promise.all([
-      worker.fetch(new Request(urlA), env, dummyCtx),
-      worker.fetch(new Request(urlB), env, dummyCtx),
+      worker.fetch(new Request(urlA), env),
+      worker.fetch(new Request(urlB), env),
     ]);
     const bodyA = (await resA.json()) as { facultyId: string; events: Array<{ id: string }> };
     const bodyB = (await resB.json()) as { facultyId: string; events: Array<{ id: string }> };
@@ -148,8 +145,7 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
     const beforeAuthSql = d1.sqlCount;
     const authRes = await worker.fetch(
       new Request(urlA, { headers: { Authorization: 'Bearer some-token' } }),
-      env,
-      dummyCtx
+      env
     );
     assert.equal(authRes.status, 200);
     assert.equal(authRes.headers.get('X-Uni-Cache'), null);
@@ -158,12 +154,12 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
     // 3. Failed upstream request is NOT cached and cleans up in-flight registry
     clearPublicResponseCache(env.DB);
     d1.failNextQuery = true;
-    const failRes = await worker.fetch(new Request(urlA), env, dummyCtx);
+    const failRes = await worker.fetch(new Request(urlA), env);
     assert.ok(failRes.status >= 500 || failRes.status === 503);
     d1.failNextQuery = false;
-    const recoverRes = await worker.fetch(new Request(urlA), env, dummyCtx);
+    const recoverRes = await worker.fetch(new Request(urlA), env);
     assert.equal(recoverRes.status, 200);
-    assert.equal(recoverRes.headers.get('X-Uni-Cache'), 'MISS');
+    assert.equal(recoverRes.headers.get('X-Uni-Cache'), null);
 
     // 4. Cache invalidation during in-flight request prevents stale response from populating cache
     clearPublicResponseCache(env.DB);
@@ -174,11 +170,11 @@ describe('OMEGA-003: In-Isolate Singleflight Coalescing for Public GET Routes', 
         clearPublicResponseCache(env.DB);
       }
     };
-    const staleLeader = await worker.fetch(new Request(urlA), env, dummyCtx);
+    const staleLeader = await worker.fetch(new Request(urlA), env);
     assert.equal(staleLeader.status, 200);
     d1.onQueryStart = null;
-    const afterInv = await worker.fetch(new Request(urlA), env, dummyCtx);
+    const afterInv = await worker.fetch(new Request(urlA), env);
     assert.equal(afterInv.status, 200);
-    assert.equal(afterInv.headers.get('X-Uni-Cache'), 'MISS', 'Response from invalidated generation must NOT populate cache');
+    assert.equal(afterInv.headers.get('X-Uni-Cache'), null, 'Response from invalidated generation must NOT populate cache');
   });
 });

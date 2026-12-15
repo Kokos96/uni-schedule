@@ -1940,21 +1940,6 @@ export async function runNotificationCron(
     const tickClaimToken = crypto.randomUUID();
     let supportsClaimLease = true;
 
-    const prefTypeFilterSql = `
-         AND (
-           (q.type = 'morning' AND np.morning_enabled = 1)
-           OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
-           OR (q.type = 'before_end' AND np.before_end_enabled = 1)
-           OR (q.type = 'evening' AND np.evening_enabled = 1)
-           OR (q.type = 'friday' AND np.friday_enabled = 1)
-           OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
-           OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
-           OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
-           OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
-           OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
-           OR (q.type = 'release')
-         )`;
-
     let dueRes: D1Result<QueuedDeliveryRow>;
     try {
       dueRes = await env.DB.prepare(
@@ -1971,7 +1956,19 @@ export async function runNotificationCron(
            AND q.expires_at > ?
            AND ps.fail_count < 10
            AND (q.claim_token IS NULL OR q.claimed_at <= ?)
-           ${prefTypeFilterSql}
+           AND (
+             (q.type = 'morning' AND np.morning_enabled = 1)
+             OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
+             OR (q.type = 'before_end' AND np.before_end_enabled = 1)
+             OR (q.type = 'evening' AND np.evening_enabled = 1)
+             OR (q.type = 'friday' AND np.friday_enabled = 1)
+             OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
+             OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
+             OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
+             OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
+             OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
+             OR (q.type = 'release')
+           )
          ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
          LIMIT ?`
       )
@@ -1993,7 +1990,19 @@ export async function runNotificationCron(
            AND q.next_retry_at <= ?
            AND q.expires_at > ?
            AND ps.fail_count < 10
-           ${prefTypeFilterSql}
+           AND (
+             (q.type = 'morning' AND np.morning_enabled = 1)
+             OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
+             OR (q.type = 'before_end' AND np.before_end_enabled = 1)
+             OR (q.type = 'evening' AND np.evening_enabled = 1)
+             OR (q.type = 'friday' AND np.friday_enabled = 1)
+             OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
+             OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
+             OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
+             OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
+             OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
+             OR (q.type = 'release')
+           )
          ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
          LIMIT ?`
       )

@@ -1,6 +1,6 @@
 import { matchesAcademicScope, type AcademicPayload } from '../utils/academicScope';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ensureRegisteredDevice, getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
+import { getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
 import {
   computeAcademicSessionSummary,
   getAcademicEventsForDate,
