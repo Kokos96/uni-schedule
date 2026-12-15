@@ -2,7 +2,7 @@
 
 **Status:** `PREPARED — NOT AUTHORIZED FOR EXECUTION`  
 **Prepared:** `2026-12-15`  
-**Candidate:** `v5.0.0-rc.1` (`v5/release-candidate`, `SW40`)  
+**Candidate:** `v5.0.0-rc.1` (`v5/release-candidate`, `SW42`)  
 **Frozen Production Baseline:** `v4.4.2` (`a07777d79de0237aa612c121e30f8ec1362fe118`, `SW39`, `https://uni-schedule-opal.vercel.app`)  
 **Contingency Hotfix:** `hotfix/v4.4.3-academic-2027` (`b25c37c96575b677b0d26c6544d71150af0c3436`)
 

@@ -41,41 +41,38 @@
       "wave4-candidate": 6
     },
     "byStatus": {
-      "VERIFIED_FIXED_LOCAL": 62,
-      "ACCEPTED_RISK": 1,
-      "PARTIALLY_FIXED": 1
+      "VERIFIED_FIXED_LOCAL": 63,
+      "ACCEPTED_RISK": 1
     },
     "remainingOpenOrPartialBySeverity": {
       "P0": 0,
       "P1": 0,
-      "P2": 1,
+      "P2": 0,
       "P3": 0
     },
     "originalFindings": 51,
     "newWave5Findings": 13,
-    "verifiedFixedLocal": 62,
-    "unresolvedTotal": 1,
+    "verifiedFixedLocal": 63,
+    "unresolvedTotal": 0,
     "total": 64,
     "by_status": {
-      "VERIFIED_FIXED_LOCAL": 62,
-      "ACCEPTED_RISK": 1,
-      "PARTIALLY_FIXED": 1
+      "VERIFIED_FIXED_LOCAL": 63,
+      "ACCEPTED_RISK": 1
     },
     "updated_at": "2026-12-15",
     "remainingNonVerified": {
       "P0": 0,
       "P1": 0,
-      "P2": 1,
+      "P2": 0,
       "P3": 0
     },
     "statusCounts": {
-      "VERIFIED_FIXED_LOCAL": 62,
-      "ACCEPTED_RISK": 1,
-      "PARTIALLY_FIXED": 1
+      "VERIFIED_FIXED_LOCAL": 63,
+      "ACCEPTED_RISK": 1
     },
     "updatedAt": "2026-12-15",
     "acceptedRisk": 1,
-    "partiallyFixed": 1
+    "partiallyFixed": 0
   },
   "findings": [
     {
@@ -1429,7 +1426,7 @@
       "regression_risk": "Medium",
       "acceptance_criteria": "Offline E2E verifies /manifest.json, /icons/icon-192.png, and all lazy tabs load 200 offline immediately after fresh install.",
       "rollback": "Increment SW revision with reverted fetch handler.",
-      "status": "PARTIALLY_FIXED",
+      "status": "VERIFIED_FIXED_LOCAL",
       "assignedWave": "Wave 3 (V5.08 UX/Parser)",
       "commitSha": null,
       "verification": "w3GroupBParserTzSw.test.ts (SHELL_CACHE alignment for /manifest.json & /icons/*)",
@@ -1443,7 +1440,7 @@
       "wave5b5Note": "Local multi-tab assetretentionfix6df5d55; repairedworkerrollbacktested, productionSW39unchanged. RCcachebump/cutover remains releasegate; conservativeleases growth andnextactivationGC residual.",
       "u58Evidence": "benchmarks/u58 at ab6e451. Same v39 install collision and unmodified B rollback failed. Multi-revision and distinct controls passed. Block release.",
       "wave5b6rEvidence": "a54e39a / 48cd11e • content-isolated install and compatible R rollback locally verified. Extra rollback waiting reload failed. Raw historical worker unsafe. See WAVE5B6R_REPORT.md.",
-      "notes": "SW cutover bumped to v40-<sha256> isolated from production v39; controlled OLD->NEW->ROLLBACK staging & physical iPhone acceptance remains PENDING."
+      "notes": "Physical iPhone QA PASS on single staging-origin (uni-schedule-staging-qa.vercel.app) for Phase A (SW39) -> Phase B (RC SW40) -> Phase C (Rollback SW41) with zero reload loops, offline survival, and data preservation. RC bumped to SW42 (v42-<sha256>) above active SW41; reproducible rollback artifact preserved at https://uni-schedule-aqhlvp0xg-kokos96.vercel.app."
     },
     {
       "id": "V5-043",

@@ -1,11 +1,10 @@
-# SESSION CHECKPOINT — 2026-12-15 • Uni Schedule v5.0.0-rc.1 (RC Staging & Remote CI Complete)
+# SESSION CHECKPOINT — 2026-12-15 • Uni Schedule v5.0.0-rc.1 (Physical QA A/B/C PASS, SW42 Live)
 
-- **Branch:** `v5/release-candidate` (pushed to `origin/v5/release-candidate`)
-- **Reviewed Runtime SHA:** `8678c1a48ad1feff4aa9b8208baade22249dbaa3` (`406/406` tests PASS)
-- **Remote GitHub Actions CI:** `PASS` — Run `49528671851` (`https://github.com/Kokos96/uni-schedule/actions/runs/49528671851`)
-- **RC Staging URL:** `https://uni-schedule-8nonw25a3-kokos96.vercel.app` (`v40-e3c1b0f1af5e18639512d4bea8ba6368960b23a2d7d1e6916b2ccfbe460243ee`)
-- **Staging Worker:** `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `86abc317-dd7e-4d54-9e36-39f785ccd3a8`, D1 `uni-schedule-staging-db`, `crons = []`)
+- **Branch:** `v5/release-candidate`
+- **SW42 Regression:** `npm run check:all` **406/406 PASS**, `git diff --check` CLEAN
+- **Staging-QA Origin (`SW42`):** `https://uni-schedule-staging-qa.vercel.app` → `https://uni-schedule-q6hddjppm-kokos96.vercel.app` (`v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`)
+- **Preserved Rollback Artifact (`SW41`):** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (`v4.4.2` UI + `CACHE_VERSION = 'v41'`)
+- **Physical iPhone QA:** Phase A (`SW39`) **PASS**, Phase B (`SW40` + Safe Migration) **PASS**, Phase C (`SW41`) **PASS**; post-rollback `SW41 → SW42` live & ready for optional 1-click verify
+- **Canonical Defect Registry:** `63 VERIFIED_FIXED_LOCAL`, `1 ACCEPTED_RISK` (`V5-005`), `0 PARTIALLY_FIXED`, `0 OPEN`; `U59 VERIFIED_FIXED_LOCAL`
 - **Production Baseline (FROZEN):** `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` (`https://uni-schedule-opal.vercel.app`)
-- **Contingency Hotfix:** `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436`
-- **Production Release Plan:** `docs/v5/FINAL_PRODUCTION_RELEASE_PLAN.md` (NOT AUTHORIZED for execution)
-- **State:** `FINAL_OWNER_GATE_STOP` (NO production deploy, NO prod DB writes, NO merge to `main`, NO `v5.0.0` tag).
+- **State:** `FINAL_OWNER_GATE_GO_NOGO` (NO production deployment until explicit Owner GO).

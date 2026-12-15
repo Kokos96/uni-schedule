@@ -1,3 +1,13 @@
+# FINAL OWNER GATE • 15.12.2026 • PHYSICAL iPHONE QA PASS (A/B/C) & SW42 READY (`v5.0.0-rc.1`)
+
+Branch `v5/release-candidate`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Physical iPhone QA on `https://uni-schedule-staging-qa.vercel.app`: Phase A (`SW39`) PASS, Phase B (`SW40` + Safe Migration / Backup v3) PASS, Phase C (`SW41` rollback) PASS. Zero critical issues, zero reload loops, data preserved, offline verified.
+RC SW bumped to `SW42` (`v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`) and deployed to `https://uni-schedule-staging-qa.vercel.app` (`https://uni-schedule-q6hddjppm-kokos96.vercel.app`); `npm run check:all` **406/406 PASS**. Preserved rollback artifact: `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (`SW41`).
+Canonical registry: `63 VERIFIED_FIXED_LOCAL`, `1 ACCEPTED_RISK` (`V5-005`), `0 PARTIALLY_FIXED`, `0 OPEN`; `U59 VERIFIED_FIXED_LOCAL`.
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN & verified live (`SW v39`). STOP at Final Production Go/No-Go.
+
+---
+
 # FINAL OWNER GATE STOP • 15.12.2026 • RC STAGING DEPLOYMENT & REMOTE CI ACCEPTANCE (`v5.0.0-rc.1`)
 
 Branch `v5/release-candidate` pushed to origin. Final checkpoint SHA is this commit (`git rev-parse HEAD`); reviewed runtime SHA `8678c1a48ad1feff4aa9b8208baade22249dbaa3` (`406/406` PASS).

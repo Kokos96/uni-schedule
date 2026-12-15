@@ -1,25 +1,26 @@
-# AGENT HANDOVER — Uni Schedule v5.0.0-rc.1 (RC Deployed to Staging & Remote CI Verified)
+# AGENT HANDOVER — Uni Schedule v5.0.0-rc.1 (Physical iPhone QA A/B/C PASS & SW42 Ready)
 
 - **Date:** `2026-12-15`
 - **Repository:** `/home/kostia/projects/rozklad`
-- **Active Branch:** `v5/release-candidate` (pushed to `origin/v5/release-candidate`)
-- **Reviewed Runtime SHA:** `8678c1a48ad1feff4aa9b8208baade22249dbaa3` (`406/406` tests PASS, `0` audit advisories)
-- **Remote GitHub Actions CI:** **PASS (`success`)** — Run [`49528671851`](https://github.com/Kokos96/uni-schedule/actions/runs/49528671851) on `c9208eea50959e6c799102709669e41b08632b31`
-- **Live RC Staging Frontend (`v5.0.0-rc.1` / `SW40`):** `https://uni-schedule-8nonw25a3-kokos96.vercel.app` (Vercel Preview, Deployment Protection ON)
-- **Live RC Staging API:** `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `86abc317-dd7e-4d54-9e36-39f785ccd3a8`, D1 `uni-schedule-staging-db`, `crons = []`)
-- **Live RC SW40 Build Identity:** `v40-e3c1b0f1af5e18639512d4bea8ba6368960b23a2d7d1e6916b2ccfbe460243ee`
+- **Active Branch:** `v5/release-candidate`
+- **Latest Verified Runtime + Tests (`SW42`):** `npm run check:all` **406/406 PASS**, `155` static-gate files `0` violations, Vite build `1.87s` (`394.36 kB` raw / `108.49 kB` gzip)
+- **Single Staging-Origin Alias:** `https://uni-schedule-staging-qa.vercel.app` → now serving **`v5.0.0-rc.1` (`SW42`)** (`https://uni-schedule-q6hddjppm-kokos96.vercel.app`, `v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`)
+- **Preserved Rollback Artifact (`v4.4.2` UI + `SW41`):** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (verified live `CACHE_VERSION = 'v41'`; reproducible from `a07777d` + `CACHE_VERSION = 'v41'`)
+- **Staging API:** `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `46eb05d5-5cc7-4bfa-8329-04c61518f344`, D1 `uni-schedule-staging-db`, `crons = []`)
 - **Production Baseline (FROZEN & UNCHANGED):** `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` (`https://uni-schedule-opal.vercel.app`)
 - **Contingency Hotfix (PRESERVED):** `hotfix/v4.4.3-academic-2027` @ `b25c37c96575b677b0d26c6544d71150af0c3436`
 
-## Live RC Staging Verification Results
-- `GET /api/health`: `200`, `CORS: https://uni-schedule-8nonw25a3-kokos96.vercel.app`
-- `GET /api/releases`: `200`, `16` published releases, latest `4.4.2`, archived `4.4.0` & `4.4.0.1` (`2026-12-03`), `5.0.0-rc.1` hidden draft
-- `GET /api/academic/calendar`: `ІНА-35с` (`1007`) → `10` events (`5` group); `ФЕП-33с` (`1005`) → `14` events (`9` group); cross-faculty `1005` + `ІНА-35с` → `0` events (100% isolated)
-- Synthetic user E2E (`POST /api/auth/register` → `GET /api/devices` → `POST /api/attendance/sync` → `POST /api/account/clear-synced-data`): `201`/`200`/`200`/`200`, `attendanceTombstoned: 1`
-- Live Vercel RC headers: HTTP/2 `200`, CSP with SHA-256 `script-src` (`0` `'unsafe-inline'`), HSTS preload, `X-Frame-Options: DENY`, `Permissions-Policy`
-- Production `https://uni-schedule-opal.vercel.app/sw.js`: confirmed STILL `CACHE_VERSION = 'v39'`
+## Physical iPhone QA Results (2026-12-15)
+- **Phase A (`OLD SW39` on `uni-schedule-staging-qa.vercel.app`):** **PASS** (owner physical iPhone test, standalone PWA, offline survival, test data seeded).
+- **Phase B (`NEW SW40` / `v5.0.0-rc.1` on same origin):** **PASS** (update confirmation without reload loops, data preserved from Phase A, academic calendar, Backup v3 / Safe Migration, Clear All, Devices, K96 Labs legal section, bottom sheet gestures, offline launch).
+- **Phase C (`ROLLBACK SW41` / `v4.4.2` UI on same origin):** **PASS** (clean rollback to `v4.4.2`, zero reload loops, all user data preserved, offline launch works).
+- **Not Yet Explicitly Confirmed on Device (kept NOT_VERIFIED):** post-rollback forward re-upgrade `SW41 → SW42` (now live on `uni-schedule-staging-qa.vercel.app` for optional 1-click check) and multi-device concurrent account-wide delete.
 
-## Remaining Blockers Before Production Cutover
-1. **Physical iPhone / WebKit QA + `OLD SW39 → RC SW40 → Rollback SW41`:** Owner executes [PHYSICAL_IPHONE_STAGING_CHECKLIST.md](./PHYSICAL_IPHONE_STAGING_CHECKLIST.md) on `https://uni-schedule-8nonw25a3-kokos96.vercel.app`.
-2. **Asset Ownership & Legal Sign-Off:** Owner confirms rights for `public/icons/*`, `src/assets/cozy-room.webp`, `src/assets/cozy-santa.webp`, Vercel Hobby non-commercial status, and reviews preliminary trademark search for `K96 Labs` (no exact match found in USPTO/EUIPO/WIPO/UKRNOIVI public indexes; not a legal clearance guarantee).
-3. **Owner Go/No-Go for Production Cutover:** Execute [FINAL_PRODUCTION_RELEASE_PLAN.md](./FINAL_PRODUCTION_RELEASE_PLAN.md) only after explicit authorization.
+## Canonical Defect Registry
+- **`63 VERIFIED_FIXED_LOCAL`**, **`1 ACCEPTED_RISK`** (`V5-005`), **`0 PARTIALLY_FIXED`**, **`0 OPEN`** (all 64 tracked findings + `U59 VERIFIED_FIXED_LOCAL`).
+
+## Remaining Owner Decisions Before Production Cutover
+1. Explicit owner sign-off on `README.md`, `COPYRIGHT.md`, `LICENSE`, `PRIVACY.md`, `TERMS.md`.
+2. Explicit owner confirmation of rights for binary visual assets (`public/icons/*`, `src/assets/cozy-room.webp`, `src/assets/cozy-santa.webp`) & Vercel Hobby non-commercial status.
+3. Optional 1-click check of `SW41 → SW42` re-upgrade on `https://uni-schedule-staging-qa.vercel.app`.
+4. Explicit Owner **GO** command to execute [FINAL_PRODUCTION_RELEASE_PLAN.md](./FINAL_PRODUCTION_RELEASE_PLAN.md).

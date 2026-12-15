@@ -93,3 +93,15 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
 - **Live Functional Smoke:** Health + CORS PASS, Releases (`V5-001` Option B) PASS, Academic Calendar + Cross-Faculty Isolation (`10`/`14`/`0`) PASS, Synthetic E2E `POST /api/account/clear-synced-data` (`V5-037` Option C) PASS.
 - **Production Release Plan:** [`FINAL_PRODUCTION_RELEASE_PLAN.md`](./FINAL_PRODUCTION_RELEASE_PLAN.md) ready (NOT AUTHORIZED).
 - **Remaining Production Blockers:** (1) Physical iPhone QA + `OLD SW39 → RC SW40 → Rollback SW41` on staging (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`), (2) Owner asset ownership & legal/trademark sign-off, (3) Explicit Owner Go/No-Go for production cutover.
+
+## Physical iPhone QA Acceptance (`SW39 → SW40 → SW41` PASS & `SW42` Ready, 2026-12-15)
+
+- **Physical iPhone QA (Single Staging-Origin `uni-schedule-staging-qa.vercel.app`):**
+  - Phase A (`OLD SW39` / `v4.4.2`): **PASS**
+  - Phase B (`NEW SW40` / `v5.0.0-rc.1` + Safe Migration / Backup v3): **PASS**
+  - Phase C (`ROLLBACK SW41` / `v4.4.2` UI): **PASS**
+  - Unverified sub-scenarios (kept `NOT_VERIFIED`, not marked PASS): post-rollback forward re-upgrade `SW41 → SW42` (now live on `uni-schedule-staging-qa.vercel.app`), multi-device concurrent account-wide delete.
+- **`V5-042` (Service Worker Cutover):** Closed (`VERIFIED_FIXED_LOCAL` + physical iPhone `SW39 → SW40 → SW41` PASS); RC cutover bumped to `SW42` (`v42-34b945f59d111d7cf48602298fec2185a3d5c59ec5cf3c225f6d5287f0cbc2b6`).
+- **Preserved Rollback Artifact:** `https://uni-schedule-aqhlvp0xg-kokos96.vercel.app` (`v4.4.2` UI + `SW41`).
+- **Canonical Registry:** **`63 VERIFIED_FIXED_LOCAL`**, **`1 ACCEPTED_RISK`** (`V5-005`), **`0 PARTIALLY_FIXED`**, **`0 OPEN`**; `U59 VERIFIED_FIXED_LOCAL`.
+- **Production Readiness:** **`READY_FOR_OWNER_GO_NO_GO`** (remaining non-technical gates: owner sign-off on legal docs, binary visual asset rights, and explicit GO for `FINAL_PRODUCTION_RELEASE_PLAN.md`).
