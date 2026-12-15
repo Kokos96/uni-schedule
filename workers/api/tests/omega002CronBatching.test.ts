@@ -279,6 +279,7 @@ describe('OMEGA-002: Cron Scheduler Batched SQL & Free Tier Ceiling Suite', () =
 
     const g100 = scenarios.find((s) => s.label === 'sub100_g100')!;
     const s1000g100 = scenarios.find((s) => s.label === 'sub1000_g100')!;
+    const acadBurst = scenarios.find((s) => s.label === 'acad_burst_100g')!;
     assert.equal(g100.checked, 100);
     assert.equal(g100.failed, 0);
     assert.ok(
@@ -288,6 +289,10 @@ describe('OMEGA-002: Cron Scheduler Batched SQL & Free Tier Ceiling Suite', () =
     assert.ok(
       s1000g100.statementsExecuted <= 35,
       `1000 subs / 100 groups must stay <= 35 SQL statements (got ${s1000g100.statementsExecuted})`
+    );
+    assert.ok(
+      acadBurst.statementsExecuted <= 45,
+      `100-group academic burst must stay <= 45 SQL statements under Free cap (got ${acadBurst.statementsExecuted})`
     );
   });
 

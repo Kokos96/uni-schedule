@@ -104,7 +104,7 @@ export async function handleGetAttendance(
     sql += ` AND sync_seq > ?`;
     binds.push(sinceSeq);
   } else if (since) {
-    sql += ` AND server_updated_at > ?`;
+    sql += ` AND server_updated_at >= ?`;
     binds.push(new Date(Date.parse(since)).toISOString());
   }
   if (from) {
@@ -293,7 +293,7 @@ export async function handleSyncAttendance(
         ? env.DB.prepare(
             `SELECT lesson_id, lesson_date, status, updated_at, server_version, server_updated_at, sync_seq, device_id
              FROM attendance_records
-             WHERE user_id = ? AND server_updated_at > ?
+             WHERE user_id = ? AND server_updated_at >= ?
              ORDER BY lesson_date ASC, lesson_id ASC`
           ).bind(auth.userId, normalizedLastSyncAt)
         : env.DB.prepare(

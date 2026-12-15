@@ -1147,6 +1147,35 @@ export async function runNotificationCron(
   const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
   const academicEventsCache = new Map<string, Promise<ScheduledAcademicEventRow[]>>();
 
+  // OMEGA-002 (A2): Cache getLocalDateTimeParts per unique timezone so Intl.DateTimeFormat
+  // is invoked once per timezone (e.g. 1x for Europe/Kyiv) instead of 2x per subscriber.
+  const localByTimezone = new Map<string, ReturnType<typeof getLocalDateTimeParts>>();
+  const getCachedLocal = (timezone: string): ReturnType<typeof getLocalDateTimeParts> => {
+    const key = timezone || 'Europe/Kyiv';
+    let cached = localByTimezone.get(key);
+    if (!cached) {
+      cached = getLocalDateTimeParts(nowUtc, key);
+      localByTimezone.set(key, cached);
+    }
+    return cached;
+  };
+
+  // OMEGA-002 (A1): Collect durable queue inserts across all subscribers and flush in bulk
+  // via json_each(?) (1 SQL statement per 100 items instead of 100 separate batch/INSERT calls).
+  interface PendingEnqueueItem {
+    id: string;
+    dedupKey: string;
+    userId: string;
+    deviceId: string;
+    subId: string;
+    type: string;
+    payloadJson: string;
+    academicEventId: string | null;
+    academicEventDate: string | null;
+    expiresAt: string;
+  }
+  const pendingEnqueueItems: PendingEnqueueItem[] = [];
+
   // OMEGA-002: Prefetch group directory, academic scope owners, academic events, and daily
   // schedule entries in batched json_each(?) queries instead of N+1 per-group loops.
   const MAX_SQL_BATCH_KEYS = 200;
@@ -1161,7 +1190,7 @@ export async function runNotificationCron(
     const allWeekdays = new Set<number>();
 
     for (const row of rows) {
-      const local = getLocalDateTimeParts(nowUtc, row.timezone);
+      const local = getCachedLocal(row.timezone);
       rowLocals.set(row.sub_id, local);
       allTodayDates.add(local.isoDate);
       allAcadDates.add(local.isoDate);
@@ -1461,7 +1490,7 @@ export async function runNotificationCron(
     pendingSuccessSubIds: Array<{ subId: string; nowIso: string }>
   ) => {
     try {
-      const local = getLocalDateTimeParts(nowUtc, row.timezone);
+      const local = getCachedLocal(row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
       const rawGroupKey = `${row.university_id}:${row.group_id}`;
       let groupKeyPromise = canonicalGroupCache.get(rawGroupKey);
@@ -1662,55 +1691,25 @@ export async function runNotificationCron(
       stats.eligible = (stats.eligible ?? 0) + candidates.length;
 
       if (hasDurableQueue) {
-        const enqueueStmts: D1PreparedStatement[] = [];
         for (const candidate of candidates) {
           if (alreadyPendingKeys.has(candidate.dedupKey)) {
             continue;
           }
+          alreadyPendingKeys.add(candidate.dedupKey);
           const maxLateMin = getMaxLatenessMinutesForType(candidate.type);
           const expiresAtIso = new Date(nowUtc.getTime() + maxLateMin * 60_000).toISOString();
-          enqueueStmts.push(
-            env.DB.prepare(
-              `INSERT OR IGNORE INTO notification_delivery_queue (
-                 id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
-                 academic_event_id, academic_event_date, scheduled_at, expires_at,
-                 status, attempt_count, next_retry_at, created_at, updated_at
-               )
-               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?
-               WHERE NOT EXISTS (
-                 SELECT 1 FROM notification_logs
-                 WHERE dedup_key = ? AND status = 'sent'
-               )`
-            ).bind(
-              crypto.randomUUID(),
-              candidate.dedupKey,
-              row.user_id,
-              row.device_id,
-              row.sub_id,
-              candidate.type,
-              JSON.stringify(candidate.payload),
-              candidate.academicMeta?.eventId ?? null,
-              candidate.academicMeta?.eventDate ?? null,
-              nowIsoTick,
-              expiresAtIso,
-              nowIsoTick,
-              nowIsoTick,
-              nowIsoTick,
-              candidate.dedupKey
-            )
-          );
-        }
-        if (enqueueStmts.length > 0) {
-          const batchResults =
-            typeof env.DB.batch === 'function'
-              ? await env.DB.batch(enqueueStmts)
-              : await Promise.all(enqueueStmts.map((s) => s.run()));
-          for (const res of batchResults) {
-            const changed = (res as { meta?: { changes?: number } })?.meta?.changes ?? 0;
-            if (changed === 0) {
-              stats.deduplicated += 1;
-            }
-          }
+          pendingEnqueueItems.push({
+            id: crypto.randomUUID(),
+            dedupKey: candidate.dedupKey,
+            userId: row.user_id,
+            deviceId: row.device_id,
+            subId: row.sub_id,
+            type: candidate.type,
+            payloadJson: JSON.stringify(candidate.payload),
+            academicEventId: candidate.academicMeta?.eventId ?? null,
+            academicEventDate: candidate.academicMeta?.eventDate ?? null,
+            expiresAt: expiresAtIso,
+          });
         }
         return;
       }
@@ -1869,6 +1868,49 @@ export async function runNotificationCron(
         for (const stmt of updateStmts) {
           await stmt.run();
         }
+      }
+    }
+  }
+
+  // OMEGA-002 (A1): Bulk-flush collected durable queue items in chunks of 100 via json_each(?)
+  // (1 SQL statement per 100 items instead of 100 individual INSERT/batch calls).
+  if (hasDurableQueue && pendingEnqueueItems.length > 0) {
+    for (let e = 0; e < pendingEnqueueItems.length; e += 100) {
+      const chunk = pendingEnqueueItems.slice(e, e + 100);
+      const res = await env.DB.prepare(
+        `INSERT OR IGNORE INTO notification_delivery_queue (
+           id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
+           academic_event_id, academic_event_date, scheduled_at, expires_at,
+           status, attempt_count, next_retry_at, created_at, updated_at
+         )
+         SELECT
+           json_extract(j.value, '$.id'),
+           json_extract(j.value, '$.dedupKey'),
+           json_extract(j.value, '$.userId'),
+           json_extract(j.value, '$.deviceId'),
+           json_extract(j.value, '$.subId'),
+           json_extract(j.value, '$.type'),
+           json_extract(j.value, '$.payloadJson'),
+           json_extract(j.value, '$.academicEventId'),
+           json_extract(j.value, '$.academicEventDate'),
+           ?,
+           json_extract(j.value, '$.expiresAt'),
+           'pending',
+           0,
+           ?,
+           ?,
+           ?
+         FROM json_each(?) AS j
+         WHERE NOT EXISTS (
+           SELECT 1 FROM notification_logs nl
+           WHERE nl.dedup_key = json_extract(j.value, '$.dedupKey') AND nl.status = 'sent'
+         )`
+      )
+        .bind(nowIsoTick, nowIsoTick, nowIsoTick, nowIsoTick, JSON.stringify(chunk))
+        .run();
+      const inserted = res.meta?.changes ?? 0;
+      if (inserted < chunk.length) {
+        stats.deduplicated += chunk.length - inserted;
       }
     }
   }

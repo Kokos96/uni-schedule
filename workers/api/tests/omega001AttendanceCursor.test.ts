@@ -388,4 +388,86 @@ describe('OMEGA-001: Attendance Sync Monotonic Cursor & Concurrency Regression S
     assert.equal(getJson.records.length, 2);
     assert.equal(typeof getJson.syncCursor, 'number');
   });
+
+  it('6. Worker rollback after 0014 + v5.0.0 INSERT & UPDATE + re-upgrade to v5.1.0: zero missed records', async () => {
+    const { d1, env, authA, authB } = createHarness();
+    const t1 = '2026-12-15T10:00:00.000Z';
+    const t2 = '2026-12-15T10:05:00.000Z';
+
+    // 1. v5.1.0 Worker writes L1 -> sync_seq = 1, Device B pulls cursor = 1
+    const r1 = await postSync(env, authA, {
+      mutations: [{ lessonId: 'L1', lessonDate: '2026-12-15', status: 'attended', updatedAt: t1 }],
+    });
+    assert.equal(r1.syncCursor, 1);
+    const bBeforeRollback = await postSync(env, authB, { mutations: [], lastSyncSeq: 0 });
+    assert.equal(bBeforeRollback.syncCursor, 1);
+    assert.equal(bBeforeRollback.records.length, 1);
+
+    // 2. Simulate emergency rollback to v5.0.0 Worker:
+    // Old v5.0.0 SQL inserts L_rollback WITHOUT mentioning sync_seq (defaults to 0)
+    // and updates L1 WITHOUT changing sync_seq.
+    d1.db
+      .prepare(
+        `INSERT INTO attendance_records (
+           user_id, lesson_id, lesson_date, status, updated_at, server_version, server_updated_at, device_id
+         ) VALUES (?, 'L_rollback', '2026-12-15', 'excused', ?, 1, ?, 'dev-a')`
+      )
+      .run('user-1', t2, t2);
+    d1.db
+      .prepare(
+        `UPDATE attendance_records
+         SET status = 'absent', updated_at = ?, server_version = server_version + 1, server_updated_at = ?
+         WHERE user_id = ? AND lesson_id = 'L1' AND lesson_date = '2026-12-15'`
+      )
+      .run(t2, t2, 'user-1');
+
+    // 3. Re-upgrade to v5.1.0 Worker: Device B pulls incrementally from lastSyncSeq = 1
+    const bAfterReupgrade = await postSync(env, authB, {
+      mutations: [],
+      lastSyncSeq: bBeforeRollback.syncCursor,
+    });
+    assert.equal(bAfterReupgrade.status, 200);
+    assert.equal(bAfterReupgrade.records.length, 2, 'Both INSERT and UPDATE made during v5.0.0 rollback must be visible');
+    const byId = new Map(bAfterReupgrade.records.map((r) => [r.lessonId, r]));
+    assert.equal(byId.get('L_rollback')?.status, 'excused');
+    assert.equal(byId.get('L1')?.status, 'absent');
+    assert.ok((bAfterReupgrade.syncCursor ?? 0) > 1);
+  });
+
+  it('7. Identical commit-time server_updated_at for legacy v5.0.0 client & smooth transition to sync_seq', async () => {
+    const { d1, env, authB } = createHarness();
+    const sameCommitTs = '2026-12-15T12:00:00.500Z';
+
+    // Two rows committed in the exact same millisecond
+    d1.db
+      .prepare(
+        `INSERT INTO attendance_records (
+           user_id, lesson_id, lesson_date, status, updated_at, server_version, server_updated_at, device_id
+         ) VALUES ('user-1', 'L_same_1', '2026-12-15', 'attended', ?, 1, ?, 'dev-a')`
+      )
+      .run(sameCommitTs, sameCommitTs);
+    d1.db
+      .prepare(
+        `INSERT INTO attendance_records (
+           user_id, lesson_id, lesson_date, status, updated_at, server_version, server_updated_at, device_id
+         ) VALUES ('user-1', 'L_same_2', '2026-12-15', 'absent', ?, 1, ?, 'dev-a')`
+      )
+      .run(sameCommitTs, sameCommitTs);
+
+    // Legacy v5.0.0 client pulling with lastSyncAt === sameCommitTs still receives both rows (>=)
+    // and receives syncCursor to transition seamlessly to v5.1.0 sync_seq
+    const legacyPull = await postSync(env, authB, {
+      mutations: [],
+      lastSyncAt: sameCommitTs,
+    });
+    assert.equal(legacyPull.records.length, 2);
+    assert.equal(typeof legacyPull.syncCursor, 'number');
+
+    // Subsequent sync using syncCursor returns 0 duplicates
+    const nextPull = await postSync(env, authB, {
+      mutations: [],
+      lastSyncSeq: legacyPull.syncCursor,
+    });
+    assert.equal(nextPull.records.length, 0);
+  });
 });
