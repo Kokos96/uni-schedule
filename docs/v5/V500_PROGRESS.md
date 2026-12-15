@@ -1,3 +1,15 @@
+# FINAL OWNER GATE STOP • 15.12.2026 • RC STAGING DEPLOYMENT & REMOTE CI ACCEPTANCE (`v5.0.0-rc.1`)
+
+Branch `v5/release-candidate` pushed to origin. Final checkpoint SHA is this commit (`git rev-parse HEAD`); reviewed runtime SHA `8678c1a48ad1feff4aa9b8208baade22249dbaa3` (`406/406` PASS).
+Remote GitHub Actions CI: **PASS (`success`)** — Run `49528671851` (`https://github.com/Kokos96/uni-schedule/actions/runs/49528671851`).
+Live RC Staging: Frontend `https://uni-schedule-8nonw25a3-kokos96.vercel.app` (`SW40`: `v40-e3c1b0f1af5e18639512d4bea8ba6368960b23a2d7d1e6916b2ccfbe460243ee`, CSP SHA-256 `0` `'unsafe-inline'`, HSTS, `X-Frame-Options: DENY`), Worker `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `86abc317-dd7e-4d54-9e36-39f785ccd3a8`, D1 `uni-schedule-staging-db`, `crons = []`).
+Live Staging Functional Checks: `/api/health` 200 + CORS, `/api/releases` 200 (`4.4.0`/`4.4.0.1` archived `2026-12-03`, `5.0.0-rc.1` hidden), `/api/academic/calendar` (`ІНА-35с` 10, `ФЕП-33с` 14, cross-faculty 0), synthetic user E2E `POST /api/account/clear-synced-data` 200 (`attendanceTombstoned: 1`).
+Preliminary trademark check (`K96 Labs` in USPTO/EUIPO/WIPO/UKRNOIVI public indexes): no exact active match found (not a legal clearance guarantee).
+Prepared `docs/v5/FINAL_PRODUCTION_RELEASE_PLAN.md` (12-stage cutover + compatibility matrix + STOP/rollback criteria).
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN & verified live (`SW v39`). STOP at Final Owner Gate.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • FINAL REMEDIATION, LEGAL & RELEASE CANDIDATE (`v5.0.0-rc.1`)
 
 Branch `v5/release-candidate` (from `2f1769d`). Runtime+Tests `0af6e67`, Legal/K96 Labs Docs `d4d4a70`, Independent RC Reviewer fixes `8678c1a`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).

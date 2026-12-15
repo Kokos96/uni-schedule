@@ -1,7 +1,8 @@
 # UNI SCHEDULE v5.0.0 — PHYSICAL iPHONE STAGING QA CHECKLIST
 
-- **Staging PWA URL:** `https://uni-schedule-q8jgokrhv-kokos96.vercel.app`
-- **Staging API:** `https://uni-schedule-staging.lev68819.workers.dev` (100% ізольований від production)
+- **RC Staging PWA URL (`v5.0.0-rc.1` / `SW40`):** `https://uni-schedule-8nonw25a3-kokos96.vercel.app`
+- **Previous Staging URL (reference):** `https://uni-schedule-q8jgokrhv-kokos96.vercel.app`
+- **Staging API:** `https://uni-schedule-staging.lev68819.workers.dev` (100% ізольований від production, `uni-schedule-staging-db`, `crons = []`)
 - **Production PWA:** **НЕ ВИДАЛЯТИ** — staging встановлюється як окрема іконка на головний екран.
 - **Примітка щодо доступу:** На Vercel Preview увімкнено Deployment Protection (Vercel Authentication). При першому відкритті URL у Safari на iPhone увійдіть у свій Vercel-акаунт (`kokos96`), після чого відкриється staging-застосунок.
 

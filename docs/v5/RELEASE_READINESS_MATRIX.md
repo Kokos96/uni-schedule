@@ -84,3 +84,12 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
 - **Automated Regression (`8678c1a`):** `npm run check:all` PASS (`311/311` FE + `95/95` BE = `406/406` PASS), `migrationHotfix.test.py` PASS, `npm audit --omit=dev` `0` advisories (root & API), `git diff --check` CLEAN.
 - **Legal, IP & Branding:** Proprietary `LICENSE` (`Copyright © 2026 Костянтин Чорний (K96 Labs). All rights reserved.`), `COPYRIGHT.md`, `PRIVACY.md`, `TERMS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `CHANGELOG.md`, `AboutLegalSection.tsx`.
 - **Production Status:** **`BLOCKED`** — awaiting: (1) isolated staging RC deploy + `OLD → NEW → ROLLBACK` (`SW39 → SW40 → SW41`) & physical iPhone PWA QA (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`), (2) remote GitHub Actions CI run on `v5/release-candidate`, (3) owner rights confirmation for unverified binary visual assets + optional `K96 Labs` trademark check, (4) explicit owner production cutover Go/No-Go.
+
+## RC Staging Deployment & Remote CI Acceptance (`v5/release-candidate`, 2026-12-15)
+
+- **Remote GitHub Actions CI:** **PASS (`success`)** — Run [`49528671851`](https://github.com/Kokos96/uni-schedule/actions/runs/49528671851) (`c9208ee`).
+- **Live RC Staging Frontend:** `https://uni-schedule-8nonw25a3-kokos96.vercel.app` (`v40-e3c1b0f1af5e18639512d4bea8ba6368960b23a2d7d1e6916b2ccfbe460243ee`, CSP SHA-256 verified, HSTS, `X-Frame-Options: DENY`).
+- **Live RC Staging Worker:** `https://uni-schedule-staging.lev68819.workers.dev` (Version ID `86abc317-dd7e-4d54-9e36-39f785ccd3a8`, `uni-schedule-staging-db`, `crons = []`).
+- **Live Functional Smoke:** Health + CORS PASS, Releases (`V5-001` Option B) PASS, Academic Calendar + Cross-Faculty Isolation (`10`/`14`/`0`) PASS, Synthetic E2E `POST /api/account/clear-synced-data` (`V5-037` Option C) PASS.
+- **Production Release Plan:** [`FINAL_PRODUCTION_RELEASE_PLAN.md`](./FINAL_PRODUCTION_RELEASE_PLAN.md) ready (NOT AUTHORIZED).
+- **Remaining Production Blockers:** (1) Physical iPhone QA + `OLD SW39 → RC SW40 → Rollback SW41` on staging (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`), (2) Owner asset ownership & legal/trademark sign-off, (3) Explicit Owner Go/No-Go for production cutover.
