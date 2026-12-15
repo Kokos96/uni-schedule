@@ -15,7 +15,7 @@ import {
   isParallelLessonCandidate,
 } from '../../../utils/parallelGroups';
 import { resolveDepartmentsForLesson } from '../../../data/academicProgramRegistry';
-import type { NormalizedSchedule, ScheduleLesson } from '../types';
+import type { NormalizedSchedule } from '../types';
 
 /**
  * Generates a compact, deterministic, ASCII-safe slug from Ukrainian/Latin text.
@@ -190,6 +190,7 @@ export function toAppScheduleBundle(
       ...(item.electiveKey ? { electiveKey: item.electiveKey } : {}),
       ...(item.trackNumber !== undefined ? { trackNumber: item.trackNumber } : {}),
       ...(item.groupLabel ? { groupLabel: item.groupLabel } : {}),
+      ...(item.status && item.status !== 'active' ? { status: item.status } : {}),
       ...(isParallelDim && dimKey
         ? {
             parallelGroupKey: dimKey,
@@ -244,8 +245,4 @@ export function extractDayOfWeekFromIso(isoDate: string): number {
   if (!parsed) return 1;
   const jsDay = parsed.getDay();
   return jsDay === 0 ? 7 : jsDay;
-}
-
-export function isLessonCancelled(lesson: Pick<ScheduleLesson, 'status'>): boolean {
-  return lesson.status === 'cancelled';
 }

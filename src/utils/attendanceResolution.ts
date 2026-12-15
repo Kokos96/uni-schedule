@@ -2,17 +2,17 @@ import type { AttendanceRecord, AttendanceStatus, Lesson } from '../types';
 import { lessonsMap } from './schedule';
 
 const LATIN_TO_CYR_SUBJ: Record<string, string> = {
-  A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', I: 'І', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х',
-  a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', i: 'і', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х',
+  A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', I: 'І', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х', Y: 'У',
+  a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', i: 'і', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у',
 };
 
 /**
  * Normalizes a subject title for deterministic academic identity matching
- * (case, whitespace, punctuation/apostrophes, Latin/Cyrillic homoglyphs like 'C' vs 'С').
+ * (case, whitespace, punctuation/apostrophes, Latin/Cyrillic homoglyphs like 'C' vs 'С', 'y' vs 'у').
  * NEVER performs fuzzy/Levenshtein matching.
  */
 export function normalizeSubjectForAttendance(raw: string): string {
-  const replaced = (raw || '').replace(/[ABCEHIKMOPTXabcehikmoptx]/g, (ch) => LATIN_TO_CYR_SUBJ[ch] ?? ch);
+  const replaced = (raw || '').replace(/[ABCEHIKMOPTXYabcehikmoptxy]/g, (ch) => LATIN_TO_CYR_SUBJ[ch] ?? ch);
   return replaced
     .toLowerCase()
     .replace(/[’'`"]/g, '')

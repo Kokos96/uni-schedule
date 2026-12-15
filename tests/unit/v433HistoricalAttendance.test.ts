@@ -189,7 +189,7 @@ describe('v4.3.3 Unified Historical Attendance Resolution', () => {
     ];
     const filteredForStats = filterRecordsBySettings(
       records,
-      { subgroup: 1, department: 'sp', elective: 'both' },
+      { subgroup: 1, department: 'sp', electiveCourse: 'both' },
       liveLessonsMap,
       fallbackMap
     );

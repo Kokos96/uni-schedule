@@ -1,0 +1,8 @@
+
+> uni-schedule@4.4.2 typecheck:api
+> npm --prefix workers/api run typecheck
+
+
+> uni-schedule-api@4.4.2 typecheck
+> tsc --noEmit
+

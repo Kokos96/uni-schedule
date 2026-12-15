@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
+import { isTopOverlay, popOverlay, pushOverlay } from '../../utils/overlayStack';
 import { useBottomSheetSwipe } from '../../hooks/useBottomSheetSwipe';
 
 export interface PremiumSelectOption {
@@ -153,11 +154,33 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const overlayId = `premium-select:${id}`;
+    pushOverlay(overlayId);
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!isTopOverlay(overlayId)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
+      } else if (e.key === 'Tab' && isMobile && panelRef.current) {
+        // V5-036: Focus trap inside mobile PremiumSelect dialog
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length > 0) {
+          const first = focusables[0]!;
+          const last = focusables[focusables.length - 1]!;
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         setHighlightedIndex((i) =>
@@ -191,10 +214,11 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
       document.addEventListener('mousedown', onPointerDown);
     }
     return () => {
+      popOverlay(overlayId);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
-  }, [open, isMobile, filteredOptions, highlightedIndex, onChange]);
+  }, [id, open, isMobile, filteredOptions, highlightedIndex, onChange]);
 
   const handleSelect = (nextValue: string) => {
     onChange(nextValue);
@@ -376,15 +400,20 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                     />
                   </motion.div>
                   <motion.div
-                    initial={reducedMotion ? { opacity: 0 } : { y: '100%' }}
-                    animate={reducedMotion ? { opacity: 1 } : { y: 0 }}
-                    exit={
-                      swipe.wasDismissedBySwipeRef.current
-                        ? { opacity: 0, transition: { duration: 0.01 } }
-                        : reducedMotion
-                          ? { opacity: 0 }
-                          : { y: '100%' }
-                    }
+                    custom={swipe.wasDismissedBySwipeRef}
+                    variants={{
+                      initial: reducedMotion ? { opacity: 0 } : { y: '100%' },
+                      animate: reducedMotion ? { opacity: 1 } : { y: 0 },
+                      exit: (dismissedRef: React.MutableRefObject<boolean>) =>
+                        dismissedRef.current
+                          ? { opacity: 0, pointerEvents: 'none', transition: { duration: 0.01 } }
+                          : reducedMotion
+                            ? { opacity: 0, pointerEvents: 'none' }
+                            : { y: '100%', pointerEvents: 'none' },
+                    }}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
                     transition={{ duration: reducedMotion ? 0.08 : 0.28, ease: EASE_SHEET }}
                     className="relative z-10 w-full"
                   >

@@ -54,7 +54,13 @@ export async function hashSyncToken(
 
 export function getAllowedOrigins(env: Env): string[] {
   const raw = env.ALLOWED_ORIGINS?.trim();
-  if (!raw) return DEFAULT_ALLOWED_ORIGINS;
+  if (!raw) {
+    // Fail closed when production hardening is enabled so localhost is never implicitly trusted (V5-015).
+    if (env.REQUIRE_TOKEN_PEPPER === 'true') {
+      return [];
+    }
+    return DEFAULT_ALLOWED_ORIGINS;
+  }
   return raw
     .split(',')
     .map((s) => s.trim())
@@ -93,11 +99,16 @@ export function jsonResponse(
   corsHeaders: Record<string, string> = {},
   extraHeaders: Record<string, string> = {}
 ): Response {
+  const hasExplicitCacheControl = Object.keys(extraHeaders).some(
+    (key) => key.toLowerCase() === 'cache-control'
+  );
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      ...(hasExplicitCacheControl ? {} : { 'Cache-Control': 'no-store' }),
       ...corsHeaders,
       ...extraHeaders,
     },
@@ -130,7 +141,8 @@ export async function parseJsonBody<T = Record<string, unknown>>(
     return { ok: false, message: 'Не вдалося прочитати тіло запиту' };
   }
 
-  if (text.length > maxBytes) {
+  // V5-051: Measure UTF-8 byte length (not UTF-16 code units) for accurate payload cap enforcement
+  if (new TextEncoder().encode(text).byteLength > maxBytes) {
     return { ok: false, message: 'Розмір запиту перевищує допустимий ліміт' };
   }
 
@@ -147,6 +159,14 @@ export async function parseJsonBody<T = Record<string, unknown>>(
   } catch {
     return { ok: false, message: 'Некоректний JSON у тілі запиту' };
   }
+}
+
+const LAST_SEEN_THROTTLE_MS = 15 * 60 * 1000;
+const lastSeenWriteCache = new Map<string, number>();
+
+/** Resets in-isolate last_seen_at throttle cache (useful in unit tests). */
+export function clearLastSeenThrottleCache(): void {
+  lastSeenWriteCache.clear();
 }
 
 export async function authenticateRequest(
@@ -176,16 +196,81 @@ export async function authenticateRequest(
     return null;
   }
 
-  const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE user_devices SET last_seen_at = ? WHERE id = ?`
-  )
-    .bind(now, row.id)
-    .run();
+  // V5-032: Throttle user_devices.last_seen_at writes to once per 15 minutes (in-isolate + SQL guard)
+  const nowMs = Date.now();
+  const cachedAt = lastSeenWriteCache.get(row.id) ?? 0;
+  if (nowMs - cachedAt >= LAST_SEEN_THROTTLE_MS) {
+    const cutoffIso = new Date(nowMs - LAST_SEEN_THROTTLE_MS).toISOString();
+    const now = new Date(nowMs).toISOString();
+    await env.DB.prepare(
+      `UPDATE user_devices SET last_seen_at = ?
+       WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`
+    )
+      .bind(now, row.id, cutoffIso)
+      .run();
+    if (lastSeenWriteCache.size >= 512) {
+      lastSeenWriteCache.clear();
+    }
+    lastSeenWriteCache.set(row.id, nowMs);
+  }
 
   return {
     userId: row.user_id,
     deviceId: row.id,
+  };
+}
+
+const IN_ISOLATE_RL_MAX_KEYS = 4096;
+const inIsolateRateLimits = new Map<string, { count: number; resetAt: number }>();
+
+/** Resets in-isolate read rate-limit buckets (useful in unit tests). */
+export function clearInIsolateRateLimitCache(): void {
+  inIsolateRateLimits.clear();
+}
+
+/**
+ * Bounded in-isolate fixed-window rate limiter for read-only GET traffic.
+ * Eliminates D1 write amplification on Free Tier (100k rows written/day) while preserving
+ * 429 RATE_LIMITED + Retry-After protection per Worker isolate.
+ * All state-mutating (POST/PUT/DELETE), force-refresh (force=1), and admin routes remain globally D1-enforced.
+ */
+export function checkInIsolateRateLimit(
+  bucketKey: string,
+  maxRequests: number,
+  windowSeconds: number
+): { allowed: boolean; remaining: number; resetAt: number } {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const existing = inIsolateRateLimits.get(bucketKey);
+
+  if (existing && existing.resetAt > nowSec) {
+    existing.count += 1;
+    if (existing.count > maxRequests) {
+      return { allowed: false, remaining: 0, resetAt: existing.resetAt };
+    }
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - existing.count),
+      resetAt: existing.resetAt,
+    };
+  }
+
+  if (inIsolateRateLimits.size >= IN_ISOLATE_RL_MAX_KEYS) {
+    for (const [key, entry] of inIsolateRateLimits.entries()) {
+      if (entry.resetAt <= nowSec) {
+        inIsolateRateLimits.delete(key);
+      }
+    }
+    if (inIsolateRateLimits.size >= IN_ISOLATE_RL_MAX_KEYS) {
+      inIsolateRateLimits.clear();
+    }
+  }
+
+  const resetAt = nowSec + windowSeconds;
+  inIsolateRateLimits.set(bucketKey, { count: 1, resetAt });
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxRequests - 1),
+    resetAt,
   };
 }
 

@@ -1,0 +1,16 @@
+{
+  "mode": "same39",
+  "legs": [],
+  "before": [
+    "/assets/index-CaqBWEDY.js",
+    true
+  ],
+  "newState": "redundant",
+  "after": [
+    "/assets/index-DZ6O23qO.js",
+    false
+  ],
+  "sameStorage": true,
+  "result": "FAIL",
+  "error": "failed install broke active cache"
+}

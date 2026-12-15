@@ -1,0 +1,4 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+

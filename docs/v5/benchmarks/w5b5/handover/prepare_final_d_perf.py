@@ -1,0 +1,2 @@
+from pathlib import Path
+p=Path('work/w5b5/performance_matrix.py');s=p.read_text(encoding='utf-8');s=s.replace("enumerate('ABCD')","enumerate('D')").replace("root=base/name/'dist'", "root=Path('work/w5b5/final-dist')").replace("['ABCD','DCBA','BDAC']","['D','D','D']").replace("4290+'ABCD'.index(name)","4290").replace("out/'performance_raw.json'","out/'performance_final_d.json'");Path('work/w5b5/performance_final_d.py').write_text(s,encoding='utf-8')

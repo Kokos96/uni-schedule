@@ -7,7 +7,6 @@ import React, {Suspense,
 import { useRouteScroll } from './hooks/useRouteScroll';
 import { AppShell } from './components/layout/AppShell';
 import { AppSplash, getInitialLaunchPhase, type LaunchPhase } from './components/layout/AppSplash';
-import { FirstLaunchOnboarding } from './components/onboarding/FirstLaunchOnboarding';
 import { BottomNav, type TabType } from './components/layout/BottomNav';
 import { OfflineBanner } from './components/layout/OfflineBanner';
 import { RootErrorBoundary } from './components/layout/RootErrorBoundary';
@@ -20,6 +19,7 @@ import { ScheduleView } from './components/schedule/ScheduleView';
 import { WeekGridSection } from './components/schedule/WeekGridSection';
 import { WeekStrip } from './components/schedule/WeekStrip';
 import type { BackupImportMeta } from './components/settings/BackupSection';
+import { PUSH_PREFS_UPDATED_EVENT } from './constants/events';
 import { ToastProvider, useToast } from './components/ui/Toast';
 import { useAcademicCalendar } from './hooks/useAcademicCalendar';
 import { useAttendance } from './hooks/useAttendance';
@@ -30,12 +30,20 @@ import { useNotes } from './hooks/useNotes';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useScheduleSource } from './hooks/useScheduleSource';
 import { SeasonalThemeProvider } from './hooks/useSeasonalTheme';
-import { useSettings } from './hooks/useSettings';
+import { DEFAULT_SETTINGS, useSettings } from './hooks/useSettings';
 import { useTheme } from './hooks/useTheme';
 import { useTodayDate } from './hooks/useTodayDate';
 import { resolveActiveSeason } from './utils/seasonalTheme';
 import type { AttendanceStatus, Lesson, ThemeMode } from './types';
 import type { UniScheduleBackupData } from './types/backup';
+import { prepareBackupWritePlan } from './utils/backupWritePlan';
+import {
+  applyRecoverableStorageWrites,
+  consumeStartupRecoveryResult,
+  type RecoverableWriteResult,
+} from './utils/backupRecovery';
+import { clearSyncedAccountDataOnBackend } from './services/apiClient';
+import { readStorage } from './utils/storage';
 import {
   getHistoricalAttendanceEntriesForDate,
   resolveAttendanceStatusForLesson,
@@ -50,28 +58,26 @@ import {
 } from './utils/date';
 import { isDateInConfirmedSessionInterval, isDateWithinCurrentSemester } from './utils/academicCalendar';
 import { buildWeekGrid, lessonsMap as builtinLessonsMap } from './utils/schedule';
-import {
-  INSTALLED_APP_VERSION,
-  RELEASES_CATALOG,
-  getPublishedReleases,
-  getReleaseByVersion,
-  type ReleaseEntry,
-} from './data/releases';
-import {
-  computeReleaseViewState,
-  markReleaseSeen,
-  mergeReleaseCatalogs,
-  parseReleaseDeepLink,
-  readCachedReleases,
-  readLastInstalledVersion,
-  readSeenReleaseIds,
-  writeCachedReleases,
-  writeLastInstalledVersion,
-} from './utils/releaseTracking';
-import { getApiBaseUrl } from './services/apiClient';
-import { WhatsNewModal } from './components/releases/WhatsNewModal';
-import { UpdateHistoryModal } from './components/releases/UpdateHistoryModal';
+import { INSTALLED_APP_VERSION } from './data/releaseMeta';
+
+import { useReleaseCommunication } from './hooks/useReleaseCommunication';
 import type { StorageErrorCode } from './utils/storage';
+
+const FirstLaunchOnboarding = lazy(() =>
+  import('./components/onboarding/FirstLaunchOnboarding').then((m) => ({
+    default: m.FirstLaunchOnboarding,
+  }))
+);
+const WhatsNewModal = lazy(() =>
+  import('./components/releases/WhatsNewModal').then((m) => ({
+    default: m.WhatsNewModal,
+  }))
+);
+const UpdateHistoryModal = lazy(() =>
+  import('./components/releases/UpdateHistoryModal').then((m) => ({
+    default: m.UpdateHistoryModal,
+  }))
+);
 
 const LessonNotesDrawer = lazy(() =>
   import('./components/schedule/LessonNotesDrawer').then((m) => ({
@@ -125,9 +131,8 @@ const AppContent: React.FC = () => {
   const { toast } = useToast();
 
   const [launchPhase, setLaunchPhase] = useState<LaunchPhase>(() => getInitialLaunchPhase());
-  const [activeTab, setActiveTab] = useState<TabType>('schedule');
+  const [{ activeTab, tabDirection }, setNavigation] = useState<{ activeTab: TabType; tabDirection: number }>({ activeTab: 'schedule', tabDirection: 0 });
   useRouteScroll(activeTab);
-  const [tabDirection, setTabDirection] = useState<number>(0);
 
   const { todayDate, todayIso, refreshToday } = useTodayDate();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
@@ -135,6 +140,7 @@ const AppContent: React.FC = () => {
   const {
     settings,
     updateSettings,
+    replaceSettings,
     resetSettings,
     storageError: settingsStorageError,
     profileSyncStatus,
@@ -146,7 +152,7 @@ const AppContent: React.FC = () => {
     () => resolveActiveSeason(settings.seasonal.mode, todayDate),
     [settings.seasonal.mode, todayDate]
   );
-  const { isDark: isDarkTheme } = useTheme(settings.theme, activeSeason === 'christmas');
+  const { isDark: isDarkTheme } = useTheme(settings.theme);
 
   const scheduleSource = useScheduleSource(settings);
 
@@ -156,6 +162,7 @@ const AppContent: React.FC = () => {
     replaceRecords,
     mergeRecords,
     clearRecords,
+    clearRecordsLocalOnly,
     storageError: attendanceStorageError,
   } = useAttendance();
 
@@ -182,7 +189,7 @@ const AppContent: React.FC = () => {
     mergeDeadlines,
     clearDeadlines,
     storageError: deadlinesStorageError,
-  } = useDeadlines();
+  } = useDeadlines(todayIso);
 
   const { isOnline, updateAvailable, applyUpdate, dismissUpdate } =
     useOnlineStatus();
@@ -194,155 +201,13 @@ const AppContent: React.FC = () => {
   } | null>(null);
   const [hasOpenedNotesDrawer, setHasOpenedNotesDrawer] = useState(false);
 
-  // Release communication state (Stage C & D)
-  const [publishedReleases, setPublishedReleases] = useState<ReleaseEntry[]>(() =>
-    mergeReleaseCatalogs(readCachedReleases(), getPublishedReleases())
-  );
-  const [seenReleaseIds, setSeenReleaseIds] = useState<string[]>(() => readSeenReleaseIds());
-  const [lastInstalledVersion] = useState<string | null>(() => readLastInstalledVersion());
-  const [whatsNewRelease, setWhatsNewRelease] = useState<ReleaseEntry | null>(null);
-  const [updateHistoryOpen, setUpdateHistoryOpen] = useState(false);
-  const [pendingDeepLink, setPendingDeepLink] = useState<{ version?: string; openHistory?: boolean } | null>(() =>
-    typeof window !== 'undefined' ? parseReleaseDeepLink(window.location.search) : null
-  );
-  const autoWhatsNewHandledRef = useRef(false);
-
-  // Background fetch of published releases from API (graceful offline fallback)
-  useEffect(() => {
-    const apiBaseUrl = getApiBaseUrl();
-    if (!apiBaseUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-    let cancelled = false;
-    void fetch(`${apiBaseUrl}/api/releases`, { cache: 'default' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { releases?: ReleaseEntry[] } | null) => {
-        if (cancelled || !data?.releases?.length) return;
-        const merged = mergeReleaseCatalogs(data.releases, getPublishedReleases());
-        writeCachedReleases(merged);
-        setPublishedReleases(merged);
-      })
-      .catch(() => {
-        // Offline / API unavailable — keep cached or built-in catalog
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Listen for Service Worker notificationclick deep-link messages in already-open windows
-  useEffect(() => {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    const onSwMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; url?: string } | null;
-      if (data?.type !== 'OPEN_DEEP_LINK' || typeof data.url !== 'string') return;
-      try {
-        const parsed = new URL(data.url, window.location.origin);
-        if (parsed.origin !== window.location.origin) return;
-        const link = parseReleaseDeepLink(parsed.search);
-        if (link) setPendingDeepLink(link);
-      } catch {
-        // Ignore malformed URL
-      }
-    };
-    navigator.serviceWorker.addEventListener('message', onSwMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
-  }, []);
-
-  const releaseState = useMemo(
-    () =>
-      computeReleaseViewState({
-        catalog: [...RELEASES_CATALOG.filter((r) => r.version === INSTALLED_APP_VERSION), ...publishedReleases],
-        installedVersion: INSTALLED_APP_VERSION,
-        lastInstalledVersion,
-        seenReleaseIds,
-        isUnconfigured: settings.scheduleSourceMode === 'unconfigured',
-      }),
-    [publishedReleases, lastInstalledVersion, seenReleaseIds, settings.scheduleSourceMode]
-  );
-
-  // Record installed version once launch completes
-  useEffect(() => {
-    if (launchPhase !== 'done') return;
-    writeLastInstalledVersion(INSTALLED_APP_VERSION);
-  }, [launchPhase]);
-
-  // Handle pending deep link OR automatic post-upgrade "What's New" only AFTER launch animation settles
-  // and never colliding with onboarding or other open modals
-  useEffect(() => {
-    if (launchPhase !== 'done') return;
-    const isOnboarding = settings.scheduleSourceMode === 'unconfigured';
-    if (pendingDeepLink) {
-      // Preserve deep link across onboarding instead of losing it or colliding with FirstLaunchOnboarding
-      if (isOnboarding) return;
-      if (notesDrawerTarget) setNotesDrawerTarget(null);
-      if (pendingDeepLink.openHistory) {
-        setWhatsNewRelease(null);
-        setUpdateHistoryOpen(true);
-      } else {
-        const target =
-          (pendingDeepLink.version
-            ? getReleaseByVersion(pendingDeepLink.version, { includeDraft: false, catalog: publishedReleases })
-            : null) ??
-          releaseState.latestPublishedRelease;
-        if (target) {
-          setUpdateHistoryOpen(false);
-          setWhatsNewRelease(target);
-        }
-      }
-      setPendingDeepLink(null);
-      if (typeof window !== 'undefined' && window.location.search.includes('view=release')) {
-        const cleanUrl = window.location.pathname + window.location.hash;
-        window.history.replaceState(null, '', cleanUrl);
-      }
-      return;
-    }
-
-    if (
-      !autoWhatsNewHandledRef.current &&
-      releaseState.autoShowRelease &&
-      !notesDrawerTarget &&
-      !updateHistoryOpen &&
-      !whatsNewRelease
-    ) {
-      autoWhatsNewHandledRef.current = true;
-      setWhatsNewRelease(releaseState.autoShowRelease);
-    }
-  }, [
-    launchPhase,
-    settings.scheduleSourceMode,
-    pendingDeepLink,
-    publishedReleases,
-    releaseState,
-    notesDrawerTarget,
-    updateHistoryOpen,
-    whatsNewRelease,
-  ]);
-
-  const handleCloseWhatsNew = useCallback(() => {
-    if (whatsNewRelease) {
-      setSeenReleaseIds(markReleaseSeen(whatsNewRelease.id));
-    }
-    setWhatsNewRelease(null);
-  }, [whatsNewRelease]);
-
-  const handleOpenWhatsNewManual = useCallback(() => {
-    const target =
-      releaseState.installedRelease ??
-      releaseState.latestPublishedRelease ??
-      RELEASES_CATALOG[0] ??
-      null;
-    if (target) {
-      setUpdateHistoryOpen(false);
-      setWhatsNewRelease(target);
-    }
-  }, [releaseState]);
-
-  const handleOpenUpdateHistory = useCallback(() => {
-    if (whatsNewRelease) {
-      setSeenReleaseIds(markReleaseSeen(whatsNewRelease.id));
-    }
-    setWhatsNewRelease(null);
-    setUpdateHistoryOpen(true);
-  }, [whatsNewRelease]);
+  const closeNotesDrawer = useCallback(() => setNotesDrawerTarget(null), []);
+  const { releaseState, publishedReleases, whatsNewRelease, updateHistoryOpen,
+    setUpdateHistoryOpen, setSeenReleaseIds, handleCloseWhatsNew,
+    handleOpenWhatsNewManual, handleOpenUpdateHistory } = useReleaseCommunication({
+    launchPhase, isUnconfigured: settings.scheduleSourceMode === 'unconfigured',
+    notesDrawerOpen: notesDrawerTarget !== null, closeNotesDrawer,
+  });
 
   const selectedIso = useMemo(() => formatIsoDate(selectedDate), [selectedDate]);
   const isToday = selectedIso === todayIso;
@@ -506,10 +371,9 @@ const AppContent: React.FC = () => {
   }, [settings.scheduleSourceMode, settings.subgroup, scheduleSource, updateSettings]);
 
   const handleTabChange = useCallback((nextTab: TabType) => {
-    setActiveTab((prevTab) => {
-      if (prevTab === nextTab) return prevTab;
-      setTabDirection(TAB_ORDER[nextTab] > TAB_ORDER[prevTab] ? 1 : -1);
-      return nextTab;
+    setNavigation((previous) => previous.activeTab === nextTab ? previous : {
+      activeTab: nextTab,
+      tabDirection: TAB_ORDER[nextTab] > TAB_ORDER[previous.activeTab] ? 1 : -1,
     });
   }, []);
 
@@ -565,35 +429,134 @@ const AppContent: React.FC = () => {
     [getNotesForLesson]
   );
 
-  const handleImportReplace = useCallback(
-    (data: UniScheduleBackupData, meta?: BackupImportMeta) => {
-      replaceRecords(data.attendance);
-      if (!meta?.isPartialAttendanceOnly) {
-        updateSettings(data.settings);
-        replaceNotes(data.notes);
-        replaceDeadlines(data.deadlines);
+  // V5-045: Crash recovery already ran synchronously in src/main.tsx BEFORE React mounted;
+  // here we only consume the result to display the reassurance toast.
+  useEffect(() => {
+    const recovery = consumeStartupRecoveryResult();
+    if (recovery?.recovered) {
+      toast.info('Відновлено стан після перерваного імпорту', {
+        description: 'Попередні дані збережено без змін. За потреби повторіть імпорт резервної копії.',
+      });
+    }
+  }, [toast]);
+
+  const applyBackupImport = useCallback(
+    (
+      mode: 'replace' | 'merge',
+      data: UniScheduleBackupData,
+      meta?: BackupImportMeta
+    ): RecoverableWriteResult => {
+      const { writes, nextSettingsPayload, shouldUpdateSettings, shouldUpdateNotes,
+        shouldUpdateDeadlines, shouldUpdateAcademic, restoredPushPrefs } = prepareBackupWritePlan(
+        mode, data, meta,
+        { records, settings, notes, deadlines, completions: academicCalendar.completions,
+          seenReleases: readStorage<string[]>('uni_schedule_seen_releases_v1', []) },
+        DEFAULT_SETTINGS,
+      );
+
+      // Apply all portable storage writes with pre-import snapshot, verification, and rollback on failure
+      const writeResult = applyRecoverableStorageWrites(writes);
+      if (!writeResult.ok) {
+        return writeResult;
       }
+
+      // V5-047 & V5-048: Only update push-restored flag & seenReleaseIds AFTER writeResult.ok
+      if (restoredPushPrefs && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('uni_schedule_backup_push_restored_v1', '1');
+        } catch {
+          // ignore
+        }
+      }
+      if (writes.uni_schedule_seen_releases_v1) {
+        try {
+          setSeenReleaseIds(JSON.parse(writes.uni_schedule_seen_releases_v1) as string[]);
+        } catch {
+          // ignore
+        }
+      }
+
+      // Commit into React state & trigger safe background sync under this installation's own identity
+      if (mode === 'replace') {
+        replaceRecords(data.attendance);
+      } else {
+        mergeRecords(data.attendance);
+      }
+
+      if (shouldUpdateSettings) {
+        if (mode === 'replace') replaceSettings(nextSettingsPayload);
+        else updateSettings(nextSettingsPayload);
+      }
+      if (shouldUpdateNotes) {
+        if (mode === 'replace') replaceNotes(data.notes);
+        else mergeNotes(data.notes);
+      }
+      if (shouldUpdateDeadlines) {
+        if (mode === 'replace') replaceDeadlines(data.deadlines);
+        else mergeDeadlines(data.deadlines);
+      }
+      if (shouldUpdateAcademic && data.academicCompletions) {
+        if (mode === 'replace') academicCalendar.replaceCompletions(data.academicCompletions);
+        else academicCalendar.mergeCompletions(data.academicCompletions);
+      }
+      if (restoredPushPrefs && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(PUSH_PREFS_UPDATED_EVENT));
+      }
+
+      return writeResult;
     },
-    [replaceRecords, updateSettings, replaceNotes, replaceDeadlines]
+    [
+      records,
+      settings,
+      notes,
+      deadlines,
+      academicCalendar,
+      replaceRecords,
+      mergeRecords,
+      updateSettings,
+      replaceSettings,
+      replaceNotes,
+      mergeNotes,
+      replaceDeadlines,
+      mergeDeadlines,
+    ]
+  );
+
+  const handleImportReplace = useCallback(
+    (data: UniScheduleBackupData, meta?: BackupImportMeta): RecoverableWriteResult =>
+      applyBackupImport('replace', data, meta),
+    [applyBackupImport]
   );
 
   const handleImportMerge = useCallback(
-    (data: UniScheduleBackupData, meta?: BackupImportMeta) => {
-      mergeRecords(data.attendance);
-      if (!meta?.isPartialAttendanceOnly) {
-        updateSettings(data.settings);
-        mergeNotes(data.notes);
-        mergeDeadlines(data.deadlines);
-      }
-    },
-    [mergeRecords, updateSettings, mergeNotes, mergeDeadlines]
+    (data: UniScheduleBackupData, meta?: BackupImportMeta): RecoverableWriteResult =>
+      applyBackupImport('merge', data, meta),
+    [applyBackupImport]
   );
+
+  const handleClearLocal = useCallback(() => {
+    clearRecordsLocalOnly();
+    clearNotes();
+    clearDeadlines();
+    academicCalendar.clearCompletionsLocalOnly();
+  }, [clearRecordsLocalOnly, clearNotes, clearDeadlines, academicCalendar.clearCompletionsLocalOnly]);
+
+  const handleClearAccountSynced = useCallback(async () => {
+    const result = await clearSyncedAccountDataOnBackend();
+    if (!result.ok) {
+      return { ok: false as const, message: result.message };
+    }
+    clearRecordsLocalOnly();
+    academicCalendar.clearCompletionsLocalOnly();
+    return { ok: true as const };
+  }, [clearRecordsLocalOnly, academicCalendar.clearCompletionsLocalOnly]);
 
   const handleClearAll = useCallback(() => {
     clearRecords();
     clearNotes();
     clearDeadlines();
-  }, [clearRecords, clearNotes, clearDeadlines]);
+    academicCalendar.replaceCompletions({});
+  }, [clearRecords, clearNotes, clearDeadlines, academicCalendar.replaceCompletions]);
 
   const selectedDayAvailability = scheduleSource.getDateAvailability(selectedDate);
 
@@ -775,18 +738,20 @@ const AppContent: React.FC = () => {
             isHydratingRemoteProfile ? (
               <ViewSkeleton />
             ) : (
-              <FirstLaunchOnboarding
-                settings={settings}
-                onUpdate={updateSettings}
-                syncStatus={scheduleSource.syncStatus}
-                lastSyncedAt={scheduleSource.lastSyncedAt}
-                syncError={scheduleSource.syncError}
-                profileSyncStatus={profileSyncStatus}
-                profileSyncError={profileSyncError}
-                onConfirmProfileOverwrite={confirmProfileOverwrite}
-                onActivateGroupSchedule={scheduleSource.activateGroupSchedule}
-                onSyncGroupSchedule={scheduleSource.syncGroupSchedule}
-              />
+              <Suspense fallback={<ViewSkeleton />}>
+                <FirstLaunchOnboarding
+                  settings={settings}
+                  onUpdate={updateSettings}
+                  syncStatus={scheduleSource.syncStatus}
+                  lastSyncedAt={scheduleSource.lastSyncedAt}
+                  syncError={scheduleSource.syncError}
+                  profileSyncStatus={profileSyncStatus}
+                  profileSyncError={profileSyncError}
+                  onConfirmProfileOverwrite={confirmProfileOverwrite}
+                  onActivateGroupSchedule={scheduleSource.activateGroupSchedule}
+                  onSyncGroupSchedule={scheduleSource.syncGroupSchedule}
+                />
+              </Suspense>
             )
           )}
 
@@ -851,6 +816,7 @@ const AppContent: React.FC = () => {
                 onUpdateDeadline={updateDeadline}
                 onDeleteDeadline={deleteDeadline}
                 settings={settings}
+                schedule={scheduleSource.schedule}
                 todayIso={todayIso}
               />
             </Suspense>
@@ -891,9 +857,12 @@ const AppContent: React.FC = () => {
                 attendanceRecords={records}
                 notes={notes}
                 deadlines={deadlines}
+                academicCompletions={academicCalendar.completions}
                 onImportReplace={handleImportReplace}
                 onImportMerge={handleImportMerge}
                 onClearAll={handleClearAll}
+                onClearLocal={handleClearLocal}
+                onClearAccountSynced={handleClearAccountSynced}
                 syncStatus={scheduleSource.syncStatus}
                 lastSyncedAt={scheduleSource.lastSyncedAt}
                 syncError={scheduleSource.syncError}

@@ -1,0 +1,25 @@
+{
+  "implementation": "6cb64a4681b902d26182f756d4a73411a0631cf4",
+  "checks": [
+    {
+      "name": "release_behavior.py",
+      "exit": 0
+    },
+    {
+      "name": "ui_gestures.py",
+      "exit": 0
+    },
+    {
+      "name": "attendance_browser.py",
+      "exit": 0
+    },
+    {
+      "name": "run_domain_hooks.py",
+      "exit": 0
+    },
+    {
+      "name": "run_release_unmount.py",
+      "exit": 0
+    }
+  ]
+}

@@ -341,7 +341,7 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
       sub_id: 'sub-1',
       user_id: 'u-1',
       device_id: 'd-1',
-      endpoint: 'https://push.example/1',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/1',
       p256dh: 'p',
       auth: 'a',
       university_id: 'lnu',
@@ -444,7 +444,7 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
       new Request('https://api.test/api/push/subscriptions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token1}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: 'https://push.test/device-1', keys: sub1 }),
+        body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/device-1', keys: sub1 }),
       }),
       env
     );
@@ -454,7 +454,7 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
       new Request('https://api.test/api/push/subscriptions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token2}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: 'https://push.test/device-2', keys: sub2 }),
+        body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/device-2', keys: sub2 }),
       }),
       env
     );
@@ -504,7 +504,7 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
       sub_id: 'sub-filter',
       user_id: 'u-filter',
       device_id: 'd-filter',
-      endpoint: 'https://push.example/filter',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/filter',
       p256dh: 'p',
       auth: 'a',
       university_id: 'lnu',
@@ -700,7 +700,7 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
       sub_id: 'sub-ina',
       user_id: 'u-ina',
       device_id: 'd-ina',
-      endpoint: 'https://push.example/ina',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/ina',
       p256dh: 'p',
       auth: 'a',
       university_id: 'lnu',

@@ -85,29 +85,142 @@ export async function handleListDevices(
   return jsonResponse({ devices }, 200, corsHeaders);
 }
 
+export const MAX_ACTIVE_DEVICES_PER_USER = 10;
+
 export async function handleLinkDevice(
   request: Request,
   auth: AuthContext,
   env: Env,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
-  const parsed = await parseJsonBody<{ deviceName?: unknown }>(request);
+  const parsed = await parseJsonBody<{ deviceName?: unknown; replaceDeviceId?: unknown }>(request);
   if (!parsed.ok) {
     return errorResponse('BAD_REQUEST', parsed.message, 400, corsHeaders);
   }
 
   const deviceId = crypto.randomUUID();
   const deviceName = sanitizeDeviceName(parsed.data.deviceName);
+  const replaceDeviceId =
+    typeof parsed.data.replaceDeviceId === 'string' && parsed.data.replaceDeviceId.trim().length > 0
+      ? parsed.data.replaceDeviceId.trim()
+      : null;
+
+  if (replaceDeviceId) {
+    if (replaceDeviceId.length > 64) {
+      return errorResponse('BAD_REQUEST', 'Некоректний ID пристрою для заміни', 400, corsHeaders);
+    }
+    if (replaceDeviceId === auth.deviceId) {
+      return errorResponse(
+        'CANNOT_REPLACE_CURRENT_DEVICE',
+        'Не можна замінити поточний активний пристрій. Оберіть інший пристрій.',
+        400,
+        corsHeaders
+      );
+    }
+  }
+
   const syncToken = generateSyncToken();
   const tokenHash = await hashSyncToken(syncToken, resolveTokenPepper(env));
   const now = new Date().toISOString();
 
-  await env.DB.prepare(
+  // V5-063: Explicit device replacement when at cap (10) revokes the chosen old device
+  // atomically before conditional INSERT; never auto-revokes without explicit replaceDeviceId.
+  if (replaceDeviceId) {
+    const [revokeRes, insertRes] = await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE user_devices
+         SET revoked_at = ?
+         WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND id != ?`
+      ).bind(now, replaceDeviceId, auth.userId, auth.deviceId),
+      env.DB.prepare(
+        `INSERT INTO user_devices (id, user_id, device_name, token_hash, created_at, last_seen_at, revoked_at)
+         SELECT ?, ?, ?, ?, ?, ?, NULL
+         WHERE EXISTS (
+           SELECT 1
+           FROM user_devices
+           WHERE id = ? AND user_id = ? AND revoked_at = ?
+         ) AND (
+           SELECT COUNT(*)
+           FROM user_devices
+           WHERE user_id = ? AND revoked_at IS NULL
+         ) < ?`
+      ).bind(
+        deviceId,
+        auth.userId,
+        deviceName,
+        tokenHash,
+        now,
+        now,
+        replaceDeviceId,
+        auth.userId,
+        now,
+        auth.userId,
+        MAX_ACTIVE_DEVICES_PER_USER
+      ),
+    ]);
+
+    if (!revokeRes.meta?.changes) {
+      return errorResponse(
+        'NOT_FOUND',
+        'Обраний для заміни пристрій не знайдено або вже відкликано.',
+        404,
+        corsHeaders
+      );
+    }
+
+    if (!insertRes.meta?.changes) {
+      return errorResponse(
+        'DEVICE_LIMIT_EXCEEDED',
+        `Досягнуто ліміту активних пристроїв (${MAX_ACTIVE_DEVICES_PER_USER}). Відкличте старий пристрій у налаштуваннях.`,
+        400,
+        corsHeaders
+      );
+    }
+
+    return jsonResponse(
+      {
+        userId: auth.userId,
+        deviceId,
+        deviceName,
+        syncToken,
+        replacedDeviceId: replaceDeviceId,
+      },
+      201,
+      corsHeaders
+    );
+  }
+
+  // V5-063: Atomic single-statement conditional INSERT eliminates check-then-insert TOCTOU race
+  // on MAX_ACTIVE_DEVICES_PER_USER while never deleting or revoking existing devices.
+  const insertRes = await env.DB.prepare(
     `INSERT INTO user_devices (id, user_id, device_name, token_hash, created_at, last_seen_at, revoked_at)
-     VALUES (?, ?, ?, ?, ?, ?, NULL)`
+     SELECT ?, ?, ?, ?, ?, ?, NULL
+     WHERE (
+       SELECT COUNT(*)
+       FROM user_devices
+       WHERE user_id = ? AND revoked_at IS NULL
+     ) < ?`
   )
-    .bind(deviceId, auth.userId, deviceName, tokenHash, now, now)
+    .bind(
+      deviceId,
+      auth.userId,
+      deviceName,
+      tokenHash,
+      now,
+      now,
+      auth.userId,
+      MAX_ACTIVE_DEVICES_PER_USER
+    )
     .run();
+
+  if (!insertRes.meta?.changes) {
+    return errorResponse(
+      'DEVICE_LIMIT_EXCEEDED',
+      `Досягнуто ліміту активних пристроїв (${MAX_ACTIVE_DEVICES_PER_USER}). Відкличте старий пристрій у налаштуваннях.`,
+      400,
+      corsHeaders
+    );
+  }
 
   return jsonResponse(
     {

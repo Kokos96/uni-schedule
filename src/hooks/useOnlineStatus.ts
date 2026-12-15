@@ -42,6 +42,37 @@ export interface UseOnlineStatusResult {
   dismissUpdate: () => void;
 }
 
+export interface ControllerChangeDecisionInput {
+  hadControllerAtMount: boolean;
+  userRequestedUpdate: boolean;
+  alreadyReloading: boolean;
+}
+
+export interface ControllerChangeDecision {
+  shouldReload: boolean;
+  reason: string;
+}
+
+/**
+ * Pure decision function for Service Worker `controllerchange` handling (W1A-07 / V5-039).
+ * Explicit user-confirmed update ALWAYS takes precedence over `!hadControllerAtMount`
+ * so first-visit sessions never deadlock when a subsequent SW update is applied.
+ */
+export function resolveControllerChangeAction(
+  input: ControllerChangeDecisionInput
+): ControllerChangeDecision {
+  if (input.alreadyReloading) {
+    return { shouldReload: false, reason: 'ignored:already-reloading' };
+  }
+  if (input.userRequestedUpdate) {
+    return { shouldReload: true, reason: 'user-confirmed-update' };
+  }
+  if (!input.hadControllerAtMount) {
+    return { shouldReload: false, reason: 'ignored:no-initial-controller' };
+  }
+  return { shouldReload: false, reason: 'ignored:unsolicited-controllerchange' };
+}
+
 /** Track network connectivity and Service Worker update availability safely without reload loops. */
 export const useOnlineStatus = (): UseOnlineStatusResult => {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -112,17 +143,17 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
       diag.controllerChangeCount += 1;
       diag.lastEventAtMs = Math.round(performance.now());
 
-      if (!hadControllerAtMount) {
-        diag.reloadReasons.push('ignored:no-initial-controller');
+      const decision = resolveControllerChangeAction({
+        hadControllerAtMount,
+        userRequestedUpdate: userRequestedUpdateRef.current,
+        alreadyReloading: reloadingRef.current,
+      });
+      if (!decision.shouldReload) {
+        diag.reloadReasons.push(decision.reason);
         return;
       }
-      if (!userRequestedUpdateRef.current) {
-        diag.reloadReasons.push('ignored:unsolicited-controllerchange');
-        return;
-      }
-      if (reloadingRef.current) return;
       reloadingRef.current = true;
-      diag.reloadReasons.push('user-confirmed-update');
+      diag.reloadReasons.push(decision.reason);
       window.location.reload();
     };
 
@@ -144,14 +175,35 @@ export const useOnlineStatus = (): UseOnlineStatusResult => {
   }, []);
 
   const applyUpdate = useCallback(() => {
+    if (reloadingRef.current) return;
     userRequestedUpdateRef.current = true;
     setUpdateAvailable(false);
     if (typeof window !== 'undefined') {
       window.__pendingSwUpdate = null;
     }
+    const waiting = activeWaitingWorkerRef.current;
+    if (waiting && waiting.state === 'redundant' && typeof window !== 'undefined') {
+      reloadingRef.current = true;
+      const diag = getUpdateDiag();
+      diag.reloadReasons.push('redundant-worker-fallback');
+      window.location.reload();
+      return;
+    }
     if (applyUpdateRef.current) {
       applyUpdateRef.current();
+      // Safety fallback if controllerchange stalls after explicit user confirmation
+      if (typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          if (!reloadingRef.current && userRequestedUpdateRef.current) {
+            reloadingRef.current = true;
+            const diag = getUpdateDiag();
+            diag.reloadReasons.push('user-confirmed-timeout-fallback');
+            window.location.reload();
+          }
+        }, 2500);
+      }
     } else if (typeof window !== 'undefined') {
+      reloadingRef.current = true;
       const diag = getUpdateDiag();
       diag.reloadReasons.push('direct-apply-fallback');
       window.location.reload();

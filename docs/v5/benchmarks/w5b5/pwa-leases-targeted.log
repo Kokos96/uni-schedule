@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: W5B3-D (V5-042 & V5-051): SW handleNavigation preserves SHELL_CACHE & CHECK_OFFLINE_READY checks actual manifest URLs
+ok 1 - W5B3-D (V5-042 & V5-051): SW handleNavigation preserves SHELL_CACHE & CHECK_OFFLINE_READY checks actual manifest URLs
+  ---
+  duration_ms: 22.11732
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-051): readJsonBody enforces UTF-8 byte cap on multibyte Cyrillic payloads
+ok 2 - W5B3-D (V5-051): readJsonBody enforces UTF-8 byte cap on multibyte Cyrillic payloads
+  ---
+  duration_ms: 3.943938
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-051): computeDeadlineCounts updates overdueCount accurately across midnight rollover
+ok 3 - W5B3-D (V5-051): computeDeadlineCounts updates overdueCount accurately across midnight rollover
+  ---
+  duration_ms: 0.567159
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-059): ChristmasMagicSplash uses reactive matchMedia matching DesktopWinterFrame (700px+)
+ok 4 - W5B3-D (V5-059): ChristmasMagicSplash uses reactive matchMedia matching DesktopWinterFrame (700px+)
+  ---
+  duration_ms: 0.29602
+  type: 'test'
+  ...
+# Subtest: W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+ok 5 - W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+  ---
+  duration_ms: 26.516132
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 622.66457

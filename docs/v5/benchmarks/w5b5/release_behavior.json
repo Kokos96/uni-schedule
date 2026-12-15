@@ -1,0 +1,24 @@
+{
+  "implementation": "097612b",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "viewport": "mobile",
+      "coldDeepLink": "PASS",
+      "seenAfterClose": "PASS",
+      "swHistoryMessage": "PASS",
+      "offlineDeepLink": "PASS",
+      "noModalCollision": true,
+      "pageErrors": []
+    },
+    {
+      "viewport": "desktop",
+      "coldDeepLink": "PASS",
+      "seenAfterClose": "PASS",
+      "swHistoryMessage": "PASS",
+      "offlineDeepLink": "PASS",
+      "noModalCollision": true,
+      "pageErrors": []
+    }
+  ]
+}

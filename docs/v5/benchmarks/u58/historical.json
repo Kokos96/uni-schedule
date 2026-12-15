@@ -1,0 +1,79 @@
+{
+  "mode": "historical",
+  "legs": [
+    {
+      "target": "B",
+      "version": "v39",
+      "shell": [
+        true,
+        "/assets/index-CaqBWEDY.js"
+      ],
+      "cache": [
+        "rozklad-shell-v39",
+        "rozklad-assets-v39"
+      ],
+      "dataEqual": true,
+      "waitingReload": true
+    }
+  ],
+  "oldTabErrors": [],
+  "failedRequests": [
+    {
+      "url": "http://127.0.0.1:4284/assets/SettingsView-DsNINtJH.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/ArrowUpRight.es-CY3TbbrI.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/ClockCounterClockwise.es-Dbi_I5TT.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/ModalDrawer-CtS4iejJ.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/useBottomSheetSwipe-C8bwy6FO.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/Trash.es-CGROGtUV.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/Users.es-XXS7fIQq.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/UniversitySelectorCard-BsKqch_w.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/registry-DjTu2VqH.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/CaretDown.es-C2WgP35P.js",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://127.0.0.1:4284/assets/MagnifyingGlass.es-ChoCRES8.js",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "trace": [
+    {
+      "phase": "before-update",
+      "target": "B",
+      "version": "qa-D"
+    }
+  ],
+  "cacheKeysAfterActivation": [
+    "rozklad-shell-v39",
+    "rozklad-assets-v39"
+  ],
+  "result": "FAIL",
+  "error": "Locator.wait_for: Timeout 10000ms exceeded.\nCall log:\n  - waiting for get_by_test_id(\"backup-copy-btn\") to be visible\n"
+}

@@ -34,33 +34,52 @@ interface EligibleRecipientRow {
   attempt_count: number | null;
 }
 
-/** Constant-time string comparison for admin token verification. */
-function timingSafeEqualString(a: string, b: string): boolean {
-  if (a.length !== b.length || a.length === 0) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+/**
+ * Constant-time secret verification over fixed-size (minimum 256-byte) buffers.
+ * Eliminates early-return length-oracle leaks and uses native Web Crypto
+ * `crypto.subtle.timingSafeEqual` on Cloudflare Workers.
+ */
+export function timingSafeEqualSecret(supplied: string, expected: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(supplied);
+  const bBytes = encoder.encode(expected);
+  const compareLen = Math.max(256, aBytes.length, bBytes.length);
+  const aBuf = new Uint8Array(compareLen);
+  const bBuf = new Uint8Array(compareLen);
+  aBuf.set(aBytes);
+  bBuf.set(bBytes);
+
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: ArrayBufferView | ArrayBuffer, b: ArrayBufferView | ArrayBuffer) => boolean;
+  };
+  let bytesEqual: boolean;
+  if (typeof subtle.timingSafeEqual === 'function') {
+    bytesEqual = subtle.timingSafeEqual(aBuf, bBuf);
+  } else {
+    let diff = 0;
+    for (let i = 0; i < compareLen; i += 1) {
+      diff |= aBuf[i]! ^ bBuf[i]!;
+    }
+    bytesEqual = diff === 0;
   }
-  return diff === 0;
+
+  return bytesEqual && aBytes.length > 0 && aBytes.length === bBytes.length;
 }
 
 function authorizeReleaseAdmin(
   request: Request,
   env: Env
 ): { ok: true } | { ok: false; status: number; code: string; message: string } {
-  const expected = env.RELEASE_ADMIN_TOKEN?.trim();
-  if (!expected) {
-    return {
-      ok: false,
-      status: 503,
-      code: 'ADMIN_DISABLED',
-      message: 'Механізм публікації релізів не активовано на сервері',
-    };
-  }
+  const expected = env.RELEASE_ADMIN_TOKEN?.trim() ?? '';
   const authHeader = request.headers.get('Authorization') ?? '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const supplied = match?.[1]?.trim() ?? '';
-  if (!supplied || !timingSafeEqualString(supplied, expected)) {
+
+  // V5-010: Eliminate 503 ADMIN_DISABLED configuration oracle — always execute constant-time
+  // comparison and return identical 401 UNAUTHORIZED whether admin token is unset, missing, or wrong.
+  const compareTarget = expected || '__unconfigured_admin_token_sentinel__';
+  const matches = timingSafeEqualSecret(supplied, compareTarget);
+  if (!expected || !supplied || !matches) {
     return {
       ok: false,
       status: 401,
@@ -77,8 +96,9 @@ function authorizeReleaseAdmin(
  */
 export async function resolveMergedReleases(
   env: Env,
-  options: { includeDraft?: boolean } = {}
+  options: { includeDraft?: boolean; catalog?: readonly ReleaseEntry[] } = {}
 ): Promise<Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }>> {
+  const baseCatalog = options.catalog ?? RELEASES_CATALOG;
   const dbRowsByVersion = new Map<string, DbReleaseRow>();
   try {
     const res = await env.DB.prepare(
@@ -92,7 +112,7 @@ export async function resolveMergedReleases(
     // Graceful degradation if table is not yet migrated (rollback / pre-0010 compatibility)
   }
 
-  const merged: Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }> = RELEASES_CATALOG.map((entry) => {
+  const merged: Array<ReleaseEntry & { eligibilityCutoffAt?: string | null }> = baseCatalog.map((entry) => {
     const override = dbRowsByVersion.get(entry.version);
     if (!override) return entry;
     return {
@@ -222,7 +242,10 @@ export async function handleAdminPublishRelease(
      ON CONFLICT(id) DO UPDATE SET
        publication_status = excluded.publication_status,
        published_at = excluded.published_at,
-       eligibility_cutoff_at = COALESCE(releases.eligibility_cutoff_at, excluded.eligibility_cutoff_at),
+       eligibility_cutoff_at = CASE
+         WHEN excluded.publication_status = 'draft' THEN NULL
+         ELSE COALESCE(releases.eligibility_cutoff_at, excluded.eligibility_cutoff_at)
+       END,
        github_release_url = COALESCE(excluded.github_release_url, releases.github_release_url),
        updated_at = excluded.updated_at`
   )

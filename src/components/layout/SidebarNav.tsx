@@ -7,7 +7,7 @@ import {
   ChartPieSlice,
   CheckSquare,
   Desktop,
-  Gear,
+  GearSix,
   Moon,
   Sun,
   type Icon as PhosphorIcon,
@@ -45,7 +45,7 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { id: 'deadlines', label: 'Дедлайни', Icon: CheckSquare, shortcut: '2' },
   { id: 'stats', label: 'Статистика', Icon: ChartPieSlice, shortcut: '3' },
   { id: 'directory', label: 'Довідник', Icon: AddressBook, shortcut: '4' },
-  { id: 'settings', label: 'Опції', Icon: Gear, shortcut: '5' },
+  { id: 'settings', label: 'Опції', Icon: GearSix, shortcut: '5' },
 ];
 
 const THEME_LABELS: Record<ThemeMode, { label: string; Icon: PhosphorIcon }> = {
@@ -154,7 +154,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
         <div className="mt-3">
           <span className="inline-flex items-center rounded-md border border-line bg-surface-elevated/85 px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.04em] text-ink-secondary">
-            {settings.scheduleSourceMode === 'live' && settings.universityProfile?.groupName ? `${settings.universityProfile.groupName} · Підгр. ${settings.subgroup}` : `ФЕП-33с · ${({ sp: 'СП', oit: 'ОІТ', rks: 'РКС', rkt: 'РКТ' } as Record<string, string>)[settings.department] ?? settings.department.toUpperCase()} · Підгр. ${settings.subgroup}`}
+            {settings.scheduleSourceMode === 'live' && settings.universityProfile?.groupName
+              ? `${settings.universityProfile.groupName} · Підгр. ${settings.subgroup}`
+              : settings.scheduleSourceMode === 'unconfigured'
+                ? 'Оберіть групу'
+                : settings.scheduleSourceMode === 'manual'
+                  ? `Власний розклад · Підгр. ${settings.subgroup}`
+                  : `ФЕП-33с · ${({ sp: 'СП', oit: 'ОІТ', rks: 'РКС', rkt: 'РКТ' } as Record<string, string>)[settings.department] ?? settings.department.toUpperCase()} · Підгр. ${settings.subgroup}`}
           </span>
         </div>
       </div>

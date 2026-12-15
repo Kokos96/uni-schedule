@@ -129,7 +129,7 @@ describe('v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)', 
     assert.doesNotMatch(notice.short, /Дані сесії часткові/);
 
     const source = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/schedule/AcademicExperience.tsx'),
+      path.resolve(process.cwd(), 'src/components/schedule/AcademicSessionSheet.tsx'),
       'utf8',
     );
     assert.match(source, /getAcademicCoverageNotice\(/);
@@ -152,6 +152,9 @@ describe('v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)', 
       isEventCompleted: (id) => Boolean(completions[id as keyof typeof completions]?.completed),
       toggleEventCompleted: () => {},
       refresh: async () => {},
+      replaceCompletions: () => {},
+      mergeCompletions: () => {},
+      clearCompletionsLocalOnly: () => {},
     };
 
     const html = renderToStaticMarkup(createElement(DirectoryView, {

@@ -1,13 +1,21 @@
 {
   "name": "uni-schedule",
   "private": true,
-  "version": "4.4.2",
+  "version": "5.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0 <23.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test:unit": "npx tsx --test tests/unit/*.test.ts tests/unit/*.test.tsx",
+    "typecheck:tests": "node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit",
+    "typecheck:api": "npm --prefix workers/api run typecheck",
+    "lint:static": "node scripts/static-quality-gate.mjs",
+    "test:unit": "tsx --test tests/unit/*.test.ts tests/unit/*.test.tsx",
+    "test:api": "tsx --test workers/api/tests/*.test.ts",
+    "check:all": "npm run typecheck && npm run typecheck:tests && npm run typecheck:api && npm run lint:static && npm run test:unit && npm run test:api && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -19,13 +27,16 @@
     "tailwind-merge": "^2.6.1"
   },
   "devDependencies": {
+    "@types/node": "22.15.3",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
     "autoprefixer": "^10.4.20",
+    "esbuild": "^0.28.2",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
-    "typescript": "~5.6.2",
-    "vite": "^5.4.10"
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "^8.4.2"
   }
 }

@@ -186,7 +186,86 @@ export async function readProfileFromBackend(): Promise<ProfileReadResult> {
   return { status: 'ok', profile: data.profile };
 }
 
-export async function fetchProfileFromBackend(): Promise<RemoteStudentProfile | null> {
-  const result = await readProfileFromBackend();
-  return result.status === 'ok' ? result.profile : null;
+export interface RemoteDeviceInfo {
+  id: string;
+  deviceName: string;
+  createdAt: string;
+  lastSeenAt: string;
+  revokedAt: string | null;
+  isCurrent: boolean;
+}
+
+export async function listDevicesFromBackend(): Promise<
+  | { status: 'ok'; devices: RemoteDeviceInfo[] }
+  | { status: 'unauthorized' | 'unavailable' }
+> {
+  const apiBaseUrl = getApiBaseUrl();
+  const auth = getStoredDeviceAuth();
+  if (!apiBaseUrl || !auth?.syncToken) return { status: 'unavailable' };
+
+  const res = await fetch(`${apiBaseUrl}/api/devices`, {
+    headers: { Authorization: `Bearer ${auth.syncToken}` },
+    cache: 'no-store',
+  });
+  if (res.status === 401) return { status: 'unauthorized' };
+  if (!res.ok) return { status: 'unavailable' };
+  const data = (await res.json().catch(() => null)) as { devices?: RemoteDeviceInfo[] } | null;
+  return Array.isArray(data?.devices)
+    ? { status: 'ok', devices: data.devices }
+    : { status: 'unavailable' };
+}
+
+export async function revokeDeviceOnBackend(
+  deviceId: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const apiBaseUrl = getApiBaseUrl();
+  const auth = getStoredDeviceAuth();
+  if (!apiBaseUrl || !auth?.syncToken) {
+    return { ok: false, message: 'Пристрій не підключено до сервера синхронізації.' };
+  }
+  const res = await fetch(`${apiBaseUrl}/api/devices/${encodeURIComponent(deviceId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${auth.syncToken}` },
+  });
+  if (res.ok) return { ok: true };
+  const payload = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+  return { ok: false, message: payload?.error?.message ?? 'Не вдалося відкликати пристрій.' };
+}
+
+export async function clearSyncedAccountDataOnBackend(): Promise<
+  | { ok: true; clearedAt: string; attendanceTombstoned: number; completionsTombstoned: number }
+  | { ok: false; message: string }
+> {
+  const apiBaseUrl = getApiBaseUrl();
+  const auth = getStoredDeviceAuth();
+  if (!apiBaseUrl || !auth?.syncToken) {
+    return { ok: false, message: 'Потрібне активне підключення та авторизований пристрій.' };
+  }
+  const res = await fetch(`${apiBaseUrl}/api/account/clear-synced-data`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${auth.syncToken}`,
+    },
+    body: JSON.stringify({ confirm: 'DELETE_SYNCED_DATA' }),
+  });
+  const payload = (await res.json().catch(() => null)) as {
+    cleared?: boolean;
+    clearedAt?: string;
+    attendanceTombstoned?: number;
+    completionsTombstoned?: number;
+    error?: { message?: string };
+  } | null;
+  if (!res.ok || !payload?.cleared) {
+    return {
+      ok: false,
+      message: payload?.error?.message ?? 'Не вдалося видалити синхронізовані дані на сервері.',
+    };
+  }
+  return {
+    ok: true,
+    clearedAt: payload.clearedAt ?? new Date().toISOString(),
+    attendanceTombstoned: payload.attendanceTombstoned ?? 0,
+    completionsTombstoned: payload.completionsTombstoned ?? 0,
+  };
 }

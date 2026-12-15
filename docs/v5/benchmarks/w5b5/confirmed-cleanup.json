@@ -1,0 +1,80 @@
+{
+  "removed": [
+    {
+      "path": "src/components/deadlines/DeadlineFormModal.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/deadlines/DeadlinesView.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/directory/DirectoryView.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/schedule/LessonDeadlineTab.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/schedule/LessonNoteTab.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/schedule/LessonNotesDrawer.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/schedule/ScheduleView.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/settings/AppearanceSettingsSection.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/settings/ProfileSettingsSection.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/stats/StatsView.tsx",
+      "symbol": "ignored SegmentedControl layoutId input",
+      "count": 1
+    },
+    {
+      "path": "src/components/ui/SegmentedControl.tsx",
+      "symbol": "layoutId?: string (never destructured/read)"
+    },
+    {
+      "path": "src/hooks/useTheme.ts",
+      "symbol": "unused _isChristmas argument"
+    },
+    {
+      "path": "src/index.css",
+      "symbol": "unused @keyframes hybrid25-dome-reveal"
+    }
+  ],
+  "retained": [
+    {
+      "path": "src/utils/releaseTracking.ts",
+      "reason": "backwards compatibility facade still imported by tests; keep public contract"
+    },
+    {
+      "path": "public/favicon.ico",
+      "reason": "public/sw.js still explicitly handles root favicon URL; dynamic browser/legacy references not disproved"
+    },
+    {
+      "path": "src/utils/cn.ts",
+      "reason": "active UI callers; clsx/tailwind-merge retained"
+    }
+  ]
+}

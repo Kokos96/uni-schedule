@@ -1,0 +1,96 @@
+{
+  "implementation": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+  "checks": [
+    {
+      "name": "root-ci",
+      "exit": 0,
+      "wallSeconds": 7.004149899999902
+    },
+    {
+      "name": "api-ci",
+      "exit": 0,
+      "wallSeconds": 8.724824500000068
+    },
+    {
+      "name": "root-audit",
+      "exit": 0,
+      "wallSeconds": 0.6607538999996905
+    },
+    {
+      "name": "api-audit",
+      "exit": 0,
+      "wallSeconds": 0.6714848000001439
+    },
+    {
+      "name": "root-runtime-audit",
+      "exit": 0,
+      "wallSeconds": 0.6700433000005432
+    },
+    {
+      "name": "api-runtime-audit",
+      "exit": 0,
+      "wallSeconds": 0.33329930000036256
+    },
+    {
+      "name": "frontend-types",
+      "exit": 0,
+      "wallSeconds": 6.13510210000004
+    },
+    {
+      "name": "test-script-types",
+      "exit": 0,
+      "wallSeconds": 12.08976370000073
+    },
+    {
+      "name": "api-types",
+      "exit": 0,
+      "wallSeconds": 2.243314599999394
+    },
+    {
+      "name": "static",
+      "exit": 0,
+      "wallSeconds": 0.30768780000016704
+    },
+    {
+      "name": "frontend-tests",
+      "exit": 0,
+      "wallSeconds": 7.904168499999287
+    },
+    {
+      "name": "backend-tests",
+      "exit": 0,
+      "wallSeconds": 2.858382299999903
+    },
+    {
+      "name": "build",
+      "exit": 0,
+      "wallSeconds": 10.797244699999283
+    },
+    {
+      "name": "wrangler-dry-run",
+      "exit": 0,
+      "wallSeconds": 3.093113699999776
+    },
+    {
+      "name": "diff",
+      "exit": 0,
+      "wallSeconds": 0.17007190000003902
+    },
+    {
+      "name": "root-typechecked-files",
+      "exit": 0,
+      "wallSeconds": 1.9997493999999278
+    },
+    {
+      "name": "api-typechecked-files",
+      "exit": 0,
+      "wallSeconds": 1.779927399999906
+    },
+    {
+      "name": "local-workers-api",
+      "exit": 0,
+      "wallSeconds": 25.483527700000195
+    }
+  ],
+  "result": "PASS"
+}

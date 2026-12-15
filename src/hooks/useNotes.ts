@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LessonNote, SaveNoteInput } from '../types/notes';
-import { mergeByIdWithTimestamp } from '../utils/backup';
+import { mergeByIdWithTimestamp } from '../utils/backupMerge';
 import { isValidIsoDate } from '../utils/date';
 import { generateId, readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 

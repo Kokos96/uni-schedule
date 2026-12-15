@@ -1,12 +1,15 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { Suspense, lazy, useLayoutEffect, useRef } from 'react';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
 import { Desktop, Moon, Sun, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { ResolvedUserSettings, ThemeMode } from '../../types';
 import { ChristmasGarland } from '../seasonal/ChristmasGarland';
-import { SnowfallLayer } from '../seasonal/SnowfallLayer';
 import { SidebarNav, type TabType } from './SidebarNav';
 import type { LaunchPhase } from './AppSplash';
+
+const SnowfallLayer = lazy(() =>
+  import('../seasonal/SnowfallLayer').then((m) => ({ default: m.SnowfallLayer }))
+);
 
 export interface AppShellProps {
   currentTab: TabType;
@@ -160,7 +163,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Single controlled Canvas snowfall layer across the entire application */}
       {isChristmas && snowfall !== 'off' && (
-        <SnowfallLayer intensity={snowfall} isDark={isDarkTheme} />
+        <Suspense fallback={null}>
+          <SnowfallLayer intensity={snowfall} isDark={isDarkTheme} />
+        </Suspense>
       )}
 
       {/* Mobile / Tablet Bottom Dock Slot */}

@@ -78,6 +78,8 @@ export interface Lesson {
   parallelOptionKey?: string;
   /** Optional parenthetical variant key (`var_...`), e.g. language variant. */
   parallelVariantKey?: string;
+  /** Lesson lifecycle status propagated from university adapter (defaults to 'active'). */
+  status?: 'active' | 'cancelled' | 'rescheduled' | 'room_changed';
 }
 
 export interface ScheduleDay {

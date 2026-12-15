@@ -1,0 +1,15 @@
+types 0
+test-types 2
+api-types 0
+static 0
+frontend 0
+backend 1
+local 0
+audit 0
+audit-api 0
+final-test-types 0
+final-frontend 0
+final-backend 0
+final-import 0
+diff-check 0
+browser-acceptance 0

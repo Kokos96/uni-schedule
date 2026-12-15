@@ -1,0 +1,4 @@
+
+> uni-schedule@4.4.2 typecheck
+> tsc --noEmit
+

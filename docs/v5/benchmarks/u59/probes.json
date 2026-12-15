@@ -1,0 +1,348 @@
+{
+  "plans": {
+    "university_groups": [
+      "SEARCH university_groups USING INDEX sqlite_autoindex_university_groups_1 (id=?)"
+    ],
+    "academic_events": [
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "academic_sources": [
+      "SEARCH academic_sources USING INDEX idx_academic_sources_uni_faculty (university_id=? AND faculty_id=?)"
+    ]
+  },
+  "extra": [
+    {
+      "group": "Іна-35",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:Іна-35",
+      "calls": 5,
+      "rows": 6,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": " ІНА-35с ",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНА-35с",
+      "calls": 3,
+      "rows": 7,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "IHA-35c",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНА-35с",
+      "calls": 4,
+      "rows": 7,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "ІНА–35с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНА–35с",
+      "calls": 5,
+      "rows": 6,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "ІНАМ-21с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21с",
+      "calls": 3,
+      "rows": 10,
+      "source": "PARTIAL",
+      "personal": 3,
+      "owners": [
+        "1007"
+      ],
+      "exams": 0,
+      "credits": 3,
+      "upcoming": 0
+    },
+    {
+      "group": "IHAМ-21c",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21с",
+      "calls": 4,
+      "rows": 10,
+      "source": "PARTIAL",
+      "personal": 3,
+      "owners": [
+        "1007"
+      ],
+      "exams": 0,
+      "credits": 3,
+      "upcoming": 0
+    },
+    {
+      "group": "ІНАМ 21с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ 21с",
+      "calls": 5,
+      "rows": 6,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "ІНАМ’21с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ’21с",
+      "calls": 5,
+      "rows": 6,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "ІНАМ-21з",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21з",
+      "calls": 5,
+      "rows": 6,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "group": "ФЕП-33с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ФЕП-33с",
+      "calls": 3,
+      "rows": 16,
+      "source": "PARTIAL",
+      "personal": 9,
+      "owners": [
+        "1005"
+      ],
+      "exams": 3,
+      "credits": 6,
+      "upcoming": 9
+    },
+    {
+      "group": "ІНАМ-21с",
+      "facultyId": "1005",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21с",
+      "calls": 3,
+      "rows": 10,
+      "source": "PARTIAL",
+      "personal": 3,
+      "owners": [
+        "1007"
+      ],
+      "exams": 0,
+      "credits": 3,
+      "upcoming": 0
+    },
+    {
+      "group": "МВП-33с",
+      "facultyId": "1010",
+      "status": 200,
+      "groupId": "lnu:МВП-33с",
+      "calls": 3,
+      "rows": 10,
+      "source": "PARTIAL",
+      "personal": 3,
+      "owners": [
+        "1010"
+      ],
+      "exams": 3,
+      "credits": 0,
+      "upcoming": 3
+    },
+    {
+      "group": "МВП-33с",
+      "facultyId": "1021",
+      "status": 200,
+      "groupId": "lnu:МВП-33с",
+      "calls": 3,
+      "rows": 9,
+      "source": "NOT_PUBLISHED",
+      "personal": 3,
+      "owners": [
+        "1010"
+      ],
+      "exams": 3,
+      "credits": 0,
+      "upcoming": 3
+    },
+    {
+      "fail": "no such table: academic_events",
+      "group": "ІНАМ-21с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21с",
+      "calls": 1,
+      "rows": 1,
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    },
+    {
+      "fail": "isolated database outage",
+      "group": "ІНАМ-21с",
+      "facultyId": "1007",
+      "status": 503,
+      "calls": 1,
+      "rows": 1,
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0
+    }
+  ],
+  "html": {
+    "ina35s-2026-11-26": {
+      "count": 172,
+      "types": [
+        "ПрС",
+        "Л"
+      ]
+    },
+    "fep33s-2026-11-23": {
+      "count": 24,
+      "types": [
+        "Л",
+        "Лаб"
+      ]
+    }
+  },
+  "kyiv": "2027-01-01",
+  "matched": 1752,
+  "conflicts": [
+    {
+      "group": "МВП-33с",
+      "facultyId": "1021",
+      "status": 200,
+      "groupId": "lnu:МВП-33с",
+      "calls": 3,
+      "rows": 9,
+      "source": "NOT_PUBLISHED",
+      "personal": 3,
+      "owners": [
+        "1010"
+      ],
+      "exams": 3,
+      "credits": 0,
+      "upcoming": 3,
+      "catalog": "1021",
+      "owner": "1010",
+      "course": 3
+    }
+  ],
+  "decemberProbes": [
+    {
+      "group": "ІНА-31с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНА-31с",
+      "calls": 3,
+      "rows": 7,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0,
+      "catalog": "1007",
+      "course": 3
+    },
+    {
+      "group": "ІНА-35с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНА-35с",
+      "calls": 3,
+      "rows": 7,
+      "source": "PARTIAL",
+      "personal": 0,
+      "owners": [],
+      "exams": 0,
+      "credits": 0,
+      "upcoming": 0,
+      "catalog": "1007",
+      "course": 3
+    },
+    {
+      "group": "ІНАМ-21с",
+      "facultyId": "1007",
+      "status": 200,
+      "groupId": "lnu:ІНАМ-21с",
+      "calls": 3,
+      "rows": 10,
+      "source": "PARTIAL",
+      "personal": 3,
+      "owners": [
+        "1007"
+      ],
+      "exams": 0,
+      "credits": 3,
+      "upcoming": 0,
+      "catalog": null,
+      "owner": "1007",
+      "course": 2
+    },
+    {
+      "group": "ФЕП-33с",
+      "facultyId": "1005",
+      "status": 200,
+      "groupId": "lnu:ФЕП-33с",
+      "calls": 3,
+      "rows": 16,
+      "source": "PARTIAL",
+      "personal": 9,
+      "owners": [
+        "1005"
+      ],
+      "exams": 3,
+      "credits": 6,
+      "upcoming": 9,
+      "catalog": "1005",
+      "owner": "1005",
+      "course": 3
+    }
+  ]
+}

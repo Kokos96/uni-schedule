@@ -1,0 +1,5 @@
+workers/api/tests/helpers/realSqliteD1.ts(3,50): error TS2307: Cannot find module 'node:sqlite' or its corresponding type declarations.
+workers/api/tests/w1a06D1Concurrency.test.ts(144,30): error TS2304: Cannot find name 'pub'.
+workers/api/tests/w1a06D1Concurrency.test.ts(154,30): error TS2304: Cannot find name 'pub'.
+workers/api/tests/w1a06D1Concurrency.test.ts(239,28): error TS2304: Cannot find name 'pub'.
+workers/api/tests/w1a06D1Concurrency.test.ts(256,32): error TS2304: Cannot find name 'pub'.

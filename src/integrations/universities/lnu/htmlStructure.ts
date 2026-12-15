@@ -25,6 +25,13 @@ export function parseHtmlStructure(html: string): HtmlElement {
       cursor = end < 0 ? html.length : end + 3;
       continue;
     }
+    // V5-022: Treat literal `<` in subject text (e.g. `n < 10`) as text unless followed by a valid tag start.
+    const nextChar = html[opening + 1] ?? '';
+    if (!/[a-zA-Z/!?]/.test(nextChar)) {
+      stack[stack.length - 1]!.children.push('<');
+      cursor = opening + 1;
+      continue;
+    }
     let end = opening + 1;
     let quote = '';
     for (; end < html.length; end += 1) {

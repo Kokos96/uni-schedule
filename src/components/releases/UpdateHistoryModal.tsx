@@ -3,6 +3,7 @@ import { ArrowUpRight } from '@phosphor-icons/react';
 import type { ReleaseEntry } from '../../data/releases';
 import { MetaChip } from '../ui/Badge';
 import { ModalDrawer } from '../ui/ModalDrawer';
+import { normalizeExternalUrl } from '../../utils/url';
 
 export interface UpdateHistoryModalProps {
   open: boolean;
@@ -59,17 +60,22 @@ export const UpdateHistoryModal: React.FC<UpdateHistoryModalProps> = ({
                         {formatDateUa(rel.publishedAt)}
                       </span>
                     </div>
-                    {rel.githubReleaseUrl && (
-                      <a
-                        href={rel.githubReleaseUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary transition-colors hover:text-amber-fg"
-                      >
-                        <span>GitHub</span>
-                        <ArrowUpRight weight="regular" className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    )}
+                    {(() => {
+                      const safeGithubUrl = rel.githubReleaseUrl
+                        ? normalizeExternalUrl(rel.githubReleaseUrl)
+                        : null;
+                      return safeGithubUrl ? (
+                        <a
+                          href={safeGithubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary transition-colors hover:text-amber-fg"
+                        >
+                          <span>GitHub</span>
+                          <ArrowUpRight weight="regular" className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : null;
+                    })()}
                   </div>
 
                   <div>

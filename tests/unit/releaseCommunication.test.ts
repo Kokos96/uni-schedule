@@ -16,19 +16,24 @@ import {
   parseReleaseDeepLink,
 } from '../../src/utils/releaseTracking';
 
-test('SemVer comparison orders numerically (4.10.0 > 4.9.0, 4.3.1 > 4.3.0) and validates format', () => {
+test('SemVer comparison orders numerically (4.10.0 > 4.9.0, 4.4.2 < 5.0.0-rc.1 < 5.0.0) and validates format', () => {
   assert.ok(compareSemver('4.10.0', '4.9.0') > 0);
   assert.ok(compareSemver('4.3.1', '4.3.0') > 0);
   assert.ok(compareSemver('5.0.0', '4.99.99') > 0);
+  assert.ok(compareSemver('5.0.0-rc.1', '4.4.2') > 0);
+  assert.ok(compareSemver('5.0.0', '5.0.0-rc.1') > 0);
+  assert.ok(compareSemver('5.0.0-rc.2', '5.0.0-rc.1') > 0);
   assert.equal(compareSemver('4.3.0', '4.3.0'), 0);
+  assert.equal(compareSemver('5.0.0-rc.1', '5.0.0-rc.1'), 0);
   assert.equal(isValidSemver('4.3.0'), true);
+  assert.equal(isValidSemver('5.0.0-rc.1'), true);
   assert.equal(isValidSemver('4.3'), false);
   assert.equal(isValidSemver('4.3.0-beta'), false);
 });
 
-test('Canonical release catalog hides draft v4.4.0 from published list and sorts newest-first', () => {
+test('Canonical release catalog hides draft v5.0.0-rc.1, includes archived 4.4.0/4.4.0.1, and sorts newest-first', () => {
   const published = getPublishedReleases();
-  assert.ok(published.length >= 10);
+  assert.ok(published.length >= 12);
   assert.equal(
     published.some((r) => r.publicationStatus === 'draft'),
     false,
@@ -41,9 +46,11 @@ test('Canonical release catalog hides draft v4.4.0 from published list and sorts
     );
   }
   const latest = getLatestPublishedRelease();
-  assert.equal(latest?.version, '4.4.2');
-  assert.equal(getReleaseByVersion('4.4.0', { includeDraft: false }), null);
-  assert.equal(getReleaseByVersion('4.4.0', { includeDraft: true })?.version, '4.4.0');
+  assert.equal(latest?.version, '5.0.0');
+  assert.equal(getReleaseByVersion('4.4.0', { includeDraft: false })?.publishedAt, '2026-12-03');
+  assert.equal(getReleaseByVersion('4.4.0.1', { includeDraft: false })?.publishedAt, '2026-12-03');
+  assert.equal(getReleaseByVersion('5.0.0-rc.1', { includeDraft: false }), null);
+  assert.equal(getReleaseByVersion('5.0.0-rc.1', { includeDraft: true })?.version, '5.0.0-rc.1');
 });
 
 test('computeReleaseViewState handles upgrade, new user onboarding, rollback, and installed < latest safely', () => {
@@ -125,7 +132,7 @@ test('mergeReleaseCatalogs merges remote updates with offline fallback and ignor
     },
   ];
   const merged = mergeReleaseCatalogs(remote);
-  assert.equal(merged[0]?.version, '4.4.2');
+  assert.equal(merged[0]?.version, '5.0.0');
   assert.equal(merged.some((r) => r.version === '4.4.0'), true);
   assert.equal(merged.some((r) => r.version === '4.5.0'), false);
   const payload = buildReleaseNotificationPayload(merged.find((r) => r.version === '4.4.0')!);
@@ -133,40 +140,40 @@ test('mergeReleaseCatalogs merges remote updates with offline fallback and ignor
 });
 
 test('handles draft-in-bundle -> API publish -> offline persistence, rollback unpublish, and skipped versions', () => {
-  // 1. Before publish: 4.4.0 is draft in RELEASES_CATALOG, so merged published catalog hides it
+  // 1. Before publish: 5.0.0-rc.1 is draft in RELEASES_CATALOG, so merged published catalog hides it
   const beforePublish = mergeReleaseCatalogs(null, getPublishedReleases());
-  assert.equal(beforePublish.some((r) => r.version === '4.4.0'), false);
+  assert.equal(beforePublish.some((r) => r.version === '5.0.0-rc.1'), false);
 
-  // 2. After CLI publishes 4.4.0 in D1, API returns 4.4.0 as published -> overrides built-in draft
-  const apiPublished440: ReleaseEntry = {
-    ...RELEASES_CATALOG.find((r) => r.version === '4.4.0')!,
+  // 2. After CLI publishes 5.0.0-rc.1 in D1, API returns it as published -> overrides built-in draft
+  const apiPublishedRc: ReleaseEntry = {
+    ...RELEASES_CATALOG.find((r) => r.version === '5.0.0-rc.1')!,
     publicationStatus: 'published',
-    publishedAt: '2026-12-01',
+    publishedAt: '2026-12-15',
   };
-  const afterPublish = mergeReleaseCatalogs([apiPublished440, ...getPublishedReleases()], getPublishedReleases());
-  assert.equal(afterPublish[0]?.version, '4.4.2');
-  assert.equal(afterPublish.find((r) => r.version === '4.4.0')?.publicationStatus, 'published');
+  const afterPublish = mergeReleaseCatalogs([apiPublishedRc, ...getPublishedReleases()], getPublishedReleases());
+  assert.equal(afterPublish[0]?.version, '5.0.0');
+  assert.equal(afterPublish.find((r) => r.version === '5.0.0-rc.1')?.publicationStatus, 'published');
 
-  // 3. Offline restart: cached published catalog (afterPublish) merged with built-in (where 4.4.0 is still draft)
-  //    MUST preserve 4.4.0 as published and never revert it to draft!
+  // 3. Offline restart: cached published catalog (afterPublish) merged with built-in (where 5.0.0-rc.1 is still draft)
+  //    MUST preserve 5.0.0-rc.1 as published and never revert it to draft!
   const offlineReload = mergeReleaseCatalogs(afterPublish, getPublishedReleases());
-  assert.equal(offlineReload[0]?.version, '4.4.2');
-  assert.equal(offlineReload.find((r) => r.version === '4.4.0')?.publicationStatus, 'published');
+  assert.equal(offlineReload[0]?.version, '5.0.0');
+  assert.equal(offlineReload.find((r) => r.version === '5.0.0-rc.1')?.publicationStatus, 'published');
 
-  // 4. Skipped multiple versions (4.0.0 -> 4.4.0): auto-shows ONLY installed 4.4.0, no stacked modals
+  // 4. Skipped multiple versions (4.0.0 -> 5.0.0-rc.1): auto-shows ONLY installed 5.0.0-rc.1, no stacked modals
   const skippedState = computeReleaseViewState({
     catalog: offlineReload,
-    installedVersion: '4.4.0',
+    installedVersion: '5.0.0-rc.1',
     lastInstalledVersion: '4.0.0',
     seenReleaseIds: ['rel_4_0_0'],
     isUnconfigured: false,
   });
-  assert.equal(skippedState.autoShowRelease?.version, '4.4.0');
+  assert.equal(skippedState.autoShowRelease?.version, '5.0.0-rc.1');
 
-  // 5. Server rollback: API stops returning draft 4.4.0 -> merge drops 4.4.0 and does not advertise rolled-back version
+  // 5. Server rollback: API stops returning draft 5.0.0-rc.1 -> merge drops it and does not advertise rolled-back version
   const afterRollback = mergeReleaseCatalogs(getPublishedReleases(), getPublishedReleases());
-  assert.equal(afterRollback[0]?.version, '4.4.2');
-  assert.equal(afterRollback.some((r) => r.version === '4.4.0'), false);
+  assert.equal(afterRollback[0]?.version, '5.0.0');
+  assert.equal(afterRollback.some((r) => r.version === '5.0.0-rc.1'), false);
 });
 
 test('Service Worker notificationclick posts OPEN_DEEP_LINK to open client, opens window on cold start, and rejects cross-origin URLs', async () => {

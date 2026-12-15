@@ -1,0 +1,224 @@
+{
+  "releaseDist": "/home/kostia/.cache/uni-u59-e6186eb/release.0NjC",
+  "scenarios": [
+    {
+      "scenario": "ІНА-35с@2026-12-15",
+      "kind": "valid",
+      "facultyId": "1007",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1007&group=%D0%86%D0%9D%D0%90-35%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ІНА-35с@2026-12-19",
+      "kind": "valid",
+      "facultyId": "1007",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1007&group=%D0%86%D0%9D%D0%90-35%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ІНА-35с@2027-01-08",
+      "kind": "valid",
+      "facultyId": "1007",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1007&group=%D0%86%D0%9D%D0%90-35%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 10,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ФЕП-33с@2026-12-15",
+      "kind": "valid",
+      "facultyId": "1005",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ФЕП-33с@2026-12-19",
+      "kind": "valid",
+      "facultyId": "1005",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ФЕП-33с@2027-01-08",
+      "kind": "valid",
+      "facultyId": "1005",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 1,
+        "cacheCount": 14,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "ІНАМ-21с@2026-11-12",
+      "kind": "valid",
+      "facultyId": "1007",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1007&group=%D0%86%D0%9D%D0%90%D0%9C-21%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 2,
+        "cacheCount": 8,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 2,
+        "cacheCount": 8,
+        "day": true,
+        "session": true,
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "МВП-33с@2026-12-19",
+      "kind": "invalid",
+      "facultyId": "1021",
+      "requests": [
+        "universityId=lnu&scopeVersion=2&facultyId=1021&group=%D0%9C%D0%92%D0%9F-33%D1%81"
+      ],
+      "pageErrors": [],
+      "online": {
+        "expectedItems": 0,
+        "cacheCount": 0,
+        "day": true,
+        "session": "absent",
+        "week": true
+      },
+      "offline": {
+        "expectedItems": 0,
+        "cacheCount": 0,
+        "day": true,
+        "session": "absent",
+        "week": true
+      },
+      "status": "PASS"
+    },
+    {
+      "scenario": "cross-faculty-poison-rejection",
+      "status": "PASS",
+      "pageErrors": []
+    },
+    {
+      "scenario": "legacy-v1-cache-quarantine-and-user-data",
+      "status": "PASS",
+      "pageErrors": []
+    },
+    {
+      "scenario": "api-503-preserves-v2-cache",
+      "status": "PASS",
+      "pageErrors": []
+    },
+    {
+      "scenario": "profile-switch-delayed-stale-response",
+      "status": "PASS",
+      "pageErrors": []
+    },
+    {
+      "scenario": "valid-empty-not-published-source",
+      "status": "PASS",
+      "pageErrors": []
+    }
+  ],
+  "passed": 13,
+  "failed": 0
+}

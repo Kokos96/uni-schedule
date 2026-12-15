@@ -1,0 +1,4 @@
+Hrafik_zal_anhl-nimfrants-ispan.-zyma_2026-1.doc d85eebe5c64971fdee7aecdbfabeb3d34289054ed72ddc814fd773225a0b498b Іна-35,36) unmatched
+Ispyty-3-kurs.pdf 4e32ac64ef1b58b0b23daefff47c9632fba75b8f55ddb1f3fec54819c5890fb3 ФЕП-33с 19.12.26 matched
+distinct event owners per group = 1 across 567 catalog conflicts ['lnu:МВП-33с']
+missing catalog faculty with events 497

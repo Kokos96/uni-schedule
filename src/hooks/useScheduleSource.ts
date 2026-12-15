@@ -1,6 +1,6 @@
 import { hasDepartmentSupportForGroup } from '../data/academicProgramRegistry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getUniversityAdapter } from '../integrations/universities/registry';
+import { isLiveUniversityId } from '../integrations/universities/meta';
 import { toAppScheduleBundle } from '../integrations/universities/normalizers/scheduleNormalizer';
 import type {
   NormalizedSchedule,
@@ -17,6 +17,8 @@ import type {
 import { formatIsoDate, getScheduleDayNumber } from '../utils/date';
 import {
   CURRENT_ACADEMIC_SEMESTER,
+  getAllowedHistoryBounds,
+  getKyivIsoDate,
   getMonthlyHistoryChunks,
   isDateWithinCurrentSemester,
   resolveHistoryChunkForDate,
@@ -181,9 +183,9 @@ export function useScheduleSource(
     return toAppScheduleBundle(cachedSchedule);
   }, [hasMatchingCache, cachedSchedule]);
 
-  const schedule = bundle ? bundle.schedule : isBuiltin ? scheduleData : [];
-  const teachers = bundle ? bundle.teachers : isBuiltin ? teachersData : [];
-  const classrooms = bundle ? bundle.classrooms : isBuiltin ? classroomsData : [];
+  const schedule = useMemo(() => bundle ? bundle.schedule : isBuiltin ? scheduleData : [], [bundle, isBuiltin]);
+  const teachers = useMemo(() => bundle ? bundle.teachers : isBuiltin ? teachersData : [], [bundle, isBuiltin]);
+  const classrooms = useMemo(() => bundle ? bundle.classrooms : isBuiltin ? classroomsData : [], [bundle, isBuiltin]);
 
   const scheduleMap = useMemo(
     () => (bundle ? createLessonsMap(bundle.schedule) : isBuiltin ? defaultLessonsMap : new Map()),
@@ -336,6 +338,7 @@ export function useScheduleSource(
       const gen = ++requestGenRef.current;
       const isCurrent = () => !unmountedRef.current && requestGenRef.current === gen;
 
+      const { getUniversityAdapter } = await import('../integrations/universities/registry');
       const adapter = getUniversityAdapter(selection.universityId);
       if (!adapter) {
         const error = `Невідомий адаптер університету: ${selection.universityId}`;
@@ -391,8 +394,9 @@ export function useScheduleSource(
             }
             return { ok: false, error };
           }
-          const isValidData =
-            received.lessons.length > 0 || isConfirmedEmptySchedule(received);
+          const isConfirmedEmpty =
+            received.lessons.length === 0 && isConfirmedEmptySchedule(received);
+          const isValidData = received.lessons.length > 0 || isConfirmedEmpty;
           if (!isValidData) {
             const error =
               received.warnings[0] ??
@@ -404,7 +408,9 @@ export function useScheduleSource(
             return { ok: false, error };
           }
 
-          const persisted = writeCachedSchedule(received);
+          // V5-017: Persist confirmed empty windows (e.g. Winter Session / Vacation) alongside
+          // existing cached autumn lessons so coveredTo/fetchedAt advance and prevent refresh loops.
+          const persisted = writeCachedSchedule(received, { allowEmptySlice: isConfirmedEmpty });
           const merged = readCachedSchedule(selection) ?? received;
           setCachedSchedule(merged);
           setSyncStatus('synced');
@@ -495,12 +501,11 @@ export function useScheduleSource(
       setSyncStatus(restored ? 'synced' : 'idle');
       setSyncError(null);
     }
-    const adapter = getUniversityAdapter(profile.universityId);
-    if (adapter?.meta.supportStatus !== 'live') return;
+    if (!isLiveUniversityId(profile.universityId)) return;
     const refreshIfNeeded = () => {
       if (committedKeyRef.current !== committedSourceKey) return;
       if (activeActivationRef.current) return;
-      if (shouldRefreshSchedule(readCachedSchedule(profile), formatIsoDate(new Date()))) {
+      if (shouldRefreshSchedule(readCachedSchedule(profile), getKyivIsoDate())) {
         void activateGroupSchedule(profile, { background: true });
       }
     };
@@ -519,6 +524,7 @@ export function useScheduleSource(
       label: string,
       options?: { manual?: boolean; progress?: HistoryLoadProgress }
     ): Promise<boolean> => {
+      const { getUniversityAdapter } = await import('../integrations/universities/registry');
       const adapter = getUniversityAdapter(selection.universityId);
       if (!adapter || adapter.meta.supportStatus !== 'live') return false;
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -594,12 +600,12 @@ export function useScheduleSource(
       const latestLocal = readCachedSchedule(profile);
       if (isDateInScheduleCoverage(latestLocal, isoDate)) return true;
 
-      const todayIso = formatIsoDate(new Date());
+      // V5-016: Use Europe/Kyiv date & dynamic allowed history bounds (no hardcoded 2026-12-31 cutoff)
+      const todayIso = getKyivIsoDate();
       const chunk = resolveHistoryChunkForDate(
         isoDate,
         latestLocal?.coveredFrom,
-        todayIso,
-        CURRENT_ACADEMIC_SEMESTER
+        todayIso
       );
       if (!chunk) return false;
 
@@ -620,13 +626,16 @@ export function useScheduleSource(
     activeHistoryIsoRef.current = null;
     setHistoryRequestedIso(null);
     const latestLocal = readCachedSchedule(profile);
-    const todayIso = formatIsoDate(new Date());
-    const upperBound =
+    const todayIso = getKyivIsoDate();
+    const historyBounds = getAllowedHistoryBounds(todayIso);
+    const rawUpperBound =
       latestLocal?.coveredFrom && latestLocal.coveredFrom <= todayIso
         ? latestLocal.coveredFrom
         : todayIso;
+    const upperBound =
+      rawUpperBound > historyBounds.maxDate ? historyBounds.maxDate : rawUpperBound;
 
-    const allChunks = getMonthlyHistoryChunks(CURRENT_ACADEMIC_SEMESTER.startDate, upperBound);
+    const allChunks = getMonthlyHistoryChunks(historyBounds.minDate, upperBound);
     // Filter out chunks whose entire [from, to] is already covered locally
     const missingChunks = allChunks.filter((chunk) => {
       const current = readCachedSchedule(profile);
@@ -697,7 +706,7 @@ export function useScheduleSource(
     setHistoryError(null);
   }, []);
 
-  return {
+  return useMemo(() => ({
     schedule,
     teachers,
     classrooms,
@@ -733,5 +742,38 @@ export function useScheduleSource(
     loadFullSemesterHistory,
     hasDepartments: isBuiltin || hasDepartmentSupportForGroup(profile?.universityId, profile?.groupId),
     clearCachedSchedule,
-  };
+  }), [
+    schedule,
+    teachers,
+    classrooms,
+    scheduleMap,
+    teachersMap,
+    classroomsMap,
+    bundle,
+    availableElectives,
+    availableTracks,
+    availableParallelGroups,
+    parallelState,
+    isBuiltin,
+    hasMatchingCache,
+    cachedSchedule,
+    syncStatus,
+    syncError,
+    getLessonsForDate,
+    getUnfilteredParallelLessonsForDate,
+    getDateAvailability,
+    activateGroupSchedule,
+    syncGroupSchedule,
+    historyStatus,
+    historyRequestedIso,
+    historyProgress,
+    historyError,
+    availableHistoryRange,
+    isFullSemesterLoaded,
+    loadHistoryForDate,
+    loadFullSemesterHistory,
+    profile?.universityId,
+    profile?.groupId,
+    clearCachedSchedule
+  ]);
 }

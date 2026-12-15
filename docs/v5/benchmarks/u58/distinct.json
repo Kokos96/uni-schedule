@@ -1,0 +1,16 @@
+{
+  "mode": "distinct",
+  "legs": [],
+  "before": [
+    "/assets/index-CaqBWEDY.js",
+    true
+  ],
+  "newState": "redundant",
+  "after": [
+    "/assets/index-CaqBWEDY.js",
+    true
+  ],
+  "sameStorage": true,
+  "offlineRecovery": true,
+  "result": "PASS"
+}

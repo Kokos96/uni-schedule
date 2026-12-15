@@ -1,0 +1,33 @@
+{
+  "implementation": "96c58c75a9f5f88b2a419fdf8f4858736dc4c416",
+  "checks": [
+    {
+      "name": "backup_recovery_behavior.py",
+      "exit": 0
+    },
+    {
+      "name": "release_behavior.py",
+      "exit": 0
+    },
+    {
+      "name": "ui_gestures.py",
+      "exit": 0
+    },
+    {
+      "name": "attendance_browser.py",
+      "exit": 0
+    },
+    {
+      "name": "run_domain_hooks.py",
+      "exit": 0
+    },
+    {
+      "name": "run_release_unmount.py",
+      "exit": 0
+    },
+    {
+      "name": "pwa_roundtrip.py",
+      "exit": 0
+    }
+  ]
+}

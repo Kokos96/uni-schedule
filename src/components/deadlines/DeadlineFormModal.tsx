@@ -239,7 +239,6 @@ export const DeadlineFormModal: React.FC<DeadlineFormModalProps> = ({
             Пріоритет
           </span>
           <SegmentedControl<DeadlinePriority>
-            layoutId="deadline-form-priority"
             ariaLabel="Пріоритет завдання"
             fullWidth
             size="sm"

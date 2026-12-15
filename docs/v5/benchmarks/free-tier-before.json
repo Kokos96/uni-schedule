@@ -1,0 +1,791 @@
+{
+  "phase": "before",
+  "generatedAt": "2026-12-14T22:55:29.942Z",
+  "host": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "cpus": 22,
+    "totalMemGB": 7.54,
+    "migrationsApplied": 13
+  },
+  "disclaimer": "Local Node 22 + node:sqlite (in-memory SQLite 3) + mocked push HTTP 201. Cloudflare Worker CPU time is NOT MEASURED locally; local throughput/latency is NOT live Cloudflare edge performance.",
+  "endpoints": [
+    {
+      "name": "GET /api/releases (cold)",
+      "method": "GET",
+      "path": "/api/releases",
+      "status": 200,
+      "cacheControl": "public, max-age=300",
+      "cacheStatus": null,
+      "rawBytes": 27645,
+      "gzipBytes": 7171,
+      "durationMs": 3.318,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 2,
+        "batchesExecuted": 0,
+        "readStatements": 1,
+        "writeStatements": 1,
+        "totalRowsReturned": 1,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/releases (warm)",
+      "method": "GET",
+      "path": "/api/releases",
+      "status": 200,
+      "cacheControl": "public, max-age=300",
+      "cacheStatus": null,
+      "rawBytes": 27645,
+      "gzipBytes": 7171,
+      "durationMs": 0.876,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 2,
+        "batchesExecuted": 0,
+        "readStatements": 1,
+        "writeStatements": 1,
+        "totalRowsReturned": 1,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/universities",
+      "method": "GET",
+      "path": "/api/universities",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 872,
+      "gzipBytes": 453,
+      "durationMs": 0.654,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 2,
+        "batchesExecuted": 0,
+        "readStatements": 1,
+        "writeStatements": 1,
+        "totalRowsReturned": 3,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/universities/lnu/faculties",
+      "method": "GET",
+      "path": "/api/universities/lnu/faculties",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 1904,
+      "gzipBytes": 594,
+      "durationMs": 401.661,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 1,
+        "batchesExecuted": 0,
+        "readStatements": 0,
+        "writeStatements": 1,
+        "totalRowsReturned": 1,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/universities/lnu/groups",
+      "method": "GET",
+      "path": "/api/universities/lnu/groups?facultyId=1005",
+      "status": 200,
+      "cacheControl": "public, max-age=300",
+      "cacheStatus": null,
+      "rawBytes": 16248,
+      "gzipBytes": 1169,
+      "durationMs": 316.954,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 1758,
+        "batchesExecuted": 18,
+        "readStatements": 3,
+        "writeStatements": 1755,
+        "totalRowsReturned": 1768,
+        "totalRowsChanged": 1755
+      }
+    },
+    {
+      "name": "GET /api/schedule (cold)",
+      "method": "GET",
+      "path": "/api/schedule?universityId=lnu&group=%D0%A4%D0%95%D0%9F-33%D1%81",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 13882,
+      "gzipBytes": 800,
+      "durationMs": 7.206,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 3,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 1,
+        "totalRowsReturned": 47,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/schedule (warm)",
+      "method": "GET",
+      "path": "/api/schedule?universityId=lnu&group=%D0%A4%D0%95%D0%9F-33%D1%81",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 13882,
+      "gzipBytes": 800,
+      "durationMs": 1.041,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 3,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 1,
+        "totalRowsReturned": 47,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/academic/calendar (cold)",
+      "method": "GET",
+      "path": "/api/academic/calendar?universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81&scopeVersion=2",
+      "status": 200,
+      "cacheControl": "public, max-age=300",
+      "cacheStatus": null,
+      "rawBytes": 4987,
+      "gzipBytes": 484,
+      "durationMs": 1.309,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 5,
+        "batchesExecuted": 0,
+        "readStatements": 4,
+        "writeStatements": 1,
+        "totalRowsReturned": 17,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/academic/calendar (warm)",
+      "method": "GET",
+      "path": "/api/academic/calendar?universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81&scopeVersion=2",
+      "status": 200,
+      "cacheControl": "public, max-age=300",
+      "cacheStatus": null,
+      "rawBytes": 4987,
+      "gzipBytes": 484,
+      "durationMs": 1.001,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 5,
+        "batchesExecuted": 0,
+        "readStatements": 4,
+        "writeStatements": 1,
+        "totalRowsReturned": 17,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/academic/completions",
+      "method": "GET",
+      "path": "/api/academic/completions",
+      "status": 200,
+      "cacheControl": "private, no-store",
+      "cacheStatus": null,
+      "rawBytes": 18,
+      "gzipBytes": 38,
+      "durationMs": 0.88,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 4,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 2,
+        "totalRowsReturned": 2,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/profile (cold last_seen)",
+      "method": "GET",
+      "path": "/api/profile",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 307,
+      "gzipBytes": 241,
+      "durationMs": 0.718,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 3,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 1,
+        "totalRowsReturned": 3,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "GET /api/profile (throttled last_seen)",
+      "method": "GET",
+      "path": "/api/profile",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 307,
+      "gzipBytes": 241,
+      "durationMs": 0.523,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 3,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 1,
+        "totalRowsReturned": 3,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "POST /api/attendance/sync (empty pull)",
+      "method": "POST",
+      "path": "/api/attendance/sync",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 1047,
+      "gzipBytes": 215,
+      "durationMs": 0.858,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 3,
+        "batchesExecuted": 0,
+        "readStatements": 2,
+        "writeStatements": 1,
+        "totalRowsReturned": 7,
+        "totalRowsChanged": 1
+      }
+    },
+    {
+      "name": "POST /api/attendance/sync (3 mutations)",
+      "method": "POST",
+      "path": "/api/attendance/sync",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 1113,
+      "gzipBytes": 258,
+      "durationMs": 0.936,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 6,
+        "batchesExecuted": 1,
+        "readStatements": 2,
+        "writeStatements": 4,
+        "totalRowsReturned": 7,
+        "totalRowsChanged": 4
+      }
+    },
+    {
+      "name": "GET /api/push/vapid-public-key",
+      "method": "GET",
+      "path": "/api/push/vapid-public-key",
+      "status": 200,
+      "cacheControl": "no-store",
+      "cacheStatus": null,
+      "rawBytes": 103,
+      "gzipBytes": 123,
+      "durationMs": 0.26,
+      "cloudflareCpuMs": "NOT_MEASURED",
+      "d1": {
+        "statementsExecuted": 1,
+        "batchesExecuted": 0,
+        "readStatements": 0,
+        "writeStatements": 1,
+        "totalRowsReturned": 1,
+        "totalRowsChanged": 1
+      }
+    }
+  ],
+  "explainPlans": {
+    "scheduleEntriesByGroup": [
+      "SEARCH schedule_entries USING INDEX idx_schedule_entries_group_date (group_id=? AND lesson_date>?)"
+    ],
+    "academicCalendarByGroup": [
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=?)"
+    ],
+    "groupLookupByNorm": [
+      "SEARCH university_groups USING INDEX idx_university_groups_univ_norm (university_id=? AND group_name_norm=?)"
+    ],
+    "attendanceIncremental": [
+      "SEARCH attendance_records USING INDEX idx_attendance_user_server_updated (user_id=? AND server_updated_at>?)"
+    ],
+    "cronActivePushSubs": [
+      "SEARCH push_subscriptions USING INDEX idx_push_subs_active_created (fail_count<?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "cronPendingQueue": [
+      "SEARCH notification_delivery_queue USING INDEX idx_ndq_expires (status=? AND expires_at>?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "rateLimitUpsert": [
+      "SEARCH rate_limit_buckets USING INDEX sqlite_autoindex_rate_limit_buckets_1 (bucket_key=?)"
+    ]
+  },
+  "loadTests": {
+    "morningScheduleStampede": [
+      {
+        "scenario": "morning_schedule_stampede",
+        "concurrency": 10,
+        "totalMs": 13.47,
+        "throughputRps": 742.6,
+        "p50Ms": 12.795,
+        "p95Ms": 13.399,
+        "p99Ms": 13.399,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 30,
+          "batchesExecuted": 0,
+          "readStatements": 20,
+          "writeStatements": 10,
+          "totalRowsReturned": 470,
+          "totalRowsChanged": 10
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 47,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 15.8,
+        "rssMB": 127.7
+      },
+      {
+        "scenario": "morning_schedule_stampede",
+        "concurrency": 50,
+        "totalMs": 35.06,
+        "throughputRps": 1426.3,
+        "p50Ms": 33.632,
+        "p95Ms": 34.743,
+        "p99Ms": 35.022,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 150,
+          "batchesExecuted": 0,
+          "readStatements": 100,
+          "writeStatements": 50,
+          "totalRowsReturned": 2350,
+          "totalRowsChanged": 50
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 47,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 20.2,
+        "rssMB": 132.7
+      },
+      {
+        "scenario": "morning_schedule_stampede",
+        "concurrency": 100,
+        "totalMs": 58.64,
+        "throughputRps": 1705.4,
+        "p50Ms": 56.085,
+        "p95Ms": 58.12,
+        "p99Ms": 58.554,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 300,
+          "batchesExecuted": 0,
+          "readStatements": 200,
+          "writeStatements": 100,
+          "totalRowsReturned": 4700,
+          "totalRowsChanged": 100
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 47,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 31.1,
+        "rssMB": 141.8
+      },
+      {
+        "scenario": "morning_schedule_stampede",
+        "concurrency": 250,
+        "totalMs": 154.48,
+        "throughputRps": 1618.3,
+        "p50Ms": 145.914,
+        "p95Ms": 153.257,
+        "p99Ms": 153.934,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 750,
+          "batchesExecuted": 0,
+          "readStatements": 500,
+          "writeStatements": 250,
+          "totalRowsReturned": 11750,
+          "totalRowsChanged": 250
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 47,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 52.1,
+        "rssMB": 181.1
+      },
+      {
+        "scenario": "morning_schedule_stampede",
+        "concurrency": 500,
+        "totalMs": 274.02,
+        "throughputRps": 1824.7,
+        "p50Ms": 261.778,
+        "p95Ms": 272.383,
+        "p99Ms": 273.258,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 1500,
+          "batchesExecuted": 0,
+          "readStatements": 1000,
+          "writeStatements": 500,
+          "totalRowsReturned": 23500,
+          "totalRowsChanged": 500
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 47,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 80.6,
+        "rssMB": 201.4
+      }
+    ],
+    "massSessionSwitch": [
+      {
+        "scenario": "mass_session_switch",
+        "concurrency": 10,
+        "totalMs": 4.45,
+        "throughputRps": 2249.5,
+        "p50Ms": 3.874,
+        "p95Ms": 4.418,
+        "p99Ms": 4.418,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 50,
+          "batchesExecuted": 0,
+          "readStatements": 40,
+          "writeStatements": 10,
+          "totalRowsReturned": 150,
+          "totalRowsChanged": 10
+        },
+        "readsPerReq": 4,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 15,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 81.6,
+        "rssMB": 201.5
+      },
+      {
+        "scenario": "mass_session_switch",
+        "concurrency": 50,
+        "totalMs": 19.48,
+        "throughputRps": 2566.9,
+        "p50Ms": 18.298,
+        "p95Ms": 19.168,
+        "p99Ms": 19.426,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 250,
+          "batchesExecuted": 0,
+          "readStatements": 200,
+          "writeStatements": 50,
+          "totalRowsReturned": 750,
+          "totalRowsChanged": 50
+        },
+        "readsPerReq": 4,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 15,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 83,
+        "rssMB": 211.7
+      },
+      {
+        "scenario": "mass_session_switch",
+        "concurrency": 100,
+        "totalMs": 40.2,
+        "throughputRps": 2487.7,
+        "p50Ms": 34.163,
+        "p95Ms": 39.565,
+        "p99Ms": 40.16,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 500,
+          "batchesExecuted": 0,
+          "readStatements": 400,
+          "writeStatements": 100,
+          "totalRowsReturned": 1500,
+          "totalRowsChanged": 100
+        },
+        "readsPerReq": 4,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 15,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 80.8,
+        "rssMB": 214.4
+      },
+      {
+        "scenario": "mass_session_switch",
+        "concurrency": 250,
+        "totalMs": 85.53,
+        "throughputRps": 2923.1,
+        "p50Ms": 81.084,
+        "p95Ms": 84.733,
+        "p99Ms": 85.067,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 1250,
+          "batchesExecuted": 0,
+          "readStatements": 1000,
+          "writeStatements": 250,
+          "totalRowsReturned": 3750,
+          "totalRowsChanged": 250
+        },
+        "readsPerReq": 4,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 15,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 85.3,
+        "rssMB": 215.5
+      },
+      {
+        "scenario": "mass_session_switch",
+        "concurrency": 500,
+        "totalMs": 186.37,
+        "throughputRps": 2682.8,
+        "p50Ms": 176.406,
+        "p95Ms": 184.872,
+        "p99Ms": 185.439,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 2500,
+          "batchesExecuted": 0,
+          "readStatements": 2000,
+          "writeStatements": 500,
+          "totalRowsReturned": 7500,
+          "totalRowsChanged": 500
+        },
+        "readsPerReq": 4,
+        "writesPerReq": 1,
+        "rowsReturnedPerReq": 15,
+        "rowsChangedPerReq": 1,
+        "heapUsedMB": 44,
+        "rssMB": 227.6
+      }
+    ],
+    "postOfflineAttendanceSyncStorm": [
+      {
+        "scenario": "post_offline_attendance_sync_storm",
+        "concurrency": 10,
+        "totalMs": 7.94,
+        "throughputRps": 1259.4,
+        "p50Ms": 5.27,
+        "p95Ms": 6.235,
+        "p99Ms": 6.235,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 49,
+          "batchesExecuted": 10,
+          "readStatements": 20,
+          "writeStatements": 29,
+          "totalRowsReturned": 70,
+          "totalRowsChanged": 20
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 2.9,
+        "rowsReturnedPerReq": 7,
+        "rowsChangedPerReq": 2,
+        "heapUsedMB": 44.9,
+        "rssMB": 228.1
+      },
+      {
+        "scenario": "post_offline_attendance_sync_storm",
+        "concurrency": 50,
+        "totalMs": 23.63,
+        "throughputRps": 2116,
+        "p50Ms": 15.669,
+        "p95Ms": 19.648,
+        "p99Ms": 19.996,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 210,
+          "batchesExecuted": 50,
+          "readStatements": 100,
+          "writeStatements": 110,
+          "totalRowsReturned": 350,
+          "totalRowsChanged": 100
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 2.2,
+        "rowsReturnedPerReq": 7,
+        "rowsChangedPerReq": 2,
+        "heapUsedMB": 44.9,
+        "rssMB": 228.3
+      },
+      {
+        "scenario": "post_offline_attendance_sync_storm",
+        "concurrency": 100,
+        "totalMs": 34.83,
+        "throughputRps": 2871.5,
+        "p50Ms": 19.05,
+        "p95Ms": 28.432,
+        "p99Ms": 29.439,
+        "errors": 0,
+        "rateLimited": 0,
+        "d1": {
+          "statementsExecuted": 400,
+          "batchesExecuted": 100,
+          "readStatements": 200,
+          "writeStatements": 200,
+          "totalRowsReturned": 700,
+          "totalRowsChanged": 200
+        },
+        "readsPerReq": 2,
+        "writesPerReq": 2,
+        "rowsReturnedPerReq": 7,
+        "rowsChangedPerReq": 2,
+        "heapUsedMB": 52.4,
+        "rssMB": 228.4
+      }
+    ]
+  },
+  "pushFreeTier": [
+    {
+      "subscribers": 100,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 100,
+      "expiredByLateness": 0,
+      "failed": 0,
+      "completionPct": 100,
+      "externalFetches": 100,
+      "wallMs": 190.92,
+      "d1ReadStatements": 140,
+      "d1WriteStatements": 410,
+      "d1RowsReturned": 2230,
+      "d1RowsChanged": 400,
+      "avgReadsPerTick": 14,
+      "avgWritesPerTick": 41
+    },
+    {
+      "subscribers": 500,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 360,
+      "expiredByLateness": 140,
+      "failed": 0,
+      "completionPct": 72,
+      "externalFetches": 360,
+      "wallMs": 809.69,
+      "d1ReadStatements": 300,
+      "d1WriteStatements": 1590,
+      "d1RowsReturned": 12970,
+      "d1RowsChanged": 1720,
+      "avgReadsPerTick": 30,
+      "avgWritesPerTick": 159
+    },
+    {
+      "subscribers": 1000,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 360,
+      "expiredByLateness": 640,
+      "failed": 0,
+      "completionPct": 36,
+      "externalFetches": 360,
+      "wallMs": 1357.8,
+      "d1ReadStatements": 500,
+      "d1WriteStatements": 2090,
+      "d1RowsReturned": 26970,
+      "d1RowsChanged": 2720,
+      "avgReadsPerTick": 50,
+      "avgWritesPerTick": 209
+    },
+    {
+      "subscribers": 2500,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 360,
+      "expiredByLateness": 2140,
+      "failed": 0,
+      "completionPct": 14.4,
+      "externalFetches": 360,
+      "wallMs": 3161.61,
+      "d1ReadStatements": 1100,
+      "d1WriteStatements": 3590,
+      "d1RowsReturned": 68970,
+      "d1RowsChanged": 5720,
+      "avgReadsPerTick": 110,
+      "avgWritesPerTick": 359
+    },
+    {
+      "subscribers": 5000,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 360,
+      "expiredByLateness": 4640,
+      "failed": 0,
+      "completionPct": 7.2,
+      "externalFetches": 360,
+      "wallMs": 6113.75,
+      "d1ReadStatements": 2100,
+      "d1WriteStatements": 6090,
+      "d1RowsReturned": 138970,
+      "d1RowsChanged": 10720,
+      "avgReadsPerTick": 210,
+      "avgWritesPerTick": 609
+    },
+    {
+      "subscribers": 10000,
+      "budgetPerTick": 40,
+      "ticksRun": 10,
+      "providerAccepted": 360,
+      "expiredByLateness": 9640,
+      "failed": 0,
+      "completionPct": 3.6,
+      "externalFetches": 360,
+      "wallMs": 12309.05,
+      "d1ReadStatements": 4100,
+      "d1WriteStatements": 11090,
+      "d1RowsReturned": 278970,
+      "d1RowsChanged": 20720,
+      "avgReadsPerTick": 410,
+      "avgWritesPerTick": 1109
+    }
+  ],
+  "degradation": {
+    "writeRateLimit429": {
+      "status": 429,
+      "retryAfter": "60",
+      "passed": true
+    },
+    "healthDbUnavailable": {
+      "status": 503,
+      "passed": true
+    },
+    "academicDbUnavailable": {
+      "status": 500,
+      "passed": true
+    }
+  }
+}

@@ -15,13 +15,18 @@ import type {
   ScheduleLesson,
 } from '../../../../src/integrations/universities/types';
 import {
-  CURRENT_ACADEMIC_SEMESTER,
   MAX_HISTORY_CHUNK_DAYS,
   addDaysIso,
   daysBetweenIso,
+  getAllowedHistoryBounds,
+  getKyivIsoDate,
   isValidIsoDate,
 } from '../../../../src/utils/academicCalendar';
 import { errorResponse, jsonResponse } from '../security';
+import {
+  persistHistorySliceAtomically,
+  persistScheduleWindowAtomically,
+} from '../utils/schedulePersistence';
 import type { Env } from '../types';
 
 const lnuAdapter = new LnuAdapter();
@@ -128,7 +133,9 @@ export async function handleListUniversities(
         })
       : listUniversities();
 
-  return jsonResponse({ universities }, 200, corsHeaders);
+  return jsonResponse({ universities }, 200, corsHeaders, {
+    'Cache-Control': 'public, max-age=3600',
+  });
 }
 
 export async function handleGetFaculties(
@@ -137,10 +144,14 @@ export async function handleGetFaculties(
 ): Promise<Response> {
   if (uniId === 'lnu') {
     const faculties = await lnuAdapter.getFaculties();
-    return jsonResponse({ faculties }, 200, corsHeaders);
+    return jsonResponse({ faculties }, 200, corsHeaders, {
+      'Cache-Control': 'public, max-age=3600',
+    });
   }
   if (uniId === 'other') {
-    return jsonResponse({ faculties: [] }, 200, corsHeaders);
+    return jsonResponse({ faculties: [] }, 200, corsHeaders, {
+      'Cache-Control': 'public, max-age=3600',
+    });
   }
   return errorResponse('NOT_FOUND', 'Університет не знайдено', 404, corsHeaders);
 }
@@ -226,20 +237,23 @@ export async function handleGetGroups(
         const statements = capped.map((g) => {
           const verified = resolveVerifiedLnuGroupMetadata(g.name);
           const inferredCourse = g.course ?? inferCourseFromGroupName(g.name) ?? null;
+          const groupNameNorm = normalizeGroupHomoglyphs(g.name);
           return env.DB.prepare(
             `INSERT INTO university_groups (
-               id, university_id, faculty_id, course, group_code, group_name, created_at
-             ) VALUES (?, 'lnu', ?, ?, ?, ?, ?)
+               id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+             ) VALUES (?, 'lnu', ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                faculty_id = COALESCE(excluded.faculty_id, university_groups.faculty_id),
                course = COALESCE(excluded.course, university_groups.course),
-               group_name = excluded.group_name`
+               group_name = excluded.group_name,
+               group_name_norm = excluded.group_name_norm`
           ).bind(
             `lnu:${g.name}`,
             verified?.facultyId ?? null,
             inferredCourse,
             g.name,
             g.name,
+            groupNameNorm,
             now
           );
         });
@@ -352,7 +366,8 @@ export async function handleGetGroups(
       },
     },
     200,
-    corsHeaders
+    corsHeaders,
+    { 'Cache-Control': 'public, max-age=300' }
   );
 }
 
@@ -402,6 +417,7 @@ async function readCachedGroupSchedule(
     params.push(range.minDate);
   }
 
+  // sql-safe-clause: conditions contains static parameterized SQL fragments only
   const entries = await db
     .prepare(
       `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
@@ -515,27 +531,78 @@ export async function handleGetSchedule(
   let effectiveGroupRow = groupRow;
   if (!effectiveGroupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    const dirRows = await env.DB.prepare(
-      `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
-              schedule_source_type, covered_from, covered_to
-       FROM university_groups WHERE university_id = ?`
-    ).bind(universityId).all<{
-      id: string;
-      faculty_id?: string | null;
-      group_name: string;
-      last_synced_at: string | null;
-      content_hash: string | null;
-      schedule_source_type: 'dated' | 'recurring' | null;
-      covered_from: string | null;
-      covered_to: string | null;
-    }>();
-    const homoglyphMatch = (dirRows.results ?? []).find(
-      (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
-    );
-    if (homoglyphMatch) {
-      effectiveGroupRow = homoglyphMatch;
-      resolvedGroupName = homoglyphMatch.group_name;
-      groupKey = homoglyphMatch.id;
+    // V5-030: Indexed B-tree lookup via (university_id, group_name_norm) LIMIT 2
+    // so ambiguous duplicate normalized labels are never silently merged.
+    let indexedMatch: typeof groupRow & { group_name?: string } | null = null;
+    try {
+      const indexedRes = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                schedule_source_type, covered_from, covered_to
+         FROM university_groups
+         WHERE university_id = ? AND group_name_norm = ?
+         LIMIT 2`
+      )
+        .bind(universityId, requestedNorm)
+        .all<{
+          id: string;
+          faculty_id?: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          content_hash: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>();
+      const hits = indexedRes.results ?? [];
+      if (hits.length === 1) {
+        indexedMatch = hits[0] ?? null;
+      }
+    } catch {
+      indexedMatch = null;
+    }
+
+    if (indexedMatch && indexedMatch.group_name) {
+      effectiveGroupRow = indexedMatch;
+      resolvedGroupName = indexedMatch.group_name;
+      groupKey = indexedMatch.id;
+    } else {
+      const dirRows = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                schedule_source_type, covered_from, covered_to
+         FROM university_groups WHERE university_id = ? AND group_name_norm IS NULL`
+      ).bind(universityId).all<{
+        id: string;
+        faculty_id?: string | null;
+        group_name: string;
+        last_synced_at: string | null;
+        content_hash: string | null;
+        schedule_source_type: 'dated' | 'recurring' | null;
+        covered_from: string | null;
+        covered_to: string | null;
+      }>().catch(() =>
+        env.DB.prepare(
+          `SELECT id, faculty_id, group_name, last_synced_at, content_hash,
+                  schedule_source_type, covered_from, covered_to
+           FROM university_groups WHERE university_id = ?`
+        ).bind(universityId).all<{
+          id: string;
+          faculty_id?: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          content_hash: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>()
+      );
+      const homoglyphMatch = (dirRows.results ?? []).find(
+        (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+      );
+      if (homoglyphMatch) {
+        effectiveGroupRow = homoglyphMatch;
+        resolvedGroupName = homoglyphMatch.group_name;
+        groupKey = homoglyphMatch.id;
+      }
     }
   }
 
@@ -571,7 +638,13 @@ export async function handleGetSchedule(
   // Serve shared group cache if fresh, faculty-compatible, and not force-refreshed.
   // Keep standard /api/schedule responses slim (active window: last 14d + upcoming) while
   // advertising full D1 `historyAvailableFrom` for on-demand /api/schedule/history requests.
-  const activeMinDate = addDaysIso(new Date().toISOString().slice(0, 10), -ACTIVE_SCHEDULE_LOOKBACK_DAYS);
+  // W1A-02 (V5-017): Allow confirmed valid empty active windows (e.g. Winter Session / Vacation)
+  // to hit cache when `covered_to >= todayKyivIso`, preventing cache-miss stampedes.
+  const todayKyivIso = getKyivIsoDate();
+  const activeMinDate = addDaysIso(todayKyivIso, -ACTIVE_SCHEDULE_LOOKBACK_DAYS);
+  const canServeEmptyActiveWindow = Boolean(
+    effectiveGroupRow?.covered_to && effectiveGroupRow.covered_to >= todayKyivIso
+  );
   if (!force && effectiveGroupRow && facultyMatches && isFreshTimestamp(effectiveGroupRow.last_synced_at, cacheTtl)) {
     const cached = await readCachedGroupSchedule(
       env.DB,
@@ -579,13 +652,14 @@ export async function handleGetSchedule(
       resolvedGroupName,
       effectiveGroupRow.last_synced_at!,
       cacheCoverage,
-      { minDate: activeMinDate }
+      { minDate: activeMinDate, allowEmpty: canServeEmptyActiveWindow }
     );
     if (cached) {
       return jsonResponse(
         { schedule: cached, cacheHit: true, stale: false },
         200,
-        corsHeaders
+        corsHeaders,
+        { 'Cache-Control': 'public, max-age=300' }
       );
     }
   }
@@ -609,6 +683,96 @@ export async function handleGetSchedule(
     }
 
     if (fresh.lessons.length === 0) {
+      const isConfirmedValidEmptyWindow =
+        fresh.sourceType === 'dated' &&
+        isValidIsoDate(fresh.coveredFrom) &&
+        isValidIsoDate(fresh.coveredTo);
+
+      if (isConfirmedValidEmptyWindow) {
+        const emptyCanMergeCoverage = rangesTouchOrOverlapIso(
+          effectiveGroupRow?.covered_from,
+          effectiveGroupRow?.covered_to,
+          fresh.coveredFrom!,
+          fresh.coveredTo!
+        );
+        const persistedEmptyFrom = emptyCanMergeCoverage
+          ? effectiveGroupRow!.covered_from! < fresh.coveredFrom!
+            ? effectiveGroupRow!.covered_from!
+            : fresh.coveredFrom!
+          : fresh.coveredFrom!;
+        const persistedEmptyTo = emptyCanMergeCoverage
+          ? effectiveGroupRow!.covered_to! > fresh.coveredTo!
+            ? effectiveGroupRow!.covered_to!
+            : fresh.coveredTo!
+          : fresh.coveredTo!;
+        const historyAvailFrom =
+          effectiveGroupRow?.covered_from &&
+          isValidIsoDate(effectiveGroupRow.covered_from) &&
+          effectiveGroupRow.covered_from < fresh.coveredFrom!
+            ? effectiveGroupRow.covered_from
+            : fresh.coveredFrom!;
+
+        const resolvedGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO university_groups (
+               id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            groupKey,
+            universityId,
+            verifiedFacultyId,
+            inferredCourse,
+            resolvedGroupName,
+            resolvedGroupName,
+            resolvedGroupNorm,
+            now
+          ),
+          env.DB.prepare(
+            `DELETE FROM schedule_entries
+             WHERE group_id = ? AND lesson_date IS NOT NULL
+               AND lesson_date >= ? AND lesson_date <= ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM university_groups
+                 WHERE id = ? AND last_synced_at IS NOT NULL AND last_synced_at > ?
+               )`
+          ).bind(groupKey, fresh.coveredFrom!, fresh.coveredTo!, groupKey, now),
+          env.DB.prepare(
+            `UPDATE university_groups
+             SET last_synced_at = ?,
+                 schedule_source_type = 'dated',
+                 covered_from = ?,
+                 covered_to = ?,
+                 group_name_norm = COALESCE(NULLIF(group_name_norm, ''), ?)
+             WHERE id = ?
+               AND (last_synced_at IS NULL OR last_synced_at <= ?)`
+          ).bind(now, persistedEmptyFrom, persistedEmptyTo, resolvedGroupNorm, groupKey, now),
+          env.DB.prepare(
+            `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+             VALUES (?, ?, 'success', 0, 'valid_empty_window', ?)`
+          ).bind(crypto.randomUUID(), groupKey, now),
+        ]);
+
+        return jsonResponse(
+          {
+            schedule: {
+              ...fresh,
+              fetchedAt: now,
+              // V5-017: Return the actual empty slice window [fresh.coveredFrom, fresh.coveredTo]
+              // (NOT persistedEmptyFrom) so frontend mergeScheduleHistory(..., { allowEmptySlice: true })
+              // preserves cached autumn lessons while advancing coveredTo!
+              coveredFrom: fresh.coveredFrom,
+              coveredTo: fresh.coveredTo,
+              historyAvailableFrom: historyAvailFrom,
+            },
+            cacheHit: false,
+            stale: false,
+          },
+          200,
+          corsHeaders
+        );
+      }
+
       await env.DB.prepare(
         `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
          VALUES (?, ?, 'skipped', 0, ?, ?)`
@@ -621,14 +785,15 @@ export async function handleGetSchedule(
         )
         .run();
 
-      // Preserve existing cached schedule if upstream returned empty
+      // Preserve existing cached schedule (bounded to active window) if upstream returned an unverified/warning empty
       if (effectiveGroupRow?.last_synced_at && facultyMatches) {
         const staleCache = await readCachedGroupSchedule(
           env.DB,
           groupKey,
           resolvedGroupName,
           effectiveGroupRow.last_synced_at,
-          cacheCoverage
+          cacheCoverage,
+          { minDate: activeMinDate }
         );
         if (staleCache) {
           staleCache.warnings.push(
@@ -653,10 +818,11 @@ export async function handleGetSchedule(
 
     // Ensure parent university_groups row exists BEFORE inserting schedule_entries.
     // Never write untrusted user-supplied facultyId or course into university_groups.
+    const resolvedGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
     await env.DB.prepare(
       `INSERT OR IGNORE INTO university_groups (
-         id, university_id, faculty_id, course, group_code, group_name, created_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+         id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         groupKey,
@@ -665,6 +831,7 @@ export async function handleGetSchedule(
         inferredCourse,
         resolvedGroupName,
         resolvedGroupName,
+        resolvedGroupNorm,
         now
       )
       .run();
@@ -720,8 +887,10 @@ export async function handleGetSchedule(
            last_synced_at = ?,
            schedule_source_type = ?,
            covered_from = ?,
-           covered_to = ?
-       WHERE id = ?`
+           covered_to = ?,
+           group_name_norm = COALESCE(NULLIF(group_name_norm, ''), ?)
+       WHERE id = ?
+         AND (last_synced_at IS NULL OR last_synced_at <= ?)`
     ).bind(
       verifiedFacultyId,
       inferredCourse,
@@ -730,70 +899,25 @@ export async function handleGetSchedule(
       fresh.sourceType ?? 'dated',
       mergedCoveredFrom,
       mergedCoveredTo,
-      groupKey
+      resolvedGroupNorm,
+      groupKey,
+      now
     );
 
-    // A2 (BUG-006) + v4.3.2 History Preservation:
-    // Insert new rows with updated_at=now first; after all inserts succeed, atomically delete
-    // stale rows ONLY within the refreshed date window (`lesson_date >= fresh.coveredFrom`) so
-    // past historical lessons remain intact across the semester!
+    // W1A-06 (V5-025): Persist schedule window atomically with deterministic row IDs,
+    // monotonic `updated_at` conflict guard, and single-batch D1 transaction so concurrent
+    // multi-instance refreshes never wipe or 2x duplicate `schedule_entries`.
     if (effectiveGroupRow?.content_hash !== contentHash) {
-      const insertStmts: D1PreparedStatement[] = [];
-      for (const lesson of fresh.lessons) {
-        insertStmts.push(
-          env.DB.prepare(
-            `INSERT INTO schedule_entries (
-               id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
-               start_time, end_time, subject, lesson_type, teacher, room,
-               building, subgroup, is_elective, status, updated_at,
-               elective_key, track_number, week_type, group_label
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(
-            crypto.randomUUID(),
-            groupKey,
-            lesson.id,
-            lesson.date ?? null,
-            lesson.dayOfWeek,
-            lesson.number,
-            lesson.startTime,
-            lesson.endTime,
-            lesson.subject,
-            lesson.lessonType,
-            lesson.teacher ?? null,
-            lesson.room ?? null,
-            lesson.building ?? null,
-            lesson.subgroup ?? null,
-            lesson.isElective ? 1 : 0,
-            lesson.status ?? 'active',
-            now,
-            lesson.electiveKey ?? null,
-            lesson.trackNumber ?? null,
-            lesson.weekType ?? null,
-            lesson.groupLabel ?? null
-          )
-        );
-      }
-      try {
-        for (let i = 0; i < insertStmts.length; i += 100) {
-          await env.DB.batch(insertStmts.slice(i, i + 100));
-        }
-        const deleteStaleStmt = isDatedRefresh
-          ? env.DB.prepare(
-              `DELETE FROM schedule_entries
-               WHERE group_id = ? AND updated_at != ?
-                 AND (lesson_date IS NULL OR (lesson_date >= ? AND lesson_date <= ?))`
-            ).bind(groupKey, now, fresh.coveredFrom!, fresh.coveredTo!)
-          : env.DB.prepare(
-              `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at != ?`
-            ).bind(groupKey, now);
-        await env.DB.batch([deleteStaleStmt, publishMetadataStmt]);
-      } catch (writeErr) {
-        // Clean up any partial rows from this failed attempt; preserve prior valid rows
-        await env.DB.prepare(
-          `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at = ?`
-        ).bind(groupKey, now).run().catch(() => {});
-        throw writeErr;
-      }
+      await persistScheduleWindowAtomically({
+        db: env.DB,
+        groupKey,
+        lessons: fresh.lessons,
+        nowIso: now,
+        isDatedRefresh,
+        coveredFrom: fresh.coveredFrom,
+        coveredTo: fresh.coveredTo,
+        publishMetadataStmt,
+      });
     } else {
       await publishMetadataStmt.run();
     }
@@ -824,7 +948,8 @@ export async function handleGetSchedule(
     return jsonResponse(
       { schedule: mergedSchedule ?? fresh, cacheHit: false, stale: false },
       200,
-      corsHeaders
+      corsHeaders,
+      force ? undefined : { 'Cache-Control': 'public, max-age=300' }
     );
   } catch (err) {
     const errMsg =
@@ -894,10 +1019,11 @@ export async function handleGetScheduleHistory(
   if (!isValidIsoDate(from) || !isValidIsoDate(to) || from > to) {
     return errorResponse('VALIDATION_ERROR', 'Некоректний діапазон історичних дат (from/to)', 400, corsHeaders);
   }
-  if (from < CURRENT_ACADEMIC_SEMESTER.startDate || to > CURRENT_ACADEMIC_SEMESTER.endDate) {
+  const historyBounds = getAllowedHistoryBounds(getKyivIsoDate());
+  if (from < historyBounds.minDate || to > historyBounds.maxDate) {
     return errorResponse(
       'OUT_OF_SEMESTER_BOUNDS',
-      `Історія доступна в межах поточного семестру (${CURRENT_ACADEMIC_SEMESTER.startDate} — ${CURRENT_ACADEMIC_SEMESTER.endDate})`,
+      `Історія доступна в межах дозволеного академічного періоду (${historyBounds.minDate} — ${historyBounds.maxDate})`,
       400,
       corsHeaders
     );
@@ -933,27 +1059,83 @@ export async function handleGetScheduleHistory(
 
   if (!groupRow) {
     const requestedNorm = normalizeGroupHomoglyphs(groupName);
-    const dirRows = await env.DB.prepare(
-      `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
-       FROM university_groups WHERE university_id = ?`
-    )
-      .bind(universityId)
-      .all<{
-        id: string;
-        faculty_id: string | null;
-        group_name: string;
-        last_synced_at: string | null;
-        schedule_source_type: 'dated' | 'recurring' | null;
-        covered_from: string | null;
-        covered_to: string | null;
-      }>();
-    const homoglyphMatch = (dirRows.results ?? []).find(
-      (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
-    );
-    if (homoglyphMatch) {
-      groupRow = homoglyphMatch;
-      resolvedGroupName = homoglyphMatch.group_name;
-      groupKey = homoglyphMatch.id;
+    let indexedHistoryMatch: {
+      id: string;
+      faculty_id: string | null;
+      group_name: string;
+      last_synced_at: string | null;
+      schedule_source_type: 'dated' | 'recurring' | null;
+      covered_from: string | null;
+      covered_to: string | null;
+    } | null = null;
+    try {
+      const indexedHistoryRes = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+         FROM university_groups
+         WHERE university_id = ? AND group_name_norm = ?
+         LIMIT 2`
+      )
+        .bind(universityId, requestedNorm)
+        .all<{
+          id: string;
+          faculty_id: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>();
+      const hits = indexedHistoryRes.results ?? [];
+      if (hits.length === 1) {
+        indexedHistoryMatch = hits[0] ?? null;
+      }
+    } catch {
+      indexedHistoryMatch = null;
+    }
+
+    if (indexedHistoryMatch) {
+      groupRow = indexedHistoryMatch;
+      resolvedGroupName = indexedHistoryMatch.group_name;
+      groupKey = indexedHistoryMatch.id;
+    } else {
+      const dirRows = await env.DB.prepare(
+        `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+         FROM university_groups WHERE university_id = ? AND group_name_norm IS NULL`
+      )
+        .bind(universityId)
+        .all<{
+          id: string;
+          faculty_id: string | null;
+          group_name: string;
+          last_synced_at: string | null;
+          schedule_source_type: 'dated' | 'recurring' | null;
+          covered_from: string | null;
+          covered_to: string | null;
+        }>()
+        .catch(() =>
+          env.DB.prepare(
+            `SELECT id, faculty_id, group_name, last_synced_at, schedule_source_type, covered_from, covered_to
+             FROM university_groups WHERE university_id = ?`
+          )
+            .bind(universityId)
+            .all<{
+              id: string;
+              faculty_id: string | null;
+              group_name: string;
+              last_synced_at: string | null;
+              schedule_source_type: 'dated' | 'recurring' | null;
+              covered_from: string | null;
+              covered_to: string | null;
+            }>()
+        );
+      const homoglyphMatch = (dirRows.results ?? []).find(
+        (r) => normalizeGroupHomoglyphs(r.group_name) === requestedNorm
+      );
+      if (homoglyphMatch) {
+        groupRow = homoglyphMatch;
+        resolvedGroupName = homoglyphMatch.group_name;
+        groupKey = homoglyphMatch.id;
+      }
     }
   }
 
@@ -966,7 +1148,8 @@ export async function handleGetScheduleHistory(
     return errorResponse('VALIDATION_ERROR', validation.reason ?? 'Несумісні параметри профілю', 400, corsHeaders);
   }
 
-  const verifiedFacultyId = validation.verified?.facultyId ?? (facultyId && facultyId !== '0' ? facultyId : null);
+  // Only persist verified catalog metadata — never trust an unverified client facultyId query param (V5-021).
+  const verifiedFacultyId = validation.verified?.facultyId ?? null;
   const inferredCourse = inferCourseFromGroupName(resolvedGroupName) ?? null;
 
   const rangeMarker = `history_backfill:${from}..${to}`;
@@ -1042,13 +1225,23 @@ export async function handleGetScheduleHistory(
           { from, to: fetchTo }
         );
 
-        // Ensure parent group row exists
+        // Ensure parent group row exists with populated group_name_norm (V5-030)
+        const historyGroupNorm = normalizeGroupHomoglyphs(resolvedGroupName);
         await env.DB.prepare(
           `INSERT OR IGNORE INTO university_groups (
-             id, university_id, faculty_id, course, group_code, group_name, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+             id, university_id, faculty_id, course, group_code, group_name, group_name_norm, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
         )
-          .bind(groupKey, universityId, verifiedFacultyId, inferredCourse, resolvedGroupName, resolvedGroupName, now)
+          .bind(
+            groupKey,
+            universityId,
+            verifiedFacultyId,
+            inferredCourse,
+            resolvedGroupName,
+            resolvedGroupName,
+            historyGroupNorm,
+            now
+          )
           .run();
 
         // Filter strictly to requested [from, fetchTo] so stray dates never pollute active window
@@ -1056,87 +1249,45 @@ export async function handleGetScheduleHistory(
           (l) => typeof l.date === 'string' && l.date >= from && l.date <= fetchTo
         );
 
-        const insertStmts: D1PreparedStatement[] = boundedLessons.map((lesson) =>
-          env.DB.prepare(
-            `INSERT INTO schedule_entries (
-               id, group_id, lesson_id, lesson_date, day_of_week, pair_number,
-               start_time, end_time, subject, lesson_type, teacher, room,
-               building, subgroup, is_elective, status, updated_at,
-               elective_key, track_number, week_type, group_label
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(
-            crypto.randomUUID(),
-            groupKey,
-            lesson.id,
-            lesson.date ?? null,
-            lesson.dayOfWeek,
-            lesson.number,
-            lesson.startTime,
-            lesson.endTime,
-            lesson.subject,
-            lesson.lessonType,
-            lesson.teacher ?? null,
-            lesson.room ?? null,
-            lesson.building ?? null,
-            lesson.subgroup ?? null,
-            lesson.isElective ? 1 : 0,
-            lesson.status ?? 'active',
-            now,
-            lesson.electiveKey ?? null,
-            lesson.trackNumber ?? null,
-            lesson.weekType ?? null,
-            lesson.groupLabel ?? null
-          )
-        );
+        // Extend university_groups.covered_from ONLY if contiguous/overlapping with existing coverage
+        const contiguousWithExisting =
+          !groupRow?.covered_from ||
+          rangesTouchOrOverlapIso(groupRow.covered_from, groupRow.covered_to ?? groupRow.covered_from, from, fetchTo);
+        const nextCoveredFrom =
+          contiguousWithExisting && (!groupRow?.covered_from || from < groupRow.covered_from)
+            ? from
+            : (groupRow?.covered_from ?? null);
+        const nextCoveredTo =
+          contiguousWithExisting && (!groupRow?.covered_to || fetchTo > groupRow.covered_to)
+            ? fetchTo
+            : (groupRow?.covered_to ?? fetchTo);
 
-        try {
-          for (let i = 0; i < insertStmts.length; i += 100) {
-            await env.DB.batch(insertStmts.slice(i, i + 100));
-          }
+        const updateCovStmt = env.DB.prepare(
+          `UPDATE university_groups
+           SET faculty_id = COALESCE(?, faculty_id),
+               course = COALESCE(?, course),
+               schedule_source_type = COALESCE(schedule_source_type, 'dated'),
+               covered_from = COALESCE(?, covered_from),
+               covered_to = COALESCE(?, covered_to)
+           WHERE id = ?`
+        ).bind(verifiedFacultyId, inferredCourse, nextCoveredFrom, nextCoveredTo, groupKey);
 
-          // Bounded deletion strictly inside [from, fetchTo] (never touches active window or other months)
-          const deleteOldInSlice = env.DB.prepare(
-            `DELETE FROM schedule_entries
-             WHERE group_id = ? AND updated_at != ?
-               AND lesson_date >= ? AND lesson_date <= ?`
-          ).bind(groupKey, now, from, fetchTo);
+        // Record exact confirmed range marker in schedule_sync_logs (status='success' satisfies CHECK constraint)
+        const logSliceStmt = env.DB.prepare(
+          `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
+           VALUES (?, ?, 'success', ?, ?, ?)`
+        ).bind(crypto.randomUUID(), groupKey, boundedLessons.length, rangeMarker, now);
 
-          // Extend university_groups.covered_from ONLY if contiguous/overlapping with existing coverage
-          const contiguousWithExisting =
-            !groupRow?.covered_from ||
-            rangesTouchOrOverlapIso(groupRow.covered_from, groupRow.covered_to ?? groupRow.covered_from, from, fetchTo);
-          const nextCoveredFrom =
-            contiguousWithExisting && (!groupRow?.covered_from || from < groupRow.covered_from)
-              ? from
-              : (groupRow?.covered_from ?? null);
-          const nextCoveredTo =
-            contiguousWithExisting && (!groupRow?.covered_to || fetchTo > groupRow.covered_to)
-              ? fetchTo
-              : (groupRow?.covered_to ?? fetchTo);
-
-          const updateCovStmt = env.DB.prepare(
-            `UPDATE university_groups
-             SET faculty_id = COALESCE(?, faculty_id),
-                 course = COALESCE(?, course),
-                 schedule_source_type = COALESCE(schedule_source_type, 'dated'),
-                 covered_from = COALESCE(?, covered_from),
-                 covered_to = COALESCE(?, covered_to)
-             WHERE id = ?`
-          ).bind(verifiedFacultyId, inferredCourse, nextCoveredFrom, nextCoveredTo, groupKey);
-
-          // Record exact confirmed range marker in schedule_sync_logs (status='success' satisfies CHECK constraint)
-          const logSliceStmt = env.DB.prepare(
-            `INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
-             VALUES (?, ?, 'success', ?, ?, ?)`
-          ).bind(crypto.randomUUID(), groupKey, boundedLessons.length, rangeMarker, now);
-
-          await env.DB.batch([deleteOldInSlice, updateCovStmt, logSliceStmt]);
-        } catch (writeErr) {
-          await env.DB.prepare(
-            `DELETE FROM schedule_entries WHERE group_id = ? AND updated_at = ?`
-          ).bind(groupKey, now).run().catch(() => {});
-          throw writeErr;
-        }
+        // V5-025: Persist historical slice atomically with deterministic PKs (no random-UUID 2x duplication).
+        await persistHistorySliceAtomically({
+          db: env.DB,
+          groupKey,
+          lessons: boundedLessons,
+          nowIso: now,
+          from,
+          to: fetchTo,
+          postStmts: [updateCovStmt, logSliceStmt],
+        });
       }
 
       const refreshedMeta = await env.DB.prepare(

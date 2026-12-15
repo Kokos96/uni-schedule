@@ -1,4 +1,5 @@
 import { errorResponse, jsonResponse, parseJsonBody } from '../security';
+import { academicScope, knownFaculty } from '../utils/academicScope';
 import type { AuthContext, Env } from '../types';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -121,6 +122,36 @@ function mapSourceRow(row: AcademicSourceRow) {
   };
 }
 
+function isMissingAcademicTableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /no such table:\s*academic_/i.test(msg);
+}
+
+/**
+ * Trusted official university domain allowlist for server-side academic source freshness probes (V5-062).
+ */
+export function isTrustedAcademicSourceUrl(input: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(input.trim());
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password || parsed.port) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!host || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return false;
+  }
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+    return false;
+  }
+  return (
+    host === 'lnu.edu.ua' ||
+    (host.endsWith('.lnu.edu.ua') && host.length > '.lnu.edu.ua'.length && !host.startsWith('.'))
+  );
+}
+
 export async function handleGetAcademicCalendar(
   url: URL,
   env: Env,
@@ -128,7 +159,7 @@ export async function handleGetAcademicCalendar(
 ): Promise<Response> {
   const universityId = (url.searchParams.get('universityId') || 'lnu').trim().toLowerCase();
   const rawGroup = url.searchParams.get('group') || url.searchParams.get('groupId');
-  const groupId = normalizeGroupId(universityId, rawGroup);
+  let groupId = normalizeGroupId(universityId, rawGroup);
   let facultyId = url.searchParams.get('facultyId')?.trim() || null;
   const from = url.searchParams.get('from')?.trim() || null;
   const to = url.searchParams.get('to')?.trim() || null;
@@ -140,65 +171,48 @@ export async function handleGetAcademicCalendar(
     return errorResponse('VALIDATION_ERROR', 'Параметр to має бути у форматі YYYY-MM-DD', 400, corsHeaders);
   }
 
-  // Resolve facultyId from university_groups catalog if caller passed only group
-  if (!facultyId && groupId) {
-    try {
-      const grp = await env.DB.prepare(
-        `SELECT faculty_id FROM university_groups WHERE id = ? LIMIT 1`
-      )
-        .bind(groupId)
-        .first<{ faculty_id: string | null }>();
-      if (grp?.faculty_id) {
-        facultyId = grp.faculty_id;
-      }
-    } catch {
-      // Ignore catalog lookup failure
-    }
+  const params = url.searchParams;
+  const malformed = ['group', 'groupId', 'facultyId', 'universityId', 'from', 'to'].some(
+    key => params.getAll(key).length > 1 || (params.has(key) && !params.get(key)?.trim())
+  );
+  if (malformed || universityId !== 'lnu' || (facultyId && !knownFaculty(facultyId)) ||
+      (params.has('group') && params.has('groupId')) ||
+      (rawGroup && (rawGroup.length > 120 || /[|\u0000-\u001f]/.test(rawGroup))) ||
+      (from && to && from > to)) {
+    return errorResponse('VALIDATION_ERROR', 'Некоректні параметри календаря', 400, corsHeaders);
   }
-
-  // Strictly profile-scoped query (university + optional faculty + optional group)
-  const scopeConditions: string[] = [`scope_type = 'university'`];
-  const binds: unknown[] = [universityId];
-
-  if (facultyId) {
-    scopeConditions.push(`(scope_type = 'faculty' AND faculty_id = ?)`);
-    binds.push(facultyId);
-  }
-  if (groupId) {
-    scopeConditions.push(`(scope_type = 'group' AND group_id = ?)`);
-    binds.push(groupId);
-  }
-
-  const dateClauses: string[] = [];
-  if (from) {
-    dateClauses.push(`COALESCE(end_date, event_date) >= ?`);
-    binds.push(from);
-  }
-  if (to) {
-    dateClauses.push(`event_date <= ?`);
-    binds.push(to);
-  }
-
-  const whereSql = [
-    `university_id = ?`,
-    `confirmation_status != 'cancelled'`,
-    `(${scopeConditions.join(' OR ')})`,
-    ...dateClauses,
-  ].join(' AND ');
 
   try {
+    if (rawGroup) {
+      const scope = await academicScope(env.DB, universityId, rawGroup, facultyId);
+      if (!scope) {
+        return jsonResponse({
+          universityId, facultyId, groupId, scopeStatus: 'invalid_scope', events: [],
+          facultySource: null, generatedAt: new Date().toISOString(),
+        }, 200, corsHeaders, { 'Cache-Control': 'no-store' });
+      }
+      ({ groupId, facultyId } = scope);
+    }
+
+    // Disjoint branches prevent the planner scanning every group in a faculty.
     const eventsRes = await env.DB.prepare(
-      `SELECT id, university_id, scope_type, faculty_id, group_id, applicable_groups_json,
-              academic_year, semester_id, event_type, subject, event_date, end_date,
-              start_time, end_time, teacher, classroom, building, description,
-              source_url, source_hash, source_published_at, last_verified_at,
-              confirmation_status, updated_at
-       FROM academic_events
-       WHERE ${whereSql}
+      `SELECT * FROM (
+         SELECT * FROM academic_events
+           WHERE university_id = ? AND scope_type = 'university' AND faculty_id IS NULL AND group_id IS NULL
+         UNION ALL
+         SELECT * FROM academic_events INDEXED BY idx_academic_events_faculty_date
+           WHERE university_id = ? AND scope_type = 'faculty' AND faculty_id = ? AND group_id IS NULL
+         UNION ALL
+         SELECT * FROM academic_events INDEXED BY idx_academic_events_group_date
+           WHERE university_id = ? AND scope_type = 'group' AND group_id = ? AND faculty_id = ?
+       )
+       WHERE confirmation_status != 'cancelled'
+         AND (? IS NULL OR COALESCE(end_date, event_date) >= ?)
+         AND (? IS NULL OR event_date <= ?)
        ORDER BY event_date ASC, COALESCE(start_time, '99:99') ASC, subject ASC
        LIMIT 300`
     )
-      .bind(...binds)
+      .bind(universityId, universityId, facultyId, universityId, groupId, facultyId, from, from, to, to)
       .all<AcademicEventRow>();
 
     let facultySourceRow: AcademicSourceRow | null = null;
@@ -216,29 +230,14 @@ export async function handleGetAcademicCalendar(
     }
 
     const events = (eventsRes.results ?? []).map(mapEventRow);
-    const facultySource = facultySourceRow
-      ? mapSourceRow(facultySourceRow)
-      : facultyId
-        ? {
-            id: `src_${universityId}_${facultyId}`,
-            universityId,
-            facultyId,
-            facultyName: '',
-            coverageStatus: 'NOT_PUBLISHED',
-            discoveredFilesCount: 0,
-            coveredGroupsCount: 0,
-            eventsCount: 0,
-            changeDetected: false,
-            lastCheckedAt: new Date().toISOString(),
-            note: 'Офіційний розклад сесії для цього факультету ще не опублікований',
-          }
-        : null;
+    const facultySource = facultySourceRow ? mapSourceRow(facultySourceRow) : null;
 
     return jsonResponse(
       {
         universityId,
         facultyId,
         groupId,
+        scopeStatus: groupId && !facultyId ? 'university_only' : 'ok',
         events,
         facultySource,
         generatedAt: new Date().toISOString(),
@@ -247,18 +246,34 @@ export async function handleGetAcademicCalendar(
       corsHeaders,
       { 'Cache-Control': 'public, max-age=300' }
     );
-  } catch {
-    // Graceful degradation if migration 0011 hasn't been applied yet
-    return jsonResponse(
-      {
-        universityId,
-        facultyId,
-        groupId,
-        events: [],
-        facultySource: null,
-        generatedAt: new Date().toISOString(),
-      },
-      200,
+  } catch (err) {
+    if (isMissingAcademicTableError(err)) {
+      // Graceful degradation ONLY when migration 0011 table does not exist yet
+      return jsonResponse(
+        {
+          universityId,
+          facultyId,
+          groupId,
+          scopeStatus: 'unavailable',
+          events: [],
+          facultySource: null,
+          generatedAt: new Date().toISOString(),
+        },
+        200,
+        corsHeaders,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+    console.error(
+      JSON.stringify({
+        event: 'academic_calendar_db_error',
+        error: err instanceof Error ? err.message.slice(0, 160) : 'Database error',
+      })
+    );
+    return errorResponse(
+      'DATABASE_UNAVAILABLE',
+      'Сервіс академічного календаря тимчасово недоступний',
+      503,
       corsHeaders
     );
   }
@@ -291,8 +306,27 @@ export async function handleGetAcademicSources(
       corsHeaders,
       { 'Cache-Control': 'public, max-age=300' }
     );
-  } catch {
-    return jsonResponse({ universityId, sources: [] }, 200, corsHeaders);
+  } catch (err) {
+    if (isMissingAcademicTableError(err)) {
+      return jsonResponse(
+        { universityId, scopeStatus: "unavailable", sources: [] },
+        200,
+        corsHeaders,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+    console.error(
+      JSON.stringify({
+        event: 'academic_sources_db_error',
+        error: err instanceof Error ? err.message.slice(0, 160) : 'Database error',
+      })
+    );
+    return errorResponse(
+      'DATABASE_UNAVAILABLE',
+      'Джерела академічного календаря тимчасово недоступні',
+      503,
+      corsHeaders
+    );
   }
 }
 
@@ -324,8 +358,27 @@ export async function handleGetAcademicCompletions(
       corsHeaders,
       { 'Cache-Control': 'private, no-store' }
     );
-  } catch {
-    return jsonResponse({ completions: [] }, 200, corsHeaders, { 'Cache-Control': 'private, no-store' });
+  } catch (err) {
+    if (isMissingAcademicTableError(err)) {
+      return jsonResponse(
+        { completions: [] },
+        200,
+        corsHeaders,
+        { 'Cache-Control': 'private, no-store' }
+      );
+    }
+    console.error(
+      JSON.stringify({
+        event: 'academic_completions_db_error',
+        error: err instanceof Error ? err.message.slice(0, 160) : 'Database error',
+      })
+    );
+    return errorResponse(
+      'DATABASE_UNAVAILABLE',
+      'Не вдалося завантажити відмітки виконання',
+      503,
+      corsHeaders
+    );
   }
 }
 
@@ -389,10 +442,12 @@ export async function handleUpsertAcademicCompletions(
     }
     const note =
       typeof obj.note === 'string' ? obj.note.trim().slice(0, 300) || null : null;
-    const updatedAt =
-      typeof obj.updatedAt === 'string' && !Number.isNaN(Date.parse(obj.updatedAt))
-        ? obj.updatedAt
-        : now;
+    const parsedMs =
+      typeof obj.updatedAt === 'string' ? Date.parse(obj.updatedAt) : Number.NaN;
+    const maxAllowedMs = Date.now() + 5 * 60 * 1000; // V5-031: clamp future clock skew (+5 min)
+    const updatedAt = Number.isNaN(parsedMs)
+      ? now
+      : new Date(Math.min(parsedMs, maxAllowedMs)).toISOString();
 
     statements.push(
       env.DB.prepare(
@@ -433,7 +488,7 @@ export async function checkAcademicSourcesFreshness(
   env: Env,
   nowUtc: Date = new Date(),
   fetchImpl: typeof fetch = fetch
-): Promise<{ checked: number; changesDetected: number }> {
+): Promise<{ checked: number; changesDetected: number; rejectedUrls: number }> {
   const cutoffIso = new Date(nowUtc.getTime() - SOURCE_CHECK_COOLDOWN_MS).toISOString();
   let rows: AcademicSourceRow[] = [];
   try {
@@ -450,26 +505,67 @@ export async function checkAcademicSourcesFreshness(
       .bind(cutoffIso)
       .all<AcademicSourceRow>();
     rows = res.results ?? [];
-  } catch {
-    return { checked: 0, changesDetected: 0 };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: 'academic_freshness_query_error',
+        error: err instanceof Error ? err.message.slice(0, 160) : 'Database error',
+      })
+    );
+    return { checked: 0, changesDetected: 0, rejectedUrls: 0 };
   }
 
   let checked = 0;
   let changesDetected = 0;
+  let rejectedUrls = 0;
   const nowIso = nowUtc.toISOString();
 
   for (const row of rows) {
     if (!row.source_url) continue;
+    // V5-062: Enforce strict HTTPS + trusted university host allowlist before any outbound fetch
+    if (!isTrustedAcademicSourceUrl(row.source_url)) {
+      rejectedUrls += 1;
+      console.warn(
+        JSON.stringify({
+          event: 'academic_source_url_rejected',
+          sourceId: row.id,
+        })
+      );
+      await env.DB.prepare(
+        `UPDATE academic_sources SET last_checked_at = ? WHERE id = ?`
+      )
+        .bind(nowIso, row.id)
+        .run()
+        .catch(() => {});
+      continue;
+    }
+
     checked += 1;
     try {
       const headers: Record<string, string> = {
-        'User-Agent': 'UniSchedule-AcademicMonitor/4.3.4',
+        'User-Agent': 'UniSchedule-AcademicMonitor/5.0',
       };
       if (row.etag) headers['If-None-Match'] = row.etag;
       if (row.last_modified) headers['If-Modified-Since'] = row.last_modified;
 
-      const resp = await fetchImpl(row.source_url, { method: 'HEAD', headers });
+      const resp = await fetchImpl(row.source_url, {
+        method: 'HEAD',
+        redirect: 'error',
+        headers,
+        signal: AbortSignal.timeout(5_000),
+      });
+      await resp.body?.cancel?.().catch(() => {});
       if (resp.status === 304) {
+        await env.DB.prepare(
+          `UPDATE academic_sources SET last_checked_at = ? WHERE id = ?`
+        )
+          .bind(nowIso, row.id)
+          .run();
+        continue;
+      }
+
+      // Never treat non-2xx upstream errors as absent academic events; only update last_checked_at
+      if (resp.status < 200 || resp.status >= 300) {
         await env.DB.prepare(
           `UPDATE academic_sources SET last_checked_at = ? WHERE id = ?`
         )
@@ -496,16 +592,24 @@ export async function checkAcademicSourcesFreshness(
       )
         .bind(nextEtag, nextLastMod, changed ? 1 : 0, nowIso, row.id)
         .run();
-    } catch {
+    } catch (err) {
+      console.warn(
+        JSON.stringify({
+          event: 'academic_source_probe_failed',
+          sourceId: row.id,
+          error: err instanceof Error ? err.message.slice(0, 120) : 'Network error',
+        })
+      );
       await env.DB.prepare(
         `UPDATE academic_sources SET last_checked_at = ? WHERE id = ?`
       )
         .bind(nowIso, row.id)
-        .run();
+        .run()
+        .catch(() => {});
     }
   }
 
-  return { checked, changesDetected };
+  return { checked, changesDetected, rejectedUrls };
 }
 
 export interface AcademicEventComparable {

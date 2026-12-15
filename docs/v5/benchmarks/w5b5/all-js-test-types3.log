@@ -1,0 +1,6 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+
+workers/api/tests/localApiMatrix.test.mjs(185,9): error TS18047: 'wranglerProc' is possibly 'null'.
+workers/api/tests/localD1ConstraintsAndCron.test.mjs(147,61): error TS2810: Expected 1 argument, but got 0. 'new Promise()' needs a JSDoc hint to produce a 'resolve' that can be called without arguments.

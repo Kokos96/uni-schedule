@@ -1,0 +1,128 @@
+[
+  {
+    "group": "ІНА-35с",
+    "date": "2026-12-19",
+    "requests": [
+      "universityId=lnu&facultyId=1007&group=%D0%86%D0%9D%D0%90-35%D1%81"
+    ],
+    "online": {
+      "expectedItems": 0,
+      "cache": 5,
+      "day": true,
+      "session": "absent",
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 0,
+      "cache": 5,
+      "day": true,
+      "session": "absent",
+      "week": true
+    }
+  },
+  {
+    "group": "ФЕП-33с",
+    "date": "2026-12-19",
+    "requests": [
+      "universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+    ],
+    "online": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    }
+  },
+  {
+    "group": "ІНАМ-21с",
+    "date": "2026-11-12",
+    "requests": [
+      "universityId=lnu&facultyId=1007&group=%D0%86%D0%9D%D0%90%D0%9C-21%D1%81"
+    ],
+    "online": {
+      "expectedItems": 2,
+      "cache": 8,
+      "day": true,
+      "session": true,
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 2,
+      "cache": 8,
+      "day": true,
+      "session": true,
+      "week": true
+    }
+  },
+  {
+    "group": "ФЕП-33с",
+    "date": "2026-12-15",
+    "requests": [
+      "universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+    ],
+    "online": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    }
+  },
+  {
+    "group": "ФЕП-33с",
+    "date": "2027-01-08",
+    "requests": [
+      "universityId=lnu&facultyId=1005&group=%D0%A4%D0%95%D0%9F-33%D1%81"
+    ],
+    "online": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 1,
+      "cache": 14,
+      "day": true,
+      "session": true,
+      "week": true
+    }
+  },
+  {
+    "group": "МВП-33с",
+    "date": "2026-12-19",
+    "requests": [
+      "universityId=lnu&facultyId=1021&group=%D0%9C%D0%92%D0%9F-33%D1%81"
+    ],
+    "online": {
+      "expectedItems": 1,
+      "cache": 8,
+      "day": true,
+      "session": true,
+      "week": true
+    },
+    "offline": {
+      "expectedItems": 1,
+      "cache": 8,
+      "day": true,
+      "session": true,
+      "week": true
+    }
+  }
+]

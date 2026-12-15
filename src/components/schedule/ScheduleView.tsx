@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowCounterClockwise,
@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import type { CurrentPairState } from '../../hooks/useCurrentPair';
+import { hasOpenOverlay } from '../../utils/overlayStack';
 import type {
   HistoryLoadProgress,
   HistoryLoadStatus,
@@ -62,9 +63,16 @@ import {
 import { EmptyState } from '../ui/EmptyState';
 import { GlassCard } from '../ui/GlassCard';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { AcademicEventDrawer } from './AcademicEventDrawer';
-import { AcademicDayEvents, AcademicSessionSheet, AdaptiveSessionRow } from './AcademicExperience';
-import { HistoricalAttendanceSection } from './HistoricalAttendanceSection';
+const AcademicEventDrawer = lazy(() =>
+  import('./AcademicEventDrawer').then((m) => ({ default: m.AcademicEventDrawer }))
+);
+const AcademicSessionSheet = lazy(() =>
+  import('./AcademicSessionSheet').then((m) => ({ default: m.AcademicSessionSheet }))
+);
+import { AcademicDayEvents, AdaptiveSessionRow } from './AcademicExperience';
+const HistoricalAttendanceSection = lazy(() =>
+  import('./HistoricalAttendanceSection').then((m) => ({ default: m.HistoricalAttendanceSection }))
+);
 import type { HistoricalAttendanceEntry } from '../../utils/attendanceResolution';
 import { LivePairHero } from './LivePairHero';
 import { PairCard } from './PairCard';
@@ -239,6 +247,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // V5-038: Never steal ArrowLeft/ArrowRight when any modal/select overlay is open
+      if (hasOpenOverlay()) return;
 
       const target = event.target as HTMLElement | null;
       if (target) {
@@ -247,7 +257,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           tag === 'input' ||
           tag === 'textarea' ||
           tag === 'select' ||
-          target.isContentEditable
+          target.isContentEditable ||
+          Boolean(target.closest('[role="radiogroup"], [role="dialog"], [role="listbox"]'))
         ) {
           return;
         }
@@ -349,10 +360,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   const renderHistoricalAttendance = () =>
     historicalAttendanceEntries.length > 0 && onToggleHistoricalAttendance ? (
-      <HistoricalAttendanceSection
-        entries={historicalAttendanceEntries}
-        onToggleAttendance={onToggleHistoricalAttendance}
-      />
+      <Suspense fallback={null}>
+        <HistoricalAttendanceSection
+          entries={historicalAttendanceEntries}
+          onToggleAttendance={onToggleHistoricalAttendance}
+        />
+      </Suspense>
     ) : null;
 
   const renderDayLessons = () => {
@@ -644,7 +657,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           )}
 
           <SegmentedControl<DesktopScheduleMode>
-            layoutId={`schedule-mode-${isDesktop ? 'desktop' : 'mobile'}`}
             ariaLabel="Режим перегляду розкладу"
             size="sm"
             value={activeMode}
@@ -861,35 +873,41 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         </div>
       )}
 
-      {sessionSummary && (
-        <AcademicSessionSheet
-          open={sessionSheetOpen}
-          onClose={() => setSessionSheetOpen(false)}
-          events={allAcademicEvents}
-          summary={sessionSummary}
-          facultySource={facultySource}
-          groupName={settings.universityProfile?.groupName}
-          isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
-          onSelectEvent={(event) => {
-            setSessionSheetOpen(false);
-            setReturnToSessionPlan(true);
-            setPendingAcademicEvent(event);
-            onSelectIsoDate?.(event.date);
-          }}
-        />
+      {sessionSummary && sessionSheetOpen && (
+        <Suspense fallback={null}>
+          <AcademicSessionSheet
+            open={sessionSheetOpen}
+            onClose={() => setSessionSheetOpen(false)}
+            events={allAcademicEvents}
+            summary={sessionSummary}
+            facultySource={facultySource}
+            groupName={settings.universityProfile?.groupName}
+            isCompleted={(id) => isAcademicEventCompleted?.(id) ?? false}
+            onSelectEvent={(event) => {
+              setSessionSheetOpen(false);
+              setReturnToSessionPlan(true);
+              setPendingAcademicEvent(event);
+              onSelectIsoDate?.(event.date);
+            }}
+          />
+        </Suspense>
       )}
-      <AcademicEventDrawer
-        event={selectedAcademicEvent}
-        isCompleted={selectedAcademicEvent ? Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id)) : false}
-        onClose={() => {
-          setSelectedAcademicEvent(null);
-          if (returnToSessionPlan) {
-            setSessionSheetOpen(true);
-            setReturnToSessionPlan(false);
-          }
-        }}
-        onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
-      />
+      {selectedAcademicEvent && (
+        <Suspense fallback={null}>
+          <AcademicEventDrawer
+            event={selectedAcademicEvent}
+            isCompleted={Boolean(isAcademicEventCompleted?.(selectedAcademicEvent.id))}
+            onClose={() => {
+              setSelectedAcademicEvent(null);
+              if (returnToSessionPlan) {
+                setSessionSheetOpen(true);
+                setReturnToSessionPlan(false);
+              }
+            }}
+            onToggleCompleted={(id) => onToggleAcademicEventCompleted?.(id)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

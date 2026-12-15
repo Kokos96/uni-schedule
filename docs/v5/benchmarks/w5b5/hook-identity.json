@@ -1,0 +1,234 @@
+[
+  {
+    "variant": "before",
+    "mode": "unconfigured",
+    "bundleSHA256": "f2025aef7ddde3f6c55b3db0cfe387fda5672a3cc9efb5032de241392bacbdb0",
+    "initial": {
+      "tick": 0,
+      "subgroup": 1,
+      "renders": 2,
+      "scheduleStable": false,
+      "calendarStable": false,
+      "derived": 2,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "observations": [
+      {
+        "tick": 1,
+        "subgroup": 1,
+        "renders": 3,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 3,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 2,
+        "subgroup": 1,
+        "renders": 4,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 4,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 3,
+        "subgroup": 1,
+        "renders": 5,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 5,
+        "lessons": 0,
+        "lessonIds": []
+      }
+    ],
+    "changedInput": {
+      "tick": 3,
+      "subgroup": 2,
+      "renders": 6,
+      "scheduleStable": false,
+      "calendarStable": false,
+      "derived": 6,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "pageErrors": []
+  },
+  {
+    "variant": "before",
+    "mode": "builtin",
+    "bundleSHA256": "f2025aef7ddde3f6c55b3db0cfe387fda5672a3cc9efb5032de241392bacbdb0",
+    "initial": {
+      "tick": 0,
+      "subgroup": 1,
+      "renders": 2,
+      "scheduleStable": false,
+      "calendarStable": false,
+      "derived": 2,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "observations": [
+      {
+        "tick": 1,
+        "subgroup": 1,
+        "renders": 3,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 3,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 2,
+        "subgroup": 1,
+        "renders": 4,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 4,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 3,
+        "subgroup": 1,
+        "renders": 5,
+        "scheduleStable": false,
+        "calendarStable": false,
+        "derived": 5,
+        "lessons": 0,
+        "lessonIds": []
+      }
+    ],
+    "changedInput": {
+      "tick": 3,
+      "subgroup": 2,
+      "renders": 6,
+      "scheduleStable": false,
+      "calendarStable": false,
+      "derived": 6,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "pageErrors": []
+  },
+  {
+    "variant": "after",
+    "mode": "unconfigured",
+    "bundleSHA256": "c8115623d1144f8d34ace125a7572336e9938a04cd0947dc958b07c67bf56721",
+    "initial": {
+      "tick": 0,
+      "subgroup": 1,
+      "renders": 2,
+      "scheduleStable": true,
+      "calendarStable": false,
+      "derived": 1,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "observations": [
+      {
+        "tick": 1,
+        "subgroup": 1,
+        "renders": 3,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 2,
+        "subgroup": 1,
+        "renders": 4,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 3,
+        "subgroup": 1,
+        "renders": 5,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      }
+    ],
+    "changedInput": {
+      "tick": 3,
+      "subgroup": 2,
+      "renders": 6,
+      "scheduleStable": false,
+      "calendarStable": true,
+      "derived": 2,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "pageErrors": []
+  },
+  {
+    "variant": "after",
+    "mode": "builtin",
+    "bundleSHA256": "c8115623d1144f8d34ace125a7572336e9938a04cd0947dc958b07c67bf56721",
+    "initial": {
+      "tick": 0,
+      "subgroup": 1,
+      "renders": 2,
+      "scheduleStable": true,
+      "calendarStable": false,
+      "derived": 1,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "observations": [
+      {
+        "tick": 1,
+        "subgroup": 1,
+        "renders": 3,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 2,
+        "subgroup": 1,
+        "renders": 4,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      },
+      {
+        "tick": 3,
+        "subgroup": 1,
+        "renders": 5,
+        "scheduleStable": true,
+        "calendarStable": true,
+        "derived": 1,
+        "lessons": 0,
+        "lessonIds": []
+      }
+    ],
+    "changedInput": {
+      "tick": 3,
+      "subgroup": 2,
+      "renders": 6,
+      "scheduleStable": false,
+      "calendarStable": true,
+      "derived": 2,
+      "lessons": 0,
+      "lessonIds": []
+    },
+    "pageErrors": []
+  }
+]

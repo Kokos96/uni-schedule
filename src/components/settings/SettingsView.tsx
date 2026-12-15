@@ -23,6 +23,8 @@ import type { StudentSelection } from '../../integrations/universities/types';
 import type { AttendanceRecord, UserSettings } from '../../types';
 import type { UniScheduleBackupData } from '../../types/backup';
 import type { DeadlineItem, LessonNote } from '../../types/notes';
+import type { AcademicEventCompletion } from '../../utils/academicCalendar';
+import type { RecoverableWriteResult } from '../../utils/backupRecovery';
 import { getWeekParity } from '../../utils/date';
 import type { ParallelGroupDimension } from '../../utils/parallelGroups';
 import { MetaChip, StatusDot } from '../ui/Badge';
@@ -30,11 +32,14 @@ import { EditorialUnderline } from '../ui/EditorialOrnaments';
 import { GlassCard } from '../ui/GlassCard';
 import { ModalDrawer } from '../ui/ModalDrawer';
 import { useToast } from '../ui/Toast';
+import { AboutLegalSection } from './AboutLegalSection';
 import { AppearanceSettingsSection } from './AppearanceSettingsSection';
 import { BackupImportMeta, BackupSection } from './BackupSection';
+import { DevicesSection } from './DevicesSection';
 import { NotificationsSettingsSection } from './NotificationsSettingsSection';
 import { ProfileSettingsSection } from './ProfileSettingsSection';
 import { SeasonalSettingsSection } from './SeasonalSettingsSection';
+import { ViewportMigrationCard } from './ViewportMigrationCard';
 
 export interface SettingsViewProps {
   settings: UserSettings;
@@ -43,9 +48,18 @@ export interface SettingsViewProps {
   attendanceRecords?: readonly AttendanceRecord[];
   notes?: readonly LessonNote[];
   deadlines?: readonly DeadlineItem[];
-  onImportReplace?: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
-  onImportMerge?: (data: UniScheduleBackupData, meta?: BackupImportMeta) => void;
+  academicCompletions?: Readonly<Record<string, AcademicEventCompletion>>;
+  onImportReplace?: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
+  onImportMerge?: (
+    data: UniScheduleBackupData,
+    meta?: BackupImportMeta
+  ) => RecoverableWriteResult | void;
   onClearAll?: () => void;
+  onClearLocal?: () => void;
+  onClearAccountSynced?: () => Promise<{ ok: true } | { ok: false; message: string }>;
   syncStatus?: ScheduleSyncStatus;
   lastSyncedAt?: string | null;
   syncError?: string | null;
@@ -84,9 +98,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   attendanceRecords = [],
   notes = [],
   deadlines = [],
+  academicCompletions = {},
   onImportReplace = NOOP,
   onImportMerge = NOOP,
   onClearAll = NOOP,
+  onClearLocal,
+  onClearAccountSynced,
   syncStatus,
   lastSyncedAt,
   syncError,
@@ -238,6 +255,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="space-y-6 lg:col-span-5">
+          <ViewportMigrationCard />
+
           <NotificationsSettingsSection />
 
           <BackupSection
@@ -245,10 +264,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             settings={resolved}
             notes={notes}
             deadlines={deadlines}
+            academicCompletions={academicCompletions}
             onImportReplace={onImportReplace}
             onImportMerge={onImportMerge}
             onClearAll={onClearAll}
+            onClearLocal={onClearLocal}
+            onClearAccountSynced={onClearAccountSynced}
           />
+
+          <DevicesSection />
 
           <GlassCard variant="matte" padding="md">
             <div className="flex items-center justify-between gap-3">
@@ -356,6 +380,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           </GlassCard>
+
+          <AboutLegalSection />
 
           <GlassCard variant="glass" padding="lg" data-testid="developer-contact-card" className="space-y-3">
             <div>

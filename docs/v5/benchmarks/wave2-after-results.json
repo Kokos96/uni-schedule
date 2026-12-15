@@ -1,0 +1,284 @@
+{
+  "phase": "after",
+  "timestamp": "2026-12-08T15:08:16.219Z",
+  "runtime": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "cpus": 22,
+    "totalMemGb": 7.5,
+    "engine": "node:sqlite (Real SQLite 3 in-memory D1 adapter, local simulation)"
+  },
+  "appliedMigrations": [
+    "0001_initial.sql",
+    "0002_push_notifications.sql",
+    "0003_attendance_sync.sql",
+    "0004_attendance_versioning.sql",
+    "0005_schedule_electives.sql",
+    "0006_schedule_coverage.sql",
+    "0007_profile_source_revision.sql",
+    "0008_academic_catalog_metadata.sql",
+    "0009_profile_parallel_groups.sql",
+    "0010_release_communication.sql",
+    "0011_academic_calendar_session.sql",
+    "0012_wave2_indexes_and_hygiene.sql"
+  ],
+  "explainPlans": {
+    "attendancePull": [
+      "SEARCH attendance_records USING INDEX idx_attendance_user_server_updated (user_id=? AND server_updated_at>?)"
+    ],
+    "academicCronWithoutScope": [
+      "SEARCH academic_events USING INDEX idx_academic_events_faculty_date (university_id=?)"
+    ],
+    "academicCronWithScope": [
+      "SEARCH academic_events USING INDEX idx_academic_events_group_date (university_id=? AND scope_type=? AND group_id=? AND event_date>?)"
+    ],
+    "pushSubsScan": [
+      "SEARCH push_subscriptions USING INDEX idx_push_subs_active_created (fail_count<?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "unknownGroupLookup": [
+      "SEARCH university_groups USING INDEX idx_university_groups_univ_norm (university_id=?)"
+    ],
+    "rateLimitPrune": [
+      "SEARCH rate_limit_buckets USING INDEX idx_rate_limit_buckets_reset_at (reset_at<?)"
+    ],
+    "notifLogPrune": [
+      "SEARCH notification_logs USING INDEX idx_notification_logs_sent_at (sent_at<?)"
+    ]
+  },
+  "authenticatedGet100": {
+    "requests": 100,
+    "wallClockMs": 87.6,
+    "throughputRps": 1141.6,
+    "p50Ms": 0.695,
+    "p95Ms": 1.508,
+    "p99Ms": 8.992,
+    "d1": {
+      "statementsExecuted": 300,
+      "batchesExecuted": 0,
+      "readStatements": 200,
+      "writeStatements": 100,
+      "totalRowsReturned": 300,
+      "totalRowsChanged": 100
+    }
+  },
+  "cronScalability": [
+    {
+      "subscribers": 10,
+      "wallClockMs": 63.32,
+      "mockPushSubrequests": 10,
+      "rssDeltaMb": 5.78,
+      "d1": {
+        "statementsExecuted": 52,
+        "batchesExecuted": 1,
+        "readStatements": 32,
+        "writeStatements": 20,
+        "totalRowsReturned": 70,
+        "totalRowsChanged": 20
+      },
+      "summary": {
+        "checkedSubscriptions": 10,
+        "attempted": 10,
+        "sent": 10,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:01.450Z",
+          "cronFinishedAt": "2026-12-08T15:08:01.513Z",
+          "cronLagMs": 32881450,
+          "processingMs": 63,
+          "pushAvgRttMs": 19
+        }
+      }
+    },
+    {
+      "subscribers": 50,
+      "wallClockMs": 95,
+      "mockPushSubrequests": 50,
+      "rssDeltaMb": 3.95,
+      "d1": {
+        "statementsExecuted": 163,
+        "batchesExecuted": 2,
+        "readStatements": 63,
+        "writeStatements": 100,
+        "totalRowsReturned": 200,
+        "totalRowsChanged": 100
+      },
+      "summary": {
+        "checkedSubscriptions": 50,
+        "attempted": 50,
+        "sent": 50,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:01.537Z",
+          "cronFinishedAt": "2026-12-08T15:08:01.632Z",
+          "cronLagMs": 32881537,
+          "processingMs": 95,
+          "pushAvgRttMs": 10
+        }
+      }
+    },
+    {
+      "subscribers": 100,
+      "wallClockMs": 169.15,
+      "mockPushSubrequests": 100,
+      "rssDeltaMb": 3.44,
+      "d1": {
+        "statementsExecuted": 265,
+        "batchesExecuted": 4,
+        "readStatements": 65,
+        "writeStatements": 200,
+        "totalRowsReturned": 300,
+        "totalRowsChanged": 200
+      },
+      "summary": {
+        "checkedSubscriptions": 100,
+        "attempted": 100,
+        "sent": 100,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:01.661Z",
+          "cronFinishedAt": "2026-12-08T15:08:01.830Z",
+          "cronLagMs": 32881661,
+          "processingMs": 169,
+          "pushAvgRttMs": 10
+        }
+      }
+    },
+    {
+      "subscribers": 500,
+      "wallClockMs": 756.78,
+      "mockPushSubrequests": 500,
+      "rssDeltaMb": 21.64,
+      "d1": {
+        "statementsExecuted": 1081,
+        "batchesExecuted": 20,
+        "readStatements": 81,
+        "writeStatements": 1000,
+        "totalRowsReturned": 1100,
+        "totalRowsChanged": 1000
+      },
+      "summary": {
+        "checkedSubscriptions": 500,
+        "attempted": 500,
+        "sent": 500,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:01.924Z",
+          "cronFinishedAt": "2026-12-08T15:08:02.680Z",
+          "cronLagMs": 32881924,
+          "processingMs": 756,
+          "pushAvgRttMs": 8
+        }
+      }
+    },
+    {
+      "subscribers": 1000,
+      "wallClockMs": 1341.13,
+      "mockPushSubrequests": 1000,
+      "rssDeltaMb": 13.14,
+      "d1": {
+        "statementsExecuted": 2101,
+        "batchesExecuted": 40,
+        "readStatements": 101,
+        "writeStatements": 2000,
+        "totalRowsReturned": 2100,
+        "totalRowsChanged": 2000
+      },
+      "summary": {
+        "checkedSubscriptions": 1000,
+        "attempted": 1000,
+        "sent": 1000,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:02.833Z",
+          "cronFinishedAt": "2026-12-08T15:08:04.174Z",
+          "cronLagMs": 32882833,
+          "processingMs": 1341,
+          "pushAvgRttMs": 7
+        }
+      }
+    },
+    {
+      "subscribers": 2500,
+      "wallClockMs": 3132.51,
+      "mockPushSubrequests": 2500,
+      "rssDeltaMb": 21.01,
+      "d1": {
+        "statementsExecuted": 5161,
+        "batchesExecuted": 100,
+        "readStatements": 161,
+        "writeStatements": 5000,
+        "totalRowsReturned": 5100,
+        "totalRowsChanged": 5000
+      },
+      "summary": {
+        "checkedSubscriptions": 2500,
+        "attempted": 2500,
+        "sent": 2500,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:04.557Z",
+          "cronFinishedAt": "2026-12-08T15:08:07.689Z",
+          "cronLagMs": 32884557,
+          "processingMs": 3132,
+          "pushAvgRttMs": 7
+        }
+      }
+    },
+    {
+      "subscribers": 5000,
+      "wallClockMs": 7841.75,
+      "mockPushSubrequests": 5000,
+      "rssDeltaMb": 4.03,
+      "d1": {
+        "statementsExecuted": 10261,
+        "batchesExecuted": 200,
+        "readStatements": 261,
+        "writeStatements": 10000,
+        "totalRowsReturned": 10100,
+        "totalRowsChanged": 10000
+      },
+      "summary": {
+        "checkedSubscriptions": 5000,
+        "attempted": 5000,
+        "sent": 5000,
+        "deduplicated": 0,
+        "expiredDeleted": 0,
+        "failed": 0,
+        "deferredByBudget": 0,
+        "latency": {
+          "scheduledAt": "2026-12-08T06:00:00.000Z",
+          "cronStartedAt": "2026-12-08T15:08:08.375Z",
+          "cronFinishedAt": "2026-12-08T15:08:16.216Z",
+          "cronLagMs": 32888375,
+          "processingMs": 7841,
+          "pushAvgRttMs": 8
+        }
+      }
+    }
+  ]
+}

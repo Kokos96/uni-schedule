@@ -165,7 +165,6 @@ export const LessonDeadlineTab: React.FC<LessonDeadlineTabProps> = ({
           Пріоритет
         </span>
         <SegmentedControl<DeadlinePriority>
-          layoutId="linked-deadline-priority"
           ariaLabel="Пріоритет дедлайну"
           fullWidth
           size="sm"

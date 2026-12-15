@@ -1,0 +1,37 @@
+{
+  "result": "PASS",
+  "scenarios": [
+    {
+      "viewport": "mobile",
+      "touchShortSnapBack": "PASS",
+      "touchDismiss": "PASS",
+      "dayWeek": "PASS",
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "viewport": "reduced-mobile",
+      "touchShortSnapBack": "PASS",
+      "touchDismiss": "PASS",
+      "dayWeek": "PASS",
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "viewport": "desktop",
+      "touchShortSnapBack": "not touch",
+      "touchDismiss": "Escape PASS",
+      "dayWeek": "PASS",
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "viewport": "mobile320",
+      "touchShortSnapBack": "PASS",
+      "touchDismiss": "PASS",
+      "dayWeek": "PASS",
+      "overflow": false,
+      "pageErrors": []
+    }
+  ]
+}

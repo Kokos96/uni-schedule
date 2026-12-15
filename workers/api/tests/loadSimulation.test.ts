@@ -127,7 +127,7 @@ describe('workers/api Stage 6 Load Simulation (10, 50, 100, 500 users)', () => {
             sub_id: `sub-${i}`,
             user_id: `user-${i}`,
             device_id: `dev-${i}`,
-            endpoint: `https://push.sim/${i}`,
+            endpoint: `https://fcm.googleapis.com/fcm/send/${i}`,
             p256dh,
             auth,
             university_id: 'lnu',

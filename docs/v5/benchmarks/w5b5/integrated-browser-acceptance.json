@@ -1,0 +1,56 @@
+{
+  "implementation": "e0cb1ec8af2dc3e05f5305366b05d539ab33d187",
+  "artifactHashes": [
+    {
+      "artifact": "index.html",
+      "hash": "'sha256-H4g0Ed2LPZcAyplV3TgkIUvS7V1GVkdC4Nbd0Foq4JE='"
+    },
+    {
+      "artifact": "index.html",
+      "hash": "'sha256-aiYerN7Vc492TNP0aqzH2fYYdnwodGkXBrS6WvvLEqI='"
+    },
+    {
+      "artifact": "offline.html",
+      "hash": "'sha256-zNVjEC7rdNIXMWUsAhmPpfD7oQX4nG4h/yzyq99ZXJE='"
+    }
+  ],
+  "scenarios": [
+    {
+      "viewport": "mobile",
+      "install": "PASS",
+      "offlineReloadAndLazyRoutes": "PASS",
+      "pageErrors": [],
+      "cspViolations": [],
+      "storageKeys": [
+        "uni_schedule_settings_v2",
+        "uni_schedule_deadlines_v1",
+        "uni_schedule_academic_v1",
+        "uni_schedule_seen_releases_v1",
+        "uni_schedule_notes_v1",
+        "uni_schedule_cached_group_v3",
+        "uni_schedule_last_installed_version_v1",
+        "uni_schedule_profile_pending_v1",
+        "uni_schedule_attendance_v1"
+      ]
+    },
+    {
+      "viewport": "desktop",
+      "install": "PASS",
+      "offlineReloadAndLazyRoutes": "PASS",
+      "pageErrors": [],
+      "cspViolations": [],
+      "storageKeys": [
+        "uni_schedule_settings_v2",
+        "uni_schedule_deadlines_v1",
+        "uni_schedule_academic_v1",
+        "uni_schedule_seen_releases_v1",
+        "uni_schedule_notes_v1",
+        "uni_schedule_cached_group_v3",
+        "uni_schedule_last_installed_version_v1",
+        "uni_schedule_profile_pending_v1",
+        "uni_schedule_attendance_v1"
+      ]
+    }
+  ],
+  "result": "PASS"
+}

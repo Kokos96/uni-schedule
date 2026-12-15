@@ -1,0 +1,1 @@
+{"result": "PASS", "scope": "real bundled attendance service, intercepted local HTTP only", "devices": [{"identity": "A", "offlineQueue": "PASS", "onlineAcknowledgement": "PASS", "hundredCallsHttpRequests": 2, "crossIdentityLeak": false}, {"identity": "B", "offlineQueue": "PASS", "onlineAcknowledgement": "PASS", "hundredCallsHttpRequests": 2, "crossIdentityLeak": false}]}

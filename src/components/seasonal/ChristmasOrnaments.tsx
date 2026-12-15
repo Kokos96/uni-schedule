@@ -189,27 +189,3 @@ export const ChristmasBrandLogo: React.FC<OrnamentProps & { showSnowCap?: boolea
     {showSnowCap && <path d="M6 7Q8 3 13 4Q17 1 20 3Q25 1 29 4Q34 3 36 5Q29 6 23 5Q16 7 13 5Z" fill="#eaf5fa"/>}
   </svg>;
 };
-
-export const FestiveGiftAccent: React.FC<OrnamentProps> = ({ className = '', size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
-    <rect x="4" y="10" width="16" height="10" rx="2" fill="#B83B55" stroke="#F3D68D" strokeWidth="1" />
-    <rect x="3" y="7" width="18" height="3.5" rx="1" fill="#D14964" />
-    <rect x="10.7" y="7" width="2.6" height="13" fill="#F3D68D" />
-    <path d="M12 7 C10 3.5, 6 4, 7.5 6.8 C8.2 7.5, 10.5 7.2, 12 7 Z M12 7 C14 3.5, 18 4, 16.5 6.8 C15.8 7.5, 13.5 7.2, 12 7 Z" fill="#F7DF9C" />
-  </svg>
-);
-
-export const CandyCaneAccent: React.FC<OrnamentProps> = ({ className = '', size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
-    <path d="M15 20 L15 8.5 C15 5.2, 12.6 3.5, 10.2 3.5 C7.8 3.5, 6.2 5.4, 6.2 7.6" stroke="#F8FAFC" strokeWidth="3.4" strokeLinecap="round" />
-    <path d="M15 20 L15 8.5 C15 5.2, 12.6 3.5, 10.2 3.5 C7.8 3.5, 6.2 5.4, 6.2 7.6" stroke="#D93D59" strokeWidth="3.4" strokeLinecap="round" strokeDasharray="2.5 3" />
-  </svg>
-);
-
-export const FestiveBellAccent: React.FC<OrnamentProps> = ({ className = '', size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
-    <path d="M12 4 C8.2 4, 6 7, 6 11 L4.5 16.5 L19.5 16.5 L18 11 C18 7, 15.8 4, 12 4 Z" fill="#E8C272" stroke="#9E7932" strokeWidth="0.9" />
-    <circle cx="12" cy="18.2" r="2" fill="#C99D44" />
-    <circle cx="12" cy="3.2" r="1.2" fill="#F8E2A6" />
-  </svg>
-);

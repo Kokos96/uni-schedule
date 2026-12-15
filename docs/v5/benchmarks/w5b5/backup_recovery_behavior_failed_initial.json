@@ -1,0 +1,6 @@
+{
+  "implementation": "097612b",
+  "result": "FAILED_HARNESS",
+  "scenarios": [],
+  "error": "Second Merge blocked by hover-paused success toast; fixture reseeding on reload also identified. No application failure established."
+}

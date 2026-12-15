@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename);
 const WORKER_DIR = path.resolve(__dirname, '..');
 const WRANGLER_BIN = path.join(WORKER_DIR, 'node_modules', '.bin', 'wrangler');
 
+/** @returns {Promise<number>} */
 function getFreePort() {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -26,6 +27,7 @@ function getFreePort() {
   });
 }
 
+/** @param {string[]} args */
 function runWrangler(args) {
   return execFileSync(WRANGLER_BIN, args, {
     cwd: WORKER_DIR,
@@ -34,13 +36,16 @@ function runWrangler(args) {
   });
 }
 
+/** @param {string} method @param {string} pathname @param {string} scenario @param {number} status @param {unknown} codeOrOk */
 function logMatrix(method, pathname, scenario, status, codeOrOk) {
   console.log(`[MATRIX] ${method} ${pathname} | ${scenario} -> ${status} (${codeOrOk})`);
 }
 
+/** @param {string} baseUrl @param {string} pathname @param {{method?:string,token?:string,headers?:Record<string,string>,body?:unknown}} options */
 async function apiFetch(baseUrl, pathname, options = {}) {
   const { method = 'GET', token, headers = {}, body } = options;
-  const finalHeaders = { ...headers };
+  /** @type {Record<string,string>} */
+  const finalHeaders = { Origin: 'https://uni-schedule-opal.vercel.app', ...headers };
   if (token) {
     finalHeaders.Authorization = `Bearer ${token}`;
   }
@@ -64,6 +69,7 @@ async function apiFetch(baseUrl, pathname, options = {}) {
 
 describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)', () => {
   let tmpPersistDir = '';
+  /** @type {import('node:child_process').ChildProcessByStdio<null, import('node:stream').Readable, import('node:stream').Readable> | null} */
   let wranglerProc = null;
   let baseUrl = '';
   let wranglerLogs = '';
@@ -107,8 +113,8 @@ describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
 
       INSERT INTO schedule_entries (id, group_id, lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time, subject, lesson_type, teacher, room, building, subgroup, is_elective, status, updated_at)
       VALUES
-        ('seed-se-1', 'lnu:ФЕП-33с', 'seed-lesson-1', '2026-11-18', 3, 1, '08:30', '09:50', 'Веб-програмування', 'Лекція', 'Іванов І.І.', '214', 'Головний', NULL, 0, 'active', strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-        ('seed-se-2', 'lnu:ФЕП-33с', 'seed-lesson-2', '2026-11-18', 3, 2, '10:10', '11:30', 'Бази даних', 'Лабораторна', 'Петров П.П.', '105', 'Головний', 1, 0, 'active', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
+        ('seed-se-1', 'lnu:ФЕП-33с', 'seed-lesson-1', date('now'), 3, 1, '08:30', '09:50', 'Веб-програмування', 'Лекція', 'Іванов І.І.', '214', 'Головний', NULL, 0, 'active', strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        ('seed-se-2', 'lnu:ФЕП-33с', 'seed-lesson-2', date('now'), 3, 2, '10:10', '11:30', 'Бази даних', 'Лабораторна', 'Петров П.П.', '105', 'Головний', 1, 0, 'active', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
 
       INSERT INTO schedule_sync_logs (id, group_id, status, entries_count, error_message, synced_at)
       VALUES ('seed-dir-log', 'lnu:__directory__', 'success', 5, NULL, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
@@ -125,12 +131,24 @@ describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
       seedSql,
     ]);
 
+    const envFile = path.join(tmpPersistDir, '.env.test');
+    const testKeys = await crypto.webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'}, true, ['sign','verify']);
+    const testJwk = await crypto.webcrypto.subtle.exportKey('jwk', testKeys.privateKey);
+    assert.ok(testJwk.d);
+    const testPublic = Buffer.from(await crypto.webcrypto.subtle.exportKey('raw', testKeys.publicKey)).toString('base64url');
+    fs.writeFileSync(envFile, [
+      'TOKEN_PEPPER=w5b5-local-only-test-pepper',
+      'ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:4173,https://uni-schedule-opal.vercel.app',
+      'VAPID_PUBLIC_KEY='+testPublic, 'VAPID_PRIVATE_KEY='+testJwk.d,
+      'VAPID_SUBJECT=mailto:local-test@example.invalid',
+    ].join('\n'));
+
     const port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
 
     wranglerProc = spawn(
       WRANGLER_BIN,
-      ['dev', '--local', '--port', String(port), '--persist-to', tmpPersistDir],
+      ['dev', '--local', '--port', String(port), '--persist-to', tmpPersistDir, '--env-file', envFile],
       {
         cwd: WORKER_DIR,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -169,17 +187,18 @@ describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
 
   after(async () => {
     if (wranglerProc && wranglerProc.exitCode === null) {
-      wranglerProc.kill('SIGTERM');
+      const proc = wranglerProc;
+      proc.kill('SIGTERM');
       await new Promise((resolve) => {
         const timer = setTimeout(() => {
-          if (wranglerProc && wranglerProc.exitCode === null) {
-            wranglerProc.kill('SIGKILL');
+          if (proc && proc.exitCode === null) {
+            proc.kill('SIGKILL');
           }
-          resolve();
+          resolve(undefined);
         }, 3000);
-        wranglerProc.once('exit', () => {
+        proc.once('exit', () => {
           clearTimeout(timer);
-          resolve();
+          resolve(undefined);
         });
       });
     }
@@ -228,8 +247,8 @@ describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
       const ok = await apiFetch(baseUrl, '/api/universities');
       assert.equal(ok.status, 200);
       assert.ok(Array.isArray(ok.json?.universities));
-      assert.ok(ok.json.universities.some((u) => u.id === 'lnu'));
-      assert.ok(ok.json.universities.some((u) => u.id === 'other'));
+      assert.ok(ok.json.universities.some(/** @param {{id:string}} u */ (u) => u.id === 'lnu'));
+      assert.ok(ok.json.universities.some(/** @param {{id:string}} u */ (u) => u.id === 'other'));
       logMatrix('GET', '/api/universities', 'success', ok.status, 'ok');
 
       const wrongMethod = await apiFetch(baseUrl, '/api/universities', { method: 'DELETE' });
@@ -545,15 +564,16 @@ describe('workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
       const noAuthPost = await apiFetch(baseUrl, '/api/push/subscriptions', { method: 'POST', body: {} });
       assert.equal(noAuthPost.status, 401);
 
+      const subscriberPair = await crypto.webcrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'}, true, ['deriveBits']);
       const dummyKeys = {
-        p256dh: Buffer.from(crypto.randomBytes(65)).toString('base64url'),
+        p256dh: Buffer.from(await crypto.webcrypto.subtle.exportKey('raw', subscriberPair.publicKey)).toString('base64url'),
         auth: Buffer.from(crypto.randomBytes(16)).toString('base64url'),
       };
 
       const postA = await apiFetch(baseUrl, '/api/push/subscriptions', {
         method: 'POST',
         token: tokenA,
-        body: { endpoint: 'https://push.local.test/sub-a', keys: dummyKeys },
+        body: { endpoint: 'https://fcm.googleapis.com/w5b5-local-fixture/sub-a', keys: dummyKeys },
       });
       assert.equal(postA.status, 201);
       logMatrix('POST', '/api/push/subscriptions', 'success', postA.status, 'ok');

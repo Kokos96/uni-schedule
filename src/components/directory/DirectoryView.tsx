@@ -108,7 +108,6 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({
         </div>
 
         <SegmentedControl<DirectorySection>
-          layoutId="directory-section-switch"
           ariaLabel="Розділ довідника"
           size="sm"
           value={section}

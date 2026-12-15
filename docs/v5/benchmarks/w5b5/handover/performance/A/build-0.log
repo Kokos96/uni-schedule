@@ -1,0 +1,32 @@
+
+> uni-schedule@4.4.2 build
+> tsc --noEmit && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 5051 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               16.82 kB │ gzip:   5.93 kB
+dist/assets/cozy-santa-CKhhFy7F.webp          84.46 kB
+dist/assets/cozy-room-B6etyuIQ.webp          128.32 kB
+dist/assets/index-BVJ2vTOc.css                81.35 kB │ gzip:  16.15 kB
+dist/assets/url-CxHHWNId.js                    0.69 kB │ gzip:   0.39 kB
+dist/assets/Trash.es-CuvgCEDF.js               2.58 kB │ gzip:   0.80 kB
+dist/assets/Users.es-DFurmlAL.js               6.39 kB │ gzip:   1.85 kB
+dist/assets/WeekGrid-D80H959C.js              15.02 kB │ gzip:   5.06 kB
+dist/assets/ViewportDiagnostics-CmVtLpjA.js   15.32 kB │ gzip:   6.25 kB
+dist/assets/DeadlinesView-CgiptAOm.js         17.70 kB │ gzip:   6.21 kB
+dist/assets/LessonNotesDrawer-Qe7Mmctd.js     19.32 kB │ gzip:   5.78 kB
+dist/assets/DirectoryView-DnhkgJSN.js         30.94 kB │ gzip:   8.77 kB
+dist/assets/StatsView-C32h6mVO.js             39.12 kB │ gzip:  11.76 kB
+dist/assets/motion-vendor-BSTYemez.js        129.18 kB │ gzip:  43.14 kB
+dist/assets/SettingsView-BnnefZPU.js         132.02 kB │ gzip:  33.61 kB
+dist/assets/react-vendor-jM42CyjQ.js         133.94 kB │ gzip:  43.13 kB
+dist/assets/index-CwTDwjTb.js                527.65 kB │ gzip: 157.41 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 11.55s

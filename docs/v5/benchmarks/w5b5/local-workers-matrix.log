@@ -1,0 +1,131 @@
+TAP version 13
+# [MATRIX] GET /api/health | success -> 200 (ok)
+# [MATRIX] GET /api/health | forbidden_origin -> 403 (FORBIDDEN_ORIGIN)
+# [MATRIX] POST /api/health | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/push/vapid-public-key | success -> 200 (ok)
+# [MATRIX] GET /api/push/vapid-public-key | public_with_token -> 200 (ok)
+# [MATRIX] POST /api/push/vapid-public-key | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities | success -> 200 (ok)
+# [MATRIX] DELETE /api/universities | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities/lnu/faculties | success -> 200 (ok)
+# [MATRIX] GET /api/universities/unknown/faculties | unknown_uni -> 404 (NOT_FOUND)
+# [MATRIX] POST /api/universities/lnu/faculties | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# [MATRIX] GET /api/universities/lnu/groups | success -> 200 (ok)
+# [MATRIX] GET /api/universities/lnu/groups?course=9 | invalid_course -> 400 (VALIDATION_ERROR)
+# [MATRIX] PUT /api/universities/lnu/groups | wrong_method -> 405 (METHOD_NOT_ALLOWED)
+# Subtest: workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
+    # Subtest: verifies all 20 endpoints across 6 scenarios + rate limiting without token leaks
+    not ok 1 - verifies all 20 endpoints across 6 scenarios + rate limiting without token leaks
+      ---
+      duration_ms: 1221.53675
+      type: 'test'
+      location: '/home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:197:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        false !== true
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:296:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1442:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    1..1
+not ok 1 - workers/api Real Local Worker HTTP Matrix (20 endpoints x 6 scenarios)
+  ---
+  duration_ms: 12434.869136
+  type: 'suite'
+  location: '/home/kostia/projects/rozklad/workers/api/tests/localApiMatrix.test.mjs:69:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Using secrets defined in workers/api/.dev.vars
+# Subtest: Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios
+    # Subtest: enforces FOREIGN KEY, UNIQUE, CHECK, NOT NULL constraints and atomic rollback on real Wrangler D1
+    ok 1 - enforces FOREIGN KEY, UNIQUE, CHECK, NOT NULL constraints and atomic rollback on real Wrangler D1
+      ---
+      duration_ms: 351.152278
+      type: 'test'
+      ...
+# {"event":"cron_tick","checked":1,"attempted":1,"sent":0,"dedup":0,"failed":0,"processingMs":207,"pushAvgRttMs":0}
+    # Subtest: executes all 5 Cron scenarios, deduplication, disabled-user filtering, and DST/timezone transitions on real Wrangler D1
+    not ok 2 - executes all 5 Cron scenarios, deduplication, disabled-user filtering, and DST/timezone transitions on real Wrangler D1
+      ---
+      duration_ms: 347.663108
+      type: 'test'
+      location: '/home/kostia/projects/rozklad/workers/api/tests/localD1ConstraintsAndCron.test.mjs:308:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        Scenario morning should send 1 notification
+        
+        0 !== 1
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 1
+      actual: 0
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///home/kostia/projects/rozklad/workers/api/tests/localD1ConstraintsAndCron.test.mjs:444:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: excludes an acknowledged builtin profile from real D1 scheduler queries
+    not ok 3 - excludes an acknowledged builtin profile from real D1 scheduler queries
+      ---
+      duration_ms: 332.442105
+      type: 'test'
+      location: '/home/kostia/projects/rozklad/workers/api/tests/localD1ConstraintsAndCron.test.mjs:551:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        0 !== -1
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: -1
+      actual: 0
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///home/kostia/projects/rozklad/workers/api/tests/localD1ConstraintsAndCron.test.mjs:563:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: publishes schedule for an unknown group without FK error (BUG-005) and preserves prior rows on staged failure (BUG-006)
+    ok 4 - publishes schedule for an unknown group without FK error (BUG-005) and preserves prior rows on staged failure (BUG-006)
+      ---
+      duration_ms: 119.062553
+      type: 'test'
+      ...
+    1..4
+not ok 2 - Stage 7.1 Real Local Wrangler D1: Constraints & 5 Cron Scenarios
+  ---
+  duration_ms: 8383.562229
+  type: 'suite'
+  location: '/home/kostia/projects/rozklad/workers/api/tests/localD1ConstraintsAndCron.test.mjs:68:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..2
+# tests 5
+# suites 2
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12491.909382

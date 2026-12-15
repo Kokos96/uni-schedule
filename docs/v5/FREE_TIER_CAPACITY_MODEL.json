@@ -1,0 +1,944 @@
+{
+  "generatedAt": "2026-12-14T23:13:15.403Z",
+  "disclaimer": "Synthetic capacity model grounded in local SQLite D1 measurements and dist/ gzip sizes. NOT live Cloudflare/Vercel production telemetry or billing proof.",
+  "limits": {
+    "verifiedDate": "2026-12-15",
+    "cloudflareWorkersFree": {
+      "requestsPerDay": 100000,
+      "cpuTimeMsPerInvocation": 10,
+      "externalSubrequestsPerInvocation": 50,
+      "cloudflareServiceSubrequestsPerInvocation": 1000,
+      "memoryMb": 128,
+      "cronTriggersPerAccount": 5,
+      "sourceUrl": "https://developers.cloudflare.com/workers/platform/limits/"
+    },
+    "cloudflareD1Free": {
+      "rowsReadPerDay": 5000000,
+      "rowsWrittenPerDay": 100000,
+      "maxDatabaseSizeMb": 500,
+      "maxAccountStorageGb": 5,
+      "maxQueriesPerInvocation": 50,
+      "sourceUrl": "https://developers.cloudflare.com/d1/platform/limits/"
+    },
+    "vercelHobby": {
+      "fastDataTransferGbPerMonth": 100,
+      "edgeRequestsPerMonth": 1000000,
+      "functionInvocationsPerMonth": 1000000,
+      "deploymentsPerDay": 100,
+      "commercialUseAllowed": false,
+      "sourceUrl": "https://vercel.com/docs/plans/hobby"
+    }
+  },
+  "baselineCronDaily": {
+    "workerRequests": 288,
+    "d1RowsRead": 45000,
+    "d1RowsWritten": 2000
+  },
+  "profiles": {
+    "light": {
+      "profile": {
+        "label": "Light user (offline-first / 1 online check every 1-2 days)",
+        "workerReqsPerDay": 3,
+        "d1RowsReadPerReq": 10,
+        "d1RowsWrittenPerDay": 1,
+        "inIsolateCacheHitRatio": 0.6,
+        "vercelEdgeReqsPerDay": 2,
+        "vercelTransferKbPerDay": 35,
+        "storageKbPerUser": 2
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 16666,
+        "estimatedMau": 36665,
+        "perResourceDau": {
+          "workerRequests": 33237,
+          "d1RowsRead": 270765,
+          "d1RowsWritten": 61250,
+          "d1Storage": 115683,
+          "vercelBandwidth": 99864,
+          "vercelEdgeRequests": 16666
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 13333,
+        "estimatedMau": 29332,
+        "perResourceDau": {
+          "workerRequests": 26570,
+          "d1RowsRead": 216120,
+          "d1RowsWritten": 48750,
+          "d1Storage": 92410,
+          "vercelBandwidth": 79891,
+          "vercelEdgeRequests": 13333
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 11666,
+        "estimatedMau": 25665,
+        "perResourceDau": {
+          "workerRequests": 23237,
+          "d1RowsRead": 188797,
+          "d1RowsWritten": 42500,
+          "d1Storage": 80774,
+          "vercelBandwidth": 69905,
+          "vercelEdgeRequests": 11666
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 8333,
+        "estimatedMau": 18332,
+        "perResourceDau": {
+          "workerRequests": 16570,
+          "d1RowsRead": 134153,
+          "d1RowsWritten": 30000,
+          "d1Storage": 57501,
+          "vercelBandwidth": 49932,
+          "vercelEdgeRequests": 8333
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    },
+    "typical": {
+      "profile": {
+        "label": "Typical student (2 opens/day: schedule + session + releases + startup GET /api/profile, GET /api/academic/completions, POST /api/attendance/sync)",
+        "workerReqsPerDay": 8,
+        "d1RowsReadPerReq": 16,
+        "d1RowsWrittenPerDay": 3,
+        "inIsolateCacheHitRatio": 0.5,
+        "vercelEdgeReqsPerDay": 3,
+        "vercelTransferKbPerDay": 65,
+        "storageKbPerUser": 6
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 11111,
+        "estimatedMau": 24444,
+        "perResourceDau": {
+          "workerRequests": 12464,
+          "d1RowsRead": 57349,
+          "d1RowsWritten": 27222,
+          "d1Storage": 38560,
+          "vercelBandwidth": 53773,
+          "vercelEdgeRequests": 11111
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 8888,
+        "estimatedMau": 19553,
+        "perResourceDau": {
+          "workerRequests": 9964,
+          "d1RowsRead": 45775,
+          "d1RowsWritten": 21666,
+          "d1Storage": 30803,
+          "vercelBandwidth": 43018,
+          "vercelEdgeRequests": 8888
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 7777,
+        "estimatedMau": 17109,
+        "perResourceDau": {
+          "workerRequests": 8714,
+          "d1RowsRead": 39988,
+          "d1RowsWritten": 18888,
+          "d1Storage": 26924,
+          "vercelBandwidth": 37641,
+          "vercelEdgeRequests": 7777
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 5555,
+        "estimatedMau": 12221,
+        "perResourceDau": {
+          "workerRequests": 6214,
+          "d1RowsRead": 28414,
+          "d1RowsWritten": 13333,
+          "d1Storage": 19167,
+          "vercelBandwidth": 26886,
+          "vercelEdgeRequests": 5555
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    },
+    "heavy": {
+      "profile": {
+        "label": "Heavy user (5+ opens/day, frequent attendance/session updates, group switches)",
+        "workerReqsPerDay": 18,
+        "d1RowsReadPerReq": 24,
+        "d1RowsWrittenPerDay": 11,
+        "inIsolateCacheHitRatio": 0.4,
+        "vercelEdgeReqsPerDay": 6,
+        "vercelTransferKbPerDay": 140,
+        "storageKbPerUser": 15
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "workerRequests",
+        "maxCoreDau": 5539,
+        "estimatedMau": 12185,
+        "perResourceDau": {
+          "workerRequests": 5539,
+          "d1RowsRead": 15499,
+          "d1RowsWritten": 8448,
+          "d1Storage": 15424,
+          "vercelBandwidth": 24966,
+          "vercelEdgeRequests": 5555
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "workerRequests",
+        "maxCoreDau": 4428,
+        "estimatedMau": 9741,
+        "perResourceDau": {
+          "workerRequests": 4428,
+          "d1RowsRead": 12371,
+          "d1RowsWritten": 6724,
+          "d1Storage": 12321,
+          "vercelBandwidth": 19972,
+          "vercelEdgeRequests": 4444
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "workerRequests",
+        "maxCoreDau": 3872,
+        "estimatedMau": 8518,
+        "perResourceDau": {
+          "workerRequests": 3872,
+          "d1RowsRead": 10807,
+          "d1RowsWritten": 5862,
+          "d1Storage": 10769,
+          "vercelBandwidth": 17476,
+          "vercelEdgeRequests": 3888
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "workerRequests",
+        "maxCoreDau": 2761,
+        "estimatedMau": 6074,
+        "perResourceDau": {
+          "workerRequests": 2761,
+          "d1RowsRead": 7679,
+          "d1RowsWritten": 4137,
+          "d1Storage": 7666,
+          "vercelBandwidth": 12483,
+          "vercelEdgeRequests": 2777
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    },
+    "multiDevice": {
+      "profile": {
+        "label": "Multi-device student (phone + laptop = 2 active devices)",
+        "workerReqsPerDay": 14,
+        "d1RowsReadPerReq": 18,
+        "d1RowsWrittenPerDay": 6,
+        "inIsolateCacheHitRatio": 0.5,
+        "vercelEdgeReqsPerDay": 5,
+        "vercelTransferKbPerDay": 110,
+        "storageKbPerUser": 10
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 6666,
+        "estimatedMau": 14665,
+        "perResourceDau": {
+          "workerRequests": 7122,
+          "d1RowsRead": 29129,
+          "d1RowsWritten": 14848,
+          "d1Storage": 23136,
+          "vercelBandwidth": 31775,
+          "vercelEdgeRequests": 6666
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 5333,
+        "estimatedMau": 11732,
+        "perResourceDau": {
+          "workerRequests": 5693,
+          "d1RowsRead": 23251,
+          "d1RowsWritten": 11818,
+          "d1Storage": 18481,
+          "vercelBandwidth": 25420,
+          "vercelEdgeRequests": 5333
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 4666,
+        "estimatedMau": 10265,
+        "perResourceDau": {
+          "workerRequests": 4979,
+          "d1RowsRead": 20311,
+          "d1RowsWritten": 10303,
+          "d1Storage": 16154,
+          "vercelBandwidth": 22242,
+          "vercelEdgeRequests": 4666
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 3333,
+        "estimatedMau": 7332,
+        "perResourceDau": {
+          "workerRequests": 3550,
+          "d1RowsRead": 14432,
+          "d1RowsWritten": 7272,
+          "d1Storage": 11499,
+          "vercelBandwidth": 15887,
+          "vercelEdgeRequests": 3333
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    },
+    "offlineFirst": {
+      "profile": {
+        "label": "Returning offline-first student (mostly SW cache, syncs once/day)",
+        "workerReqsPerDay": 2.5,
+        "d1RowsReadPerReq": 12,
+        "d1RowsWrittenPerDay": 1,
+        "inIsolateCacheHitRatio": 0.6,
+        "vercelEdgeReqsPerDay": 1.5,
+        "vercelTransferKbPerDay": 25,
+        "storageKbPerUser": 4
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 22222,
+        "estimatedMau": 48888,
+        "perResourceDau": {
+          "workerRequests": 39884,
+          "d1RowsRead": 270765,
+          "d1RowsWritten": 61250,
+          "d1Storage": 57841,
+          "vercelBandwidth": 139810,
+          "vercelEdgeRequests": 22222
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 17777,
+        "estimatedMau": 39109,
+        "perResourceDau": {
+          "workerRequests": 31884,
+          "d1RowsRead": 216120,
+          "d1RowsWritten": 48750,
+          "d1Storage": 46205,
+          "vercelBandwidth": 111848,
+          "vercelEdgeRequests": 17777
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 15555,
+        "estimatedMau": 34221,
+        "perResourceDau": {
+          "workerRequests": 27884,
+          "d1RowsRead": 188797,
+          "d1RowsWritten": 42500,
+          "d1Storage": 40387,
+          "vercelBandwidth": 97867,
+          "vercelEdgeRequests": 15555
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 11111,
+        "estimatedMau": 24444,
+        "perResourceDau": {
+          "workerRequests": 19884,
+          "d1RowsRead": 134153,
+          "d1RowsWritten": 30000,
+          "d1Storage": 28750,
+          "vercelBandwidth": 69905,
+          "vercelEdgeRequests": 11111
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    },
+    "firstInstall": {
+      "profile": {
+        "label": "First-time installation day (full precache + onboarding + group discovery + startup sync)",
+        "workerReqsPerDay": 8,
+        "d1RowsReadPerReq": 250,
+        "d1RowsWrittenPerDay": 6,
+        "inIsolateCacheHitRatio": 0.4,
+        "vercelEdgeReqsPerDay": 42,
+        "vercelTransferKbPerDay": 620,
+        "storageKbPerUser": 6
+      },
+      "theoreticalMax": {
+        "reservePct": 0,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 793,
+        "estimatedMau": 1744,
+        "perResourceDau": {
+          "workerRequests": 12464,
+          "d1RowsRead": 3347,
+          "d1RowsWritten": 14848,
+          "d1Storage": 38560,
+          "vercelBandwidth": 5637,
+          "vercelEdgeRequests": 793
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 360,
+          "simultaneousBeforeLessonSubscribers": 120,
+          "impliedDauAtPushPct": 2400,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve20": {
+        "reservePct": 20,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 634,
+        "estimatedMau": 1394,
+        "perResourceDau": {
+          "workerRequests": 9964,
+          "d1RowsRead": 2672,
+          "d1RowsWritten": 11818,
+          "d1Storage": 30803,
+          "vercelBandwidth": 4510,
+          "vercelEdgeRequests": 634
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 288,
+          "simultaneousBeforeLessonSubscribers": 96,
+          "impliedDauAtPushPct": 1920,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve30": {
+        "reservePct": 30,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 555,
+        "estimatedMau": 1221,
+        "perResourceDau": {
+          "workerRequests": 8714,
+          "d1RowsRead": 2334,
+          "d1RowsWritten": 10303,
+          "d1Storage": 26924,
+          "vercelBandwidth": 3946,
+          "vercelEdgeRequests": 555
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 252,
+          "simultaneousBeforeLessonSubscribers": 84,
+          "impliedDauAtPushPct": 1680,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      },
+      "reserve50": {
+        "reservePct": 50,
+        "governingCoreResource": "vercelEdgeRequests",
+        "maxCoreDau": 396,
+        "estimatedMau": 871,
+        "perResourceDau": {
+          "workerRequests": 6214,
+          "d1RowsRead": 1658,
+          "d1RowsWritten": 7272,
+          "d1Storage": 19167,
+          "vercelBandwidth": 2818,
+          "vercelEdgeRequests": 396
+        },
+        "pushFreeTierCeiling": {
+          "simultaneousMorningSubscribers": 180,
+          "simultaneousBeforeLessonSubscribers": 60,
+          "impliedDauAtPushPct": 1200,
+          "note": "Governed by Workers Free 50 external subrequests/invocation (40 push/tick safety cap)."
+        },
+        "cpuConstraint": {
+          "limitMsPerInvocation": 10,
+          "status": "NOT_MEASURED_LOCALLY",
+          "note": "Wall-clock Node 22 latency is not Cloudflare Worker V8 isolate CPU time; validate on staging."
+        }
+      }
+    }
+  },
+  "vercelMonthlySensitivity": {
+    "steadyState28d": {
+      "daysInMonth": 28,
+      "reservePct": 0,
+      "swReleasesPerMonth": 0,
+      "newInstallMauPct": 0,
+      "edgeReqsPerDauMonth": 84,
+      "transferKbPerDauMonth": 1820,
+      "maxDauByEdge": 11904,
+      "maxDauByBandwidth": 57614
+    },
+    "steadyState30d": {
+      "daysInMonth": 30,
+      "reservePct": 0,
+      "swReleasesPerMonth": 0,
+      "newInstallMauPct": 0,
+      "edgeReqsPerDauMonth": 90,
+      "transferKbPerDauMonth": 1950,
+      "maxDauByEdge": 11111,
+      "maxDauByBandwidth": 53773
+    },
+    "steadyState31d": {
+      "daysInMonth": 31,
+      "reservePct": 0,
+      "swReleasesPerMonth": 0,
+      "newInstallMauPct": 0,
+      "edgeReqsPerDauMonth": 93,
+      "transferKbPerDauMonth": 2015,
+      "maxDauByEdge": 10752,
+      "maxDauByBandwidth": 52038
+    },
+    "mixedMonth31d_0pctReserve": {
+      "daysInMonth": 31,
+      "reservePct": 0,
+      "swReleasesPerMonth": 2,
+      "newInstallMauPct": 0.05,
+      "edgeReqsPerDauMonth": 185.6,
+      "transferKbPerDauMonth": 3667.2,
+      "maxDauByEdge": 5387,
+      "maxDauByBandwidth": 28593
+    },
+    "mixedMonth31d_30pctReserve": {
+      "daysInMonth": 31,
+      "reservePct": 30,
+      "swReleasesPerMonth": 2,
+      "newInstallMauPct": 0.05,
+      "edgeReqsPerDauMonth": 185.6,
+      "transferKbPerDauMonth": 3667.2,
+      "maxDauByEdge": 3771,
+      "maxDauByBandwidth": 20015
+    },
+    "mixedMonth31d_50pctReserve": {
+      "daysInMonth": 31,
+      "reservePct": 50,
+      "swReleasesPerMonth": 2,
+      "newInstallMauPct": 0.05,
+      "edgeReqsPerDauMonth": 185.6,
+      "transferKbPerDauMonth": 3667.2,
+      "maxDauByEdge": 2693,
+      "maxDauByBandwidth": 14296
+    }
+  },
+  "typicalStudentScaleTable": [
+    {
+      "dau": 100,
+      "workerReqsDay": 1088,
+      "d1ReadsDay": 53640,
+      "d1WritesDay": 2360,
+      "vercelBandwidthGbMonth": 0.19,
+      "vercelEdgeReqsMonth": 9000,
+      "storageMb": 4.21,
+      "pushSubscribers": 15,
+      "quotaUsagePct": {
+        "worker": 1.1,
+        "d1Read": 1.1,
+        "d1Write": 2.4,
+        "vercelBandwidth": 0.2,
+        "vercelEdge": 0.9,
+        "storage": 0.8
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": true,
+      "fitsPushLessonFree": true
+    },
+    {
+      "dau": 500,
+      "workerReqsDay": 4288,
+      "d1ReadsDay": 88200,
+      "d1WritesDay": 3800,
+      "vercelBandwidthGbMonth": 0.93,
+      "vercelEdgeReqsMonth": 45000,
+      "storageMb": 9.37,
+      "pushSubscribers": 75,
+      "quotaUsagePct": {
+        "worker": 4.3,
+        "d1Read": 1.8,
+        "d1Write": 3.8,
+        "vercelBandwidth": 0.9,
+        "vercelEdge": 4.5,
+        "storage": 1.9
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": true,
+      "fitsPushLessonFree": true
+    },
+    {
+      "dau": 1000,
+      "workerReqsDay": 8288,
+      "d1ReadsDay": 131400,
+      "d1WritesDay": 5600,
+      "vercelBandwidthGbMonth": 1.86,
+      "vercelEdgeReqsMonth": 90000,
+      "storageMb": 15.81,
+      "pushSubscribers": 150,
+      "quotaUsagePct": {
+        "worker": 8.3,
+        "d1Read": 2.6,
+        "d1Write": 5.6,
+        "vercelBandwidth": 1.9,
+        "vercelEdge": 9,
+        "storage": 3.2
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": true,
+      "fitsPushLessonFree": false
+    },
+    {
+      "dau": 2500,
+      "workerReqsDay": 20288,
+      "d1ReadsDay": 261000,
+      "d1WritesDay": 11000,
+      "vercelBandwidthGbMonth": 4.65,
+      "vercelEdgeReqsMonth": 225000,
+      "storageMb": 35.15,
+      "pushSubscribers": 375,
+      "quotaUsagePct": {
+        "worker": 20.3,
+        "d1Read": 5.2,
+        "d1Write": 11,
+        "vercelBandwidth": 4.7,
+        "vercelEdge": 22.5,
+        "storage": 7
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": false,
+      "fitsPushLessonFree": false
+    },
+    {
+      "dau": 5000,
+      "workerReqsDay": 40288,
+      "d1ReadsDay": 477000,
+      "d1WritesDay": 20000,
+      "vercelBandwidthGbMonth": 9.3,
+      "vercelEdgeReqsMonth": 450000,
+      "storageMb": 67.37,
+      "pushSubscribers": 750,
+      "quotaUsagePct": {
+        "worker": 40.3,
+        "d1Read": 9.5,
+        "d1Write": 20,
+        "vercelBandwidth": 9.3,
+        "vercelEdge": 45,
+        "storage": 13.5
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": false,
+      "fitsPushLessonFree": false
+    },
+    {
+      "dau": 10000,
+      "workerReqsDay": 80288,
+      "d1ReadsDay": 909000,
+      "d1WritesDay": 38000,
+      "vercelBandwidthGbMonth": 18.6,
+      "vercelEdgeReqsMonth": 900000,
+      "storageMb": 131.83,
+      "pushSubscribers": 1500,
+      "quotaUsagePct": {
+        "worker": 80.3,
+        "d1Read": 18.2,
+        "d1Write": 38,
+        "vercelBandwidth": 18.6,
+        "vercelEdge": 90,
+        "storage": 26.4
+      },
+      "fitsCoreFree": true,
+      "fitsPushMorningFree": false,
+      "fitsPushLessonFree": false
+    },
+    {
+      "dau": 20000,
+      "workerReqsDay": 160288,
+      "d1ReadsDay": 1773000,
+      "d1WritesDay": 74000,
+      "vercelBandwidthGbMonth": 37.19,
+      "vercelEdgeReqsMonth": 1800000,
+      "storageMb": 260.73,
+      "pushSubscribers": 3000,
+      "quotaUsagePct": {
+        "worker": 160.3,
+        "d1Read": 35.5,
+        "d1Write": 74,
+        "vercelBandwidth": 37.2,
+        "vercelEdge": 180,
+        "storage": 52.1
+      },
+      "fitsCoreFree": false,
+      "fitsPushMorningFree": false,
+      "fitsPushLessonFree": false
+    },
+    {
+      "dau": 50000,
+      "workerReqsDay": 400288,
+      "d1ReadsDay": 4365000,
+      "d1WritesDay": 182000,
+      "vercelBandwidthGbMonth": 92.98,
+      "vercelEdgeReqsMonth": 4500000,
+      "storageMb": 647.45,
+      "pushSubscribers": 7500,
+      "quotaUsagePct": {
+        "worker": 400.3,
+        "d1Read": 87.3,
+        "d1Write": 182,
+        "vercelBandwidth": 93,
+        "vercelEdge": 450,
+        "storage": 129.5
+      },
+      "fitsCoreFree": false,
+      "fitsPushMorningFree": false,
+      "fitsPushLessonFree": false
+    }
+  ],
+  "customScenario": null
+}

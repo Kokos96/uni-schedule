@@ -1,0 +1,47 @@
+{
+  "purpose": "Secondary same-navigation warm UI readiness vs networkidle; NOT replacement primary A/B/C/D. HTTP1.1 samefixture; no CSP in this diagnostic only, external requests blocked. Timing comparison cannot alone prove historical root cause.",
+  "samples": [
+    {
+      "variant": "A",
+      "repeat": 0,
+      "uiReadyMs": 448.3678000005966,
+      "networkIdleMs": 554.5031999999992,
+      "quietWaitGapMs": 106.13539999940258
+    },
+    {
+      "variant": "D",
+      "repeat": 0,
+      "uiReadyMs": 434.6987999997509,
+      "networkIdleMs": 636.5957999996681,
+      "quietWaitGapMs": 201.89699999991717
+    },
+    {
+      "variant": "D",
+      "repeat": 1,
+      "uiReadyMs": 442.4659000005704,
+      "networkIdleMs": 663.0737000004956,
+      "quietWaitGapMs": 220.6077999999252
+    },
+    {
+      "variant": "A",
+      "repeat": 1,
+      "uiReadyMs": 434.06580000009853,
+      "networkIdleMs": 550.2813000002789,
+      "quietWaitGapMs": 116.21550000018033
+    },
+    {
+      "variant": "A",
+      "repeat": 2,
+      "uiReadyMs": 449.53830000031303,
+      "networkIdleMs": 551.4427999996769,
+      "quietWaitGapMs": 101.9044999993639
+    },
+    {
+      "variant": "D",
+      "repeat": 2,
+      "uiReadyMs": 438.18689999989147,
+      "networkIdleMs": 658.4352999998373,
+      "quietWaitGapMs": 220.24839999994583
+    }
+  ]
+}

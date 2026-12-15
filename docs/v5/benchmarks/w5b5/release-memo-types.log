@@ -1,0 +1,6 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+
+tests/browser/hookIdentity.tsx(21,82): error TS2345: Argument of type 'Date | null' is not assignable to parameter of type 'Date'.
+  Type 'null' is not assignable to type 'Date'.

@@ -1,0 +1,788 @@
+
+> uni-schedule@4.4.2 test:api
+> tsx --test workers/api/tests/*.test.ts
+
+TAP version 13
+# Subtest: workers/api Stage 3 endpoints
+    # Subtest: enforces CORS allowlist and exposes /api/health
+    ok 1 - enforces CORS allowlist and exposes /api/health
+      ---
+      duration_ms: 124.756354
+      type: 'test'
+      ...
+    # Subtest: registers user with hashed syncToken, prevents IDOR on devices, and supports rotation/revocation
+    ok 2 - registers user with hashed syncToken, prevents IDOR on devices, and supports rotation/revocation
+      ---
+      duration_ms: 137.079878
+      type: 'test'
+      ...
+    # Subtest: validates and isolates student profile updates
+    ok 3 - validates and isolates student profile updates
+      ---
+      duration_ms: 96.099504
+      type: 'test'
+      ...
+    # Subtest: acknowledges built-in transitions and rejects stale profile writes
+    ok 4 - acknowledges built-in transitions and rejects stale profile writes
+      ---
+      duration_ms: 8.098164
+      type: 'test'
+      ...
+    # Subtest: caches group schedule in D1 across users and preserves cache on upstream errors
+    ok 5 - caches group schedule in D1 across users and preserves cache on upstream errors
+      ---
+      duration_ms: 57.310084
+      type: 'test'
+      ...
+    # Subtest: enforces D1 rate limiting (429 Too Many Requests)
+    ok 6 - enforces D1 rate limiting (429 Too Many Requests)
+      ---
+      duration_ms: 87.269843
+      type: 'test'
+      ...
+    # Subtest: returns 405 METHOD_NOT_ALLOWED with Allow header before auth, and 404 for unknown routes
+    ok 7 - returns 405 METHOD_NOT_ALLOWED with Allow header before auth, and 404 for unknown routes
+      ---
+      duration_ms: 6.707761
+      type: 'test'
+      ...
+    # Subtest: strictly rejects invalid profile and push/preferences payloads with 400 and preserves partial preferences
+    ok 8 - strictly rejects invalid profile and push/preferences payloads with 400 and preserves partial preferences
+      ---
+      duration_ms: 55.297451
+      type: 'test'
+      ...
+    # Subtest: tracks groups directory freshness via lnu:__directory__ and expires adapter memory cache
+    ok 9 - tracks groups directory freshness via lnu:__directory__ and expires adapter memory cache
+      ---
+      duration_ms: 16.435183
+      type: 'test'
+      ...
+# {"event":"api_unhandled_error","method":"POST","path":"/api/auth/register","error":"Error: TOKEN_PEPPER is required when REQUIRE_TOKEN_PEPPER=true"}
+    # Subtest: Phase E: rejects unsafe push endpoints, invalid p256dh/auth lengths, and missing required TOKEN_PEPPER
+    ok 10 - Phase E: rejects unsafe push endpoints, invalid p256dh/auth lengths, and missing required TOKEN_PEPPER
+      ---
+      duration_ms: 14.280106
+      type: 'test'
+      ...
+    # Subtest: persists and validates selectedParallelGroups on PUT/GET /api/profile
+    ok 11 - persists and validates selectedParallelGroups on PUT/GET /api/profile
+      ---
+      duration_ms: 17.610448
+      type: 'test'
+      ...
+    1..11
+ok 1 - workers/api Stage 3 endpoints
+  ---
+  duration_ms: 624.150672
+  type: 'suite'
+  ...
+# Subtest: workers/api Stage 5 Attendance Sync & Accurate Summaries
+    # Subtest: syncs across two devices, resolves LWW conflicts, deduplicates, and enforces IDOR isolation
+    ok 1 - syncs across two devices, resolves LWW conflicts, deduplicates, and enforces IDOR isolation
+      ---
+      duration_ms: 271.815173
+      type: 'test'
+      ...
+    # Subtest: computes accurate Evening & Friday summaries without counting unmarked as absent
+    ok 2 - computes accurate Evening & Friday summaries without counting unmarked as absent
+      ---
+      duration_ms: 14.154872
+      type: 'test'
+      ...
+    1..2
+ok 2 - workers/api Stage 5 Attendance Sync & Accurate Summaries
+  ---
+  duration_ms: 288.890462
+  type: 'suite'
+  ...
+# {"event":"cron_tick","checked":10,"attempted":10,"sent":10,"dedup":0,"failed":0,"processingMs":344,"pushAvgRttMs":186}
+# {"event":"cron_tick","checked":50,"attempted":50,"sent":50,"dedup":0,"failed":0,"processingMs":252,"pushAvgRttMs":40}
+# {"event":"cron_tick","checked":100,"attempted":100,"sent":100,"dedup":0,"failed":0,"processingMs":310,"pushAvgRttMs":22}
+# {"event":"cron_tick","checked":500,"attempted":500,"sent":500,"dedup":0,"failed":0,"processingMs":624,"pushAvgRttMs":8}
+# SIMULATED_LOAD_METRICS: [{"users":10,"ms":346,"d1Reads":8,"d1Writes":20,"sent":10},{"users":50,"ms":254,"d1Reads":9,"d1Writes":100,"sent":50},{"users":100,"ms":311,"d1Reads":11,"d1Writes":200,"sent":100},{"users":500,"ms":624,"d1Reads":27,"d1Writes":1000,"sent":500}]
+# Subtest: workers/api Stage 6 Load Simulation (10, 50, 100, 500 users)
+    # Subtest: measures D1 operations and Cron execution time across 10, 50, 100, and 500 subscribers
+    ok 1 - measures D1 operations and Cron execution time across 10, 50, 100, and 500 subscribers
+      ---
+      duration_ms: 1556.130516
+      type: 'test'
+      ...
+    1..1
+ok 3 - workers/api Stage 6 Load Simulation (10, 50, 100, 500 users)
+  ---
+  duration_ms: 1557.464906
+  type: 'suite'
+  ...
+# Subtest: workers/api Stage 4 Web Push & Cron
+    # Subtest: creates valid ES256 VAPID JWT and RFC 8291 aes128gcm encrypted payload
+    ok 1 - creates valid ES256 VAPID JWT and RFC 8291 aes128gcm encrypted payload
+      ---
+      duration_ms: 113.088344
+      type: 'test'
+      ...
+    # Subtest: handles Europe/Kyiv DST winter (UTC+2) and summer (UTC+3) accurately
+    ok 2 - handles Europe/Kyiv DST winter (UTC+2) and summer (UTC+3) accurately
+      ---
+      duration_ms: 59.738248
+      type: 'test'
+      ...
+    # Subtest: evaluates all 5 notification scenarios without faking attendance stats
+    ok 3 - evaluates all 5 notification scenarios without faking attendance stats
+      ---
+      duration_ms: 5.320654
+      type: 'test'
+      ...
+# {"event":"cron_tick","checked":2,"attempted":2,"sent":1,"dedup":0,"failed":0,"processingMs":199,"pushAvgRttMs":7}
+# {"event":"cron_tick","checked":1,"attempted":1,"sent":0,"dedup":1,"failed":0,"processingMs":1,"pushAvgRttMs":0}
+    # Subtest: supports multi-device subscriptions, atomic dedup, retries on 503, and cleanup on 410
+    ok 4 - supports multi-device subscriptions, atomic dedup, retries on 503, and cleanup on 410
+      ---
+      duration_ms: 407.374388
+      type: 'test'
+      ...
+    # Subtest: filters lessons by elective_course fallback, week_type parity on recurring lessons, track_number, and excludes cancelled lessons
+    ok 5 - filters lessons by elective_course fallback, week_type parity on recurring lessons, track_number, and excludes cancelled lessons
+      ---
+      duration_ms: 5.816481
+      type: 'test'
+      ...
+    # Subtest: filters parallel language/teacher subgroups consistently with frontend selectedParallelGroups
+    ok 6 - filters parallel language/teacher subgroups consistently with frontend selectedParallelGroups
+      ---
+      duration_ms: 3.543091
+      type: 'test'
+      ...
+    1..6
+ok 4 - workers/api Stage 4 Web Push & Cron
+  ---
+  duration_ms: 596.656773
+  type: 'suite'
+  ...
+# Subtest: workers/api v4.3.0 Release Communication, Concurrency & Quality Gate
+    # Subtest: enforces admin endpoint safety: 401 fail-closed without 503 oracle, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft
+    ok 1 - enforces admin endpoint safety: 401 fail-closed without 503 oracle, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft
+      ---
+      duration_ms: 212.253356
+      type: 'test'
+      ...
+    # Subtest: prevents duplicate Web Push under concurrent dispatches, crash-after-send pending, and unknown timeouts
+    ok 2 - prevents duplicate Web Push under concurrent dispatches, crash-after-send pending, and unknown timeouts
+      ---
+      duration_ms: 254.061492
+      type: 'test'
+      ...
+    # Subtest: handles 51-recipient batching, multi-device 410 failover, retry backoff, and max retry exhaustion without touching academic deliveries
+    ok 3 - handles 51-recipient batching, multi-device 410 failover, retry backoff, and max retry exhaustion without touching academic deliveries
+      ---
+      duration_ms: 347.812763
+      type: 'test'
+      ...
+    # Subtest: preserves release_updates_enabled on v4.2.1 preference updates, enforces opt-out race guard, and excludes post-cutoff subscribers
+    ok 4 - preserves release_updates_enabled on v4.2.1 preference updates, enforces opt-out race guard, and excludes post-cutoff subscribers
+      ---
+      duration_ms: 12.21487
+      type: 'test'
+      ...
+    1..4
+ok 5 - workers/api v4.3.0 Release Communication, Concurrency & Quality Gate
+  ---
+  duration_ms: 829.09364
+  type: 'suite'
+  ...
+# Subtest: v4.3.2.1 /api/schedule/history validates bounds, deduplicates parallel fetches, preserves active window, and keeps /api/schedule slim
+ok 6 - v4.3.2.1 /api/schedule/history validates bounds, deduplicates parallel fetches, preserves active window, and keeps /api/schedule slim
+  ---
+  duration_ms: 259.004651
+  type: 'test'
+  ...
+# {"event":"cron_tick","checked":10,"attempted":0,"sent":0,"dedup":0,"failed":0,"processingMs":73,"pushAvgRttMs":0}
+# {"event":"cron_tick","checked":10,"attempted":10,"sent":0,"dedup":10,"failed":0,"processingMs":6,"pushAvgRttMs":0}
+# Subtest: O1 (v4.3.2): Friday scheduler weekRes eligibility & per-group caching
+    # Subtest: executes 0 Friday weekRes SQL queries outside the friday_time window
+    ok 1 - executes 0 Friday weekRes SQL queries outside the friday_time window
+      ---
+      duration_ms: 83.447673
+      type: 'test'
+      ...
+    # Subtest: caches Friday weekRes SQL once per unique group inside the friday_time window (2 queries for 10 subs across 2 groups)
+    ok 2 - caches Friday weekRes SQL once per unique group inside the friday_time window (2 queries for 10 subs across 2 groups)
+      ---
+      duration_ms: 5.90435
+      type: 'test'
+      ...
+    1..2
+ok 7 - O1 (v4.3.2): Friday scheduler weekRes eligibility & per-group caching
+  ---
+  duration_ms: 92.22486
+  type: 'suite'
+  ...
+# Subtest: v4.3.3 Academic Reminders & Backend Routes
+    # Subtest: triggers exam_1h ONLY when start_time is explicitly known (never for TBD exams)
+    ok 1 - triggers exam_1h ONLY when start_time is explicitly known (never for TBD exams)
+      ---
+      duration_ms: 27.673293
+      type: 'test'
+      ...
+    # Subtest: triggers exam_24h on the previous day and respects explicit user opt-out
+    ok 2 - triggers exam_24h on the previous day and respects explicit user opt-out
+      ---
+      duration_ms: 0.572596
+      type: 'test'
+      ...
+    # Subtest: triggers credit_eve at 18:00 the day before a credit and respects opt-out
+    ok 3 - triggers credit_eve at 18:00 the day before a credit and respects opt-out
+      ---
+      duration_ms: 0.213631
+      type: 'test'
+      ...
+    # Subtest: validates /api/academic/calendar date parameters and returns profile-scoped payload
+    ok 4 - validates /api/academic/calendar date parameters and returns profile-scoped payload
+      ---
+      duration_ms: 96.772536
+      type: 'test'
+      ...
+    # Subtest: validates /api/academic/completions payloads without touching attendance_records
+    ok 5 - validates /api/academic/completions payloads without touching attendance_records
+      ---
+      duration_ms: 4.809231
+      type: 'test'
+      ...
+    # Subtest: flags change_detected on conditional HEAD change without auto-publishing
+    ok 6 - flags change_detected on conditional HEAD change without auto-publishing
+      ---
+      duration_ms: 12.473042
+      type: 'test'
+      ...
+    # Subtest: generates academic_change notifications for rescheduled, cancelled, and updated events with consent & dedup
+    ok 7 - generates academic_change notifications for rescheduled, cancelled, and updated events with consent & dedup
+      ---
+      duration_ms: 4.011379
+      type: 'test'
+      ...
+    1..7
+ok 8 - v4.3.3 Academic Reminders & Backend Routes
+  ---
+  duration_ms: 154.046703
+  type: 'suite'
+  ...
+# Subtest: W1A-02 (V5-017): Winter Session / Vacation Empty Active Window Cache Stability
+    # Subtest: advances covered_to & serves confirmed valid empty active window from cache without upstream stampede
+    ok 1 - advances covered_to & serves confirmed valid empty active window from cache without upstream stampede
+      ---
+      duration_ms: 225.213481
+      type: 'test'
+      ...
+    1..1
+ok 9 - W1A-02 (V5-017): Winter Session / Vacation Empty Active Window Cache Stability
+  ---
+  duration_ms: 226.054652
+  type: 'suite'
+  ...
+# Subtest: W1A-04 (V5-019): Frontend/Push Parallel Subgroup & Friday Parity
+    # Subtest: does NOT collapse a Lecture and Practice of the same subject in the same slot
+    ok 1 - does NOT collapse a Lecture and Practice of the same subject in the same slot
+      ---
+      duration_ms: 4.032715
+      type: 'test'
+      ...
+    # Subtest: preserves shared flow Lecture (group_label=Потік) when user selected a parallel teacher for Practice
+    ok 2 - preserves shared flow Lecture (group_label=Потік) when user selected a parallel teacher for Practice
+      ---
+      duration_ms: 7.721269
+      type: 'test'
+      ...
+    # Subtest: collapses unselected multi-teacher parallel slots to 1 entry per slot for Friday weekly summaries
+    ok 3 - collapses unselected multi-teacher parallel slots to 1 entry per slot for Friday weekly summaries
+      ---
+      duration_ms: 0.661855
+      type: 'test'
+      ...
+    1..3
+ok 10 - W1A-04 (V5-019): Frontend/Push Parallel Subgroup & Friday Parity
+  ---
+  duration_ms: 16.579126
+  type: 'suite'
+  ...
+# Subtest: W1A-05 (V5-020): Safe Group Homoglyph Canonicalization
+    # Subtest: resolves exact canonical group immediately without scanning
+    ok 1 - resolves exact canonical group immediately without scanning
+      ---
+      duration_ms: 3.106491
+      type: 'test'
+      ...
+    # Subtest: canonicalizes Latin homoglyph ФЕП-33c -> lnu:ФЕП-33с against verified catalog
+    ok 2 - canonicalizes Latin homoglyph ФЕП-33c -> lnu:ФЕП-33с against verified catalog
+      ---
+      duration_ms: 0.654411
+      type: 'test'
+      ...
+    # Subtest: never blindly mutates unknown group names or opaque sentinel identifiers
+    ok 3 - never blindly mutates unknown group names or opaque sentinel identifiers
+      ---
+      duration_ms: 3.479907
+      type: 'test'
+      ...
+    # Subtest: does not merge genuinely distinct groups when ambiguous
+    ok 4 - does not merge genuinely distinct groups when ambiguous
+      ---
+      duration_ms: 2.909598
+      type: 'test'
+      ...
+    1..4
+ok 11 - W1A-05 (V5-020): Safe Group Homoglyph Canonicalization
+  ---
+  duration_ms: 16.893599
+  type: 'suite'
+  ...
+# Subtest: W1A-06 (V5-025): Concurrent D1 Schedule Writes & Atomic Replacement
+    # Subtest: handles simultaneous refreshes (same-ms and staggered) with zero wiping and zero 2x duplication
+    ok 1 - handles simultaneous refreshes (same-ms and staggered) with zero wiping and zero 2x duplication
+      ---
+      duration_ms: 7.639665
+      type: 'test'
+      ...
+    # Subtest: prevents a stale refresh finishing AFTER a newer refresh from wiping or overwriting newer rows
+    ok 2 - prevents a stale refresh finishing AFTER a newer refresh from wiping or overwriting newer rows
+      ---
+      duration_ms: 1.220769
+      type: 'test'
+      ...
+    # Subtest: sweeps legacy random-UUID rows inside refreshed window and handles >400-lesson windows cleanly
+    ok 3 - sweeps legacy random-UUID rows inside refreshed window and handles >400-lesson windows cleanly
+      ---
+      duration_ms: 28.960343
+      type: 'test'
+      ...
+    # Subtest: rolls back atomically on partial write failure without losing prior valid snapshot
+    ok 4 - rolls back atomically on partial write failure without losing prior valid snapshot
+      ---
+      duration_ms: 1.496524
+      type: 'test'
+      ...
+    1..4
+ok 12 - W1A-06 (V5-025): Concurrent D1 Schedule Writes & Atomic Replacement
+  ---
+  duration_ms: 45.398001
+  type: 'suite'
+  ...
+# Subtest: W1B-01 (V5-007): Trusted Web Push Endpoint Allowlist, Redirect & Timeout Hardening
+    # Subtest: accepts standard Google FCM, Apple Safari/iOS, Mozilla Firefox, Microsoft WNS, Opera, Samsung & Huawei endpoints
+    ok 1 - accepts standard Google FCM, Apple Safari/iOS, Mozilla Firefox, Microsoft WNS, Opera, Samsung & Huawei endpoints
+      ---
+      duration_ms: 20.113107
+      type: 'test'
+      ...
+    # Subtest: rejects arbitrary domains, lookalike suffixes, HTTP, ports, credentials, IP literals, and empty paths
+    ok 2 - rejects arbitrary domains, lookalike suffixes, HTTP, ports, credentials, IP literals, and empty paths
+      ---
+      duration_ms: 0.634025
+      type: 'test'
+      ...
+    # Subtest: blocks outbound fetch & VAPID signing for untrusted endpoints in sendWebPushOnce (defense-in-depth)
+    ok 3 - blocks outbound fetch & VAPID signing for untrusted endpoints in sendWebPushOnce (defense-in-depth)
+      ---
+      duration_ms: 1.042893
+      type: 'test'
+      ...
+    # Subtest: passes redirect: error and AbortSignal timeout to fetch for trusted push endpoints
+    ok 4 - passes redirect: error and AbortSignal timeout to fetch for trusted push endpoints
+      ---
+      duration_ms: 180.88614
+      type: 'test'
+      ...
+    1..4
+ok 13 - W1B-01 (V5-007): Trusted Web Push Endpoint Allowlist, Redirect & Timeout Hardening
+  ---
+  duration_ms: 209.402239
+  type: 'suite'
+  ...
+# {"event":"academic_source_probe_failed","sourceId":"src_1","error":"The operation was aborted due to timeout"}
+# Subtest: W1B-03 (V5-027): Server-side outbound fetch timeout hardening
+    # Subtest: attaches AbortSignal to all direct LnuAdapter fetch calls and rejects cleanly on timeout
+    ok 1 - attaches AbortSignal to all direct LnuAdapter fetch calls and rejects cleanly on timeout
+      ---
+      duration_ms: 56.224262
+      type: 'test'
+      ...
+    # Subtest: attaches AbortSignal to academic source HEAD monitor and survives timeout without crashing
+    ok 2 - attaches AbortSignal to academic source HEAD monitor and survives timeout without crashing
+      ---
+      duration_ms: 1.466163
+      type: 'test'
+      ...
+    1..2
+ok 14 - W1B-03 (V5-027): Server-side outbound fetch timeout hardening
+  ---
+  duration_ms: 60.756941
+  type: 'suite'
+  ...
+# Subtest: W1B-04 (V5-021): Shared catalog integrity on /api/schedule/history
+    # Subtest: never persists an untrusted facultyId query parameter into university_groups for an unverified group
+    ok 1 - never persists an untrusted facultyId query parameter into university_groups for an unverified group
+      ---
+      duration_ms: 112.867438
+      type: 'test'
+      ...
+    1..1
+ok 15 - W1B-04 (V5-021): Shared catalog integrity on /api/schedule/history
+  ---
+  duration_ms: 114.131465
+  type: 'suite'
+  ...
+# Subtest: W1B-05 (V5-009): Private API Cache-Control: no-store policy
+    # Subtest: defaults jsonResponse and errorResponse to Cache-Control: no-store while preserving explicit public caching
+    ok 1 - defaults jsonResponse and errorResponse to Cache-Control: no-store while preserving explicit public caching
+      ---
+      duration_ms: 84.062535
+      type: 'test'
+      ...
+    # Subtest: emits Cache-Control: no-store on token-issuing /api/auth/register and authenticated /api/profile, while keeping /api/releases cacheable
+    ok 2 - emits Cache-Control: no-store on token-issuing /api/auth/register and authenticated /api/profile, while keeping /api/releases cacheable
+      ---
+      duration_ms: 40.800233
+      type: 'test'
+      ...
+    1..2
+ok 16 - W1B-05 (V5-009): Private API Cache-Control: no-store policy
+  ---
+  duration_ms: 127.125476
+  type: 'suite'
+  ...
+# Subtest: W1B-06 (V5-010): Admin API constant-time auth & strict rate limit
+    # Subtest: compares secrets over fixed-size buffers without length-based short-circuit or null-byte confusion
+    ok 1 - compares secrets over fixed-size buffers without length-based short-circuit or null-byte confusion
+      ---
+      duration_ms: 3.211679
+      type: 'test'
+      ...
+    # Subtest: enforces a dedicated strict /api/admin/* rate-limit bucket (10 req / 15 min) returning 429 + Retry-After
+    ok 2 - enforces a dedicated strict /api/admin/* rate-limit bucket (10 req / 15 min) returning 429 + Retry-After
+      ---
+      duration_ms: 165.22924
+      type: 'test'
+      ...
+    1..2
+ok 17 - W1B-06 (V5-010): Admin API constant-time auth & strict rate limit
+  ---
+  duration_ms: 178.23911
+  type: 'suite'
+  ...
+# Subtest: W1B-08 (V5-015): Fail-closed prod CORS, Worker Referrer-Policy & diagnostics privacy
+    # Subtest: fails closed on CORS when REQUIRE_TOKEN_PEPPER=true and ALLOWED_ORIGINS is omitted
+    ok 1 - fails closed on CORS when REQUIRE_TOKEN_PEPPER=true and ALLOWED_ORIGINS is omitted
+      ---
+      duration_ms: 79.774393
+      type: 'test'
+      ...
+    # Subtest: emits Referrer-Policy: no-referrer on all Worker JSON and error responses
+    ok 2 - emits Referrer-Policy: no-referrer on all Worker JSON and error responses
+      ---
+      duration_ms: 13.944814
+      type: 'test'
+      ...
+    # Subtest: strips origin from controllerScript in viewportSnapshot diagnostics
+    ok 3 - strips origin from controllerScript in viewportSnapshot diagnostics
+      ---
+      duration_ms: 1.102988
+      type: 'test'
+      ...
+    1..3
+ok 18 - W1B-08 (V5-015): Fail-closed prod CORS, Worker Referrer-Policy & diagnostics privacy
+  ---
+  duration_ms: 97.362325
+  type: 'suite'
+  ...
+# (node:2771) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 2 (V5-026 & V5-028): Cron VAPID cache, subrequest budget & D1 TTL retention
+    # Subtest: caches imported VAPID signing key and per-origin JWT across repeated pushes
+    ok 1 - caches imported VAPID signing key and per-origin JWT across repeated pushes
+      ---
+      duration_ms: 62.627931
+      type: 'test'
+      ...
+# {"event":"cron_tick","checked":15,"attempted":10,"sent":10,"dedup":0,"failed":0,"processingMs":223,"pushAvgRttMs":86}
+# {"event":"cron_tick","checked":15,"attempted":5,"sent":5,"dedup":10,"failed":0,"processingMs":37,"pushAvgRttMs":22}
+    # Subtest: defers excess pushes cleanly under MAX_PUSH_SUBREQUESTS_PER_TICK and delivers them on the next tick with 0 losses
+    ok 2 - defers excess pushes cleanly under MAX_PUSH_SUBREQUESTS_PER_TICK and delivers them on the next tick with 0 losses
+      ---
+      duration_ms: 346.197829
+      type: 'test'
+      ...
+    # Subtest: prunes expired operational rows while strictly preserving history_backfill markers (V5-028)
+    ok 3 - prunes expired operational rows while strictly preserving history_backfill markers (V5-028)
+      ---
+      duration_ms: 16.768135
+      type: 'test'
+      ...
+    1..3
+ok 19 - Wave 2 (V5-026 & V5-028): Cron VAPID cache, subrequest budget & D1 TTL retention
+  ---
+  duration_ms: 429.580465
+  type: 'suite'
+  ...
+# (node:2781) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 2 (V5-029 & V5-030): Real SQLite 3 Migration 0012 EXPLAIN QUERY PLAN & Device Cap
+    # Subtest: uses index seeks across attendance pull, academic cron, push subscriptions, TTL pruning, and normalized group lookup
+    ok 1 - uses index seeks across attendance pull, academic cron, push subscriptions, TTL pruning, and normalized group lookup
+      ---
+      duration_ms: 86.899218
+      type: 'test'
+      ...
+    # Subtest: caps active linked devices per user at 10 and rejects the 11th with 400 DEVICE_LIMIT_EXCEEDED
+    ok 2 - caps active linked devices per user at 10 and rejects the 11th with 400 DEVICE_LIMIT_EXCEEDED
+      ---
+      duration_ms: 166.595049
+      type: 'test'
+      ...
+    1..2
+ok 20 - Wave 2 (V5-029 & V5-030): Real SQLite 3 Migration 0012 EXPLAIN QUERY PLAN & Device Cap
+  ---
+  duration_ms: 269.576938
+  type: 'suite'
+  ...
+# (node:2797) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 1A/1B Follow-Up (V5-025): Real SQLite 3 D1 concurrency & batch semantics
+    # Subtest: converges to exact 1x snapshot under identical timestamps, stale refresh, valid empty snapshot, legacy rows, >400 lessons, and batch rollback
+    ok 1 - converges to exact 1x snapshot under identical timestamps, stale refresh, valid empty snapshot, legacy rows, >400 lessons, and batch rollback
+      ---
+      duration_ms: 234.296451
+      type: 'test'
+      ...
+    1..1
+ok 21 - Wave 1A/1B Follow-Up (V5-025): Real SQLite 3 D1 concurrency & batch semantics
+  ---
+  duration_ms: 248.16671
+  type: 'suite'
+  ...
+# (node:3023) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 2 (V5-031 & V5-032): Clock-skew clamp, atomic push ownership, last_seen_at throttle & structured error logs
+    # Subtest: clamps future updatedAt timestamps on PUT /api/academic/completions (V5-031)
+    ok 1 - clamps future updatedAt timestamps on PUT /api/academic/completions (V5-031)
+      ---
+      duration_ms: 98.987256
+      type: 'test'
+      ...
+    # Subtest: throttles user_devices.last_seen_at writes to once per 15 minutes (0 writes on repeated GETs) (V5-032)
+    ok 2 - throttles user_devices.last_seen_at writes to once per 15 minutes (0 writes on repeated GETs) (V5-032)
+      ---
+      duration_ms: 47.283185
+      type: 'test'
+      ...
+    # Subtest: emits sanitized structured console.error on unhandled Worker exception without leaking internals to client (V5-032)
+    ok 3 - emits sanitized structured console.error on unhandled Worker exception without leaking internals to client (V5-032)
+      ---
+      duration_ms: 8.189034
+      type: 'test'
+      ...
+    1..3
+ok 22 - Wave 2 (V5-031 & V5-032): Clock-skew clamp, atomic push ownership, last_seen_at throttle & structured error logs
+  ---
+  duration_ms: 159.715296
+  type: 'suite'
+  ...
+# (node:3068) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# {"event":"cron_tick","checked":100,"attempted":40,"sent":40,"dedup":0,"failed":0,"processingMs":281,"pushAvgRttMs":32}
+# {"event":"cron_tick","checked":100,"attempted":40,"sent":40,"dedup":40,"failed":0,"processingMs":71,"pushAvgRttMs":10}
+# {"event":"cron_tick","checked":100,"attempted":20,"sent":20,"dedup":80,"failed":0,"processingMs":68,"pushAvgRttMs":10}
+# Subtest: Wave 2 Follow-Up Verification (Sections 2.1 - 2.5)
+    # Subtest: 2.1: Multi-tick Cron under MAX_PUSH_SUBREQUESTS_PER_TICK=40 delivers 100/100 subscribers across 3 ticks with 0 starvation & 0 duplicates
+    ok 1 - 2.1: Multi-tick Cron under MAX_PUSH_SUBREQUESTS_PER_TICK=40 delivers 100/100 subscribers across 3 ticks with 0 starvation & 0 duplicates
+      ---
+      duration_ms: 506.724667
+      type: 'test'
+      ...
+    # Subtest: 2.2 & 2.3: Upgrade 0011 -> 0012 on populated DB preserves all user data; repeated pruneOperationalTables is idempotent
+    ok 2 - 2.2 & 2.3: Upgrade 0011 -> 0012 on populated DB preserves all user data; repeated pruneOperationalTables is idempotent
+      ---
+      duration_ms: 9.423268
+      type: 'test'
+      ...
+    # Subtest: 2.4 & 2.5: Revoking 1 of 10 devices re-enables linking; VAPID JWT rotates on expiry and key change
+    ok 3 - 2.4 & 2.5: Revoking 1 of 10 devices re-enables linking; VAPID JWT rotates on expiry and key change
+      ---
+      duration_ms: 19.026731
+      type: 'test'
+      ...
+    1..3
+ok 23 - Wave 2 Follow-Up Verification (Sections 2.1 - 2.5)
+  ---
+  duration_ms: 538.707092
+  type: 'suite'
+  ...
+# {"event":"academic_calendar_db_error","error":"D1_ERROR: SQLITE_BUSY: database is locked on internal shard 42"}
+# {"event":"academic_sources_db_error","error":"D1_ERROR: SQLITE_BUSY: database is locked on internal shard 42"}
+# {"event":"academic_completions_db_error","error":"D1_ERROR: SQLITE_BUSY: database is locked on internal shard 42"}
+# {"event":"academic_source_url_rejected","sourceId":"src-evil"}
+# {"event":"cron_academic_freshness","checked":1,"changesDetected":0,"rejectedUrls":0}
+# (node:3121) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 5B.2 — V5-058 Academic API Errors, V5-062 URL Security & V5-032 Cron Monitor
+    # Subtest: returns 503 DATABASE_UNAVAILABLE (not 200 []) on real D1 outages without leaking diagnostics (V5-058)
+    ok 1 - returns 503 DATABASE_UNAVAILABLE (not 200 []) on real D1 outages without leaking diagnostics (V5-058)
+      ---
+      duration_ms: 79.038561
+      type: 'test'
+      ...
+    # Subtest: enforces HTTPS + *.lnu.edu.ua allowlist and redirect:error on academic source probes (V5-062)
+    ok 2 - enforces HTTPS + *.lnu.edu.ua allowlist and redirect:error on academic source probes (V5-062)
+      ---
+      duration_ms: 20.334229
+      type: 'test'
+      ...
+    # Subtest: wires bounded academic source freshness check into Cron 03:05-03:09 Kyiv window only (V5-032)
+    ok 3 - wires bounded academic source freshness check into Cron 03:05-03:09 Kyiv window only (V5-032)
+      ---
+      duration_ms: 57.533513
+      type: 'test'
+      ...
+    1..3
+ok 24 - Wave 5B.2 — V5-058 Academic API Errors, V5-062 URL Security & V5-032 Cron Monitor
+  ---
+  duration_ms: 159.643364
+  type: 'suite'
+  ...
+# (node:3128) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 5B.2 — V5-017 Independent Re-Verification on Real SQLite 3
+    # Subtest: preserves autumn history, prevents stampede, preserves backfill markers & attendance, and rejects parser failures
+    ok 1 - preserves autumn history, prevents stampede, preserves backfill markers & attendance, and rejects parser failures
+      ---
+      duration_ms: 128.370101
+      type: 'test'
+      ...
+    1..1
+ok 25 - Wave 5B.2 — V5-017 Independent Re-Verification on Real SQLite 3
+  ---
+  duration_ms: 134.374884
+  type: 'suite'
+  ...
+# (node:3135) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 5B.2 — V5-025 D1 Snapshot Concurrency on Real SQLite 3
+    # Subtest: blocks stale refresh (T1 < T2) from overwriting rows OR regressing metadata watermark
+    ok 1 - blocks stale refresh (T1 < T2) from overwriting rows OR regressing metadata watermark
+      ---
+      duration_ms: 21.313648
+      type: 'test'
+      ...
+    # Subtest: converges cleanly on identical-millisecond concurrent snapshots without duplicates or Frankenstein merges
+    ok 2 - converges cleanly on identical-millisecond concurrent snapshots without duplicates or Frankenstein merges
+      ---
+      duration_ms: 24.873139
+      type: 'test'
+      ...
+    # Subtest: handles >400 schedule entries idempotently and rolls back single-batch failures atomically
+    ok 3 - handles >400 schedule entries idempotently and rolls back single-batch failures atomically
+      ---
+      duration_ms: 248.387912
+      type: 'test'
+      ...
+    # Subtest: eliminates legacy UUID rows and prevents 2x duplication on concurrent history backfills
+    ok 4 - eliminates legacy UUID rows and prevents 2x duplication on concurrent history backfills
+      ---
+      duration_ms: 18.617323
+      type: 'test'
+      ...
+    1..4
+ok 26 - Wave 5B.2 — V5-025 D1 Snapshot Concurrency on Real SQLite 3
+  ---
+  duration_ms: 316.156721
+  type: 'suite'
+  ...
+# (node:3137) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# {"event":"cron_tick","checked":50,"attempted":40,"sent":40,"dedup":0,"failed":0,"processingMs":266,"pushAvgRttMs":38}
+# {"event":"cron_tick","checked":50,"attempted":10,"sent":10,"dedup":0,"failed":0,"processingMs":29,"pushAvgRttMs":14}
+# {"event":"cron_tick","checked":50,"attempted":0,"sent":0,"dedup":0,"failed":0,"processingMs":12,"pushAvgRttMs":0}
+# Subtest: Wave 5B.2 — V5-026 Durable Cron Delivery Architecture (*/5 * * * * Cadence)
+    # Subtest: delivers all 50 subscribers across 08:00 -> 08:05 ticks under 40-subrequest Free cap with 0 starvation & 0 duplicates
+    ok 1 - delivers all 50 subscribers across 08:00 -> 08:05 ticks under 40-subrequest Free cap with 0 starvation & 0 duplicates
+      ---
+      duration_ms: 365.257407
+      type: 'test'
+      ...
+# {"event":"cron_tick","checked":4,"attempted":4,"sent":0,"dedup":0,"failed":0,"processingMs":8,"pushAvgRttMs":5}
+# {"event":"cron_tick","checked":4,"attempted":4,"sent":4,"dedup":0,"failed":0,"processingMs":7,"pushAvgRttMs":3}
+    # Subtest: enforces synchronous subrequest budget across retries (never overshoots) and recovers after 429 Retry-After
+    ok 2 - enforces synchronous subrequest budget across retries (never overshoots) and recovers after 429 Retry-After
+      ---
+      duration_ms: 26.191062
+      type: 'test'
+      ...
+# {"event":"cron_tick","checked":3,"attempted":1,"sent":0,"dedup":0,"failed":0,"processingMs":4,"pushAvgRttMs":3}
+# {"event":"cron_tick","checked":2,"attempted":0,"sent":0,"dedup":0,"failed":0,"processingMs":2,"pushAvgRttMs":0}
+    # Subtest: expires overdue before_lesson reminders past max lateness (15 min) and cleans 410 subscriptions
+    ok 3 - expires overdue before_lesson reminders past max lateness (15 min) and cleans 410 subscriptions
+      ---
+      duration_ms: 18.602211
+      type: 'test'
+      ...
+    1..3
+ok 27 - Wave 5B.2 — V5-026 Durable Cron Delivery Architecture (*/5 * * * * Cadence)
+  ---
+  duration_ms: 412.106331
+  type: 'suite'
+  ...
+# (node:3159) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 5B.2 — V5-030 Group Normalization Writers, Backfill & B-Tree Index Integrity
+    # Subtest: upgrades populated DB from 0011 -> 0013, backfills NULL/empty group_name_norm, and uses B-tree index
+    ok 1 - upgrades populated DB from 0011 -> 0013, backfills NULL/empty group_name_norm, and uses B-tree index
+      ---
+      duration_ms: 31.694238
+      type: 'test'
+      ...
+    # Subtest: populates group_name_norm on handleGetGroups directory import and refuses ambiguous homoglyph merges
+    ok 2 - populates group_name_norm on handleGetGroups directory import and refuses ambiguous homoglyph merges
+      ---
+      duration_ms: 103.390802
+      type: 'test'
+      ...
+    1..2
+ok 28 - Wave 5B.2 — V5-030 Group Normalization Writers, Backfill & B-Tree Index Integrity
+  ---
+  duration_ms: 136.929865
+  type: 'suite'
+  ...
+# (node:3168) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Wave 5B.2 — V5-031 Server Concurrency & V5-063 Device Registration Integrity
+    # Subtest: returns 409 CONFLICT (not 201) when push endpoint ownership conflict occurs in SQLite upsert (V5-031)
+    ok 1 - returns 409 CONFLICT (not 201) when push endpoint ownership conflict occurs in SQLite upsert (V5-031)
+      ---
+      duration_ms: 97.15222
+      type: 'test'
+      ...
+    # Subtest: preserves both changes on concurrent partial PUT /api/push/preferences (V5-031)
+    ok 2 - preserves both changes on concurrent partial PUT /api/push/preferences (V5-031)
+      ---
+      duration_ms: 28.99591
+      type: 'test'
+      ...
+    # Subtest: enforces MAX_ACTIVE_DEVICES_PER_USER atomically under concurrent bursts & hides revoked device subscriptions (V5-063)
+    ok 3 - enforces MAX_ACTIVE_DEVICES_PER_USER atomically under concurrent bursts & hides revoked device subscriptions (V5-063)
+      ---
+      duration_ms: 42.347487
+      type: 'test'
+      ...
+    1..3
+ok 29 - Wave 5B.2 — V5-031 Server Concurrency & V5-063 Device Registration Integrity
+  ---
+  duration_ms: 170.273999
+  type: 'suite'
+  ...
+1..29
+# tests 88
+# suites 28
+# pass 88
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2448.289539

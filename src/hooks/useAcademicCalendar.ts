@@ -1,5 +1,6 @@
+import { matchesAcademicScope, type AcademicPayload } from '../utils/academicScope';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
+import { ensureRegisteredDevice, getApiBaseUrl, getStoredDeviceAuth } from '../services/apiClient';
 import {
   computeAcademicSessionSummary,
   getAcademicEventsForDate,
@@ -8,16 +9,15 @@ import {
   type AcademicSessionSummary,
   type FacultyAcademicSource,
 } from '../utils/academicCalendar';
+import { mergeAcademicCompletionsMap } from '../utils/backupMerge';
 import { readStorage, writeStorage } from '../utils/storage';
 
-const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v1';
+const ACADEMIC_CACHE_KEY = 'uni_schedule_academic_v2';
 const ACADEMIC_COMPLETIONS_KEY = 'uni_schedule_academic_completions_v1';
 const ACADEMIC_PENDING_SYNC_KEY = 'uni_schedule_academic_pending_sync_v1';
 
-interface CachedAcademicBundle {
+interface CachedAcademicBundle extends AcademicPayload {
   profileKey: string;
-  events: AcademicEvent[];
-  facultySource: FacultyAcademicSource | null;
   fetchedAt: string;
 }
 
@@ -39,6 +39,9 @@ export interface UseAcademicCalendarResult {
   getEventsForDate: (dateIso: string) => AcademicEvent[];
   isEventCompleted: (eventId: string) => boolean;
   toggleEventCompleted: (eventId: string, note?: string) => void;
+  replaceCompletions: (nextCompletions: Readonly<Record<string, AcademicEventCompletion>>) => void;
+  mergeCompletions: (incomingCompletions: Readonly<Record<string, AcademicEventCompletion>>) => void;
+  clearCompletionsLocalOnly: () => void;
   refresh: () => Promise<void>;
 }
 
@@ -50,9 +53,8 @@ function readCachedBundle(profileKey: string): CachedAcademicBundle | null {
   const scoped = readStorage<CachedAcademicBundle | null>(
     `${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, null
   );
-  if (scoped?.profileKey === profileKey) return scoped;
-  const legacy = readStorage<CachedAcademicBundle | null>(ACADEMIC_CACHE_KEY, null);
-  return legacy?.profileKey === profileKey ? legacy : null;
+  // Pre-scope v1 bundles have no ownership attestation. Leave them untouched.
+  return scoped?.profileKey === profileKey && matchesAcademicScope(scoped, profileKey) ? scoped : null;
 }
 
 export function useAcademicCalendar({
@@ -75,6 +77,14 @@ export function useAcademicCalendar({
   const [completions, setCompletions] = useState<Record<string, AcademicEventCompletion>>(() =>
     readStorage<Record<string, AcademicEventCompletion>>(ACADEMIC_COMPLETIONS_KEY, {})
   );
+
+  const completionsRef = useRef(completions);
+  // Execute domain/storage work once, outside React's replayable state updater.
+  const applyCompletionTransaction = useCallback((transaction: (previous: Record<string, AcademicEventCompletion>) => Record<string, AcademicEventCompletion>) => {
+    const next = transaction(completionsRef.current);
+    completionsRef.current = next;
+    setCompletions(next);
+  }, []);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isOfflineCached, setIsOfflineCached] = useState(false);
@@ -101,14 +111,15 @@ export function useAcademicCalendar({
 
   const flushPendingCompletions = useCallback(async () => {
     const apiBase = getApiBaseUrl();
-    const auth = getStoredDeviceAuth();
-    if (!apiBase || !auth?.syncToken) return;
+    if (!apiBase) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     const pending = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
     if (pending.length === 0) return;
 
     try {
+      const auth = getStoredDeviceAuth() ?? (await ensureRegisteredDevice(apiBase));
+      if (!auth?.syncToken) return;
       const res = await fetch(`${apiBase}/api/academic/completions`, {
         method: 'PUT',
         headers: {
@@ -150,7 +161,7 @@ export function useAcademicCalendar({
     const ownsRequest = () => version === requestVersion.current && !controller.signal.aborted;
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({ universityId });
+      const params = new URLSearchParams({ universityId, scopeVersion: '2' });
       if (facultyId) params.set('facultyId', facultyId);
       if (groupName) params.set('group', groupName);
 
@@ -164,13 +175,19 @@ export function useAcademicCalendar({
         return;
       }
 
-      const data = (await res.json()) as {
-        events?: AcademicEvent[];
-        facultySource?: FacultyAcademicSource | null;
-      };
+      const data: unknown = await res.json();
       if (!ownsRequest()) return;
-      const nextEvents = Array.isArray(data.events) ? data.events : [];
-      const nextSource = data.facultySource ?? null;
+      if (!matchesAcademicScope(data, profileKey)) {
+        if (data && typeof data === 'object' && 'scopeStatus' in data && data.scopeStatus === 'invalid_scope') {
+          setEvents([]);
+          setFacultySource(null);
+          writeStorage(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, null);
+        }
+        setIsOfflineCached(true);
+        return;
+      }
+      const nextEvents = data.events;
+      const nextSource = data.facultySource;
 
       setEvents(nextEvents);
       setFacultySource(nextSource);
@@ -179,6 +196,10 @@ export function useAcademicCalendar({
 
       writeStorage<CachedAcademicBundle>(`${ACADEMIC_CACHE_KEY}:${encodeURIComponent(profileKey)}`, {
         profileKey,
+        scopeStatus: data.scopeStatus,
+        groupId: data.groupId,
+        facultyId: data.facultyId,
+        universityId: data.universityId,
         events: nextEvents,
         facultySource: nextSource,
         fetchedAt: new Date().toISOString(),
@@ -199,7 +220,7 @@ export function useAcademicCalendar({
           };
           if (!ownsRequest()) return;
           if (Array.isArray(compData.completions)) {
-            setCompletions((prev) => {
+            applyCompletionTransaction((prev) => {
               const merged: Record<string, AcademicEventCompletion> = { ...prev };
               const pendingIds = new Set(
                 readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []).map((item) => item.eventId)
@@ -222,7 +243,7 @@ export function useAcademicCalendar({
     } finally {
       if (ownsRequest()) setIsLoading(false);
     }
-  }, [enabled, universityId, facultyId, groupName, profileKey, flushPendingCompletions]);
+  }, [enabled, universityId, facultyId, groupName, profileKey, flushPendingCompletions, applyCompletionTransaction]);
 
   useEffect(() => {
     void refresh();
@@ -244,7 +265,7 @@ export function useAcademicCalendar({
   const toggleEventCompleted = useCallback(
     (eventId: string, note?: string) => {
       const nowIso = new Date().toISOString();
-      setCompletions((prev) => {
+      applyCompletionTransaction((prev) => {
         const existing = prev[eventId];
         const nextItem: AcademicEventCompletion = {
           eventId,
@@ -262,14 +283,95 @@ export function useAcademicCalendar({
         return updated;
       });
     },
-    []
+    [applyCompletionTransaction]
   );
+
+  const replaceCompletions = useCallback(
+    (nextCompletions: Readonly<Record<string, AcademicEventCompletion>>) => {
+      const nowIso = new Date().toISOString();
+      applyCompletionTransaction((prev) => {
+        const normalized: Record<string, AcademicEventCompletion> = {};
+        const mutations: AcademicEventCompletion[] = [];
+
+        for (const [key, item] of Object.entries(nextCompletions)) {
+          const eventId = item.eventId || key;
+          const stamped: AcademicEventCompletion = {
+            eventId,
+            completed: Boolean(item.completed),
+            ...(typeof item.note === 'string' ? { note: item.note } : {}),
+            updatedAt: item.updatedAt && item.updatedAt > nowIso ? item.updatedAt : nowIso,
+          };
+          normalized[eventId] = stamped;
+          mutations.push(stamped);
+        }
+
+        // Enqueue tombstones for previously completed events removed by replace
+        for (const [prevId, prevItem] of Object.entries(prev)) {
+          if (!normalized[prevId] && prevItem.completed) {
+            mutations.push({
+              eventId: prevId,
+              completed: false,
+              updatedAt: nowIso,
+            });
+          }
+        }
+
+        writeStorage(ACADEMIC_COMPLETIONS_KEY, normalized);
+        if (mutations.length > 0) {
+          const pending = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
+          const byId = new Map(pending.map((p) => [p.eventId, p]));
+          for (const m of mutations) byId.set(m.eventId, m);
+          writeStorage(ACADEMIC_PENDING_SYNC_KEY, Array.from(byId.values()));
+        }
+        return normalized;
+      });
+    },
+    [applyCompletionTransaction]
+  );
+
+  const mergeCompletions = useCallback(
+    (incomingCompletions: Readonly<Record<string, AcademicEventCompletion>>) => {
+      applyCompletionTransaction((prev) => {
+        const merged = mergeAcademicCompletionsMap(prev, incomingCompletions);
+        const mutations: AcademicEventCompletion[] = [];
+        for (const [eventId, item] of Object.entries(merged)) {
+          const old = prev[eventId];
+          if (
+            !old ||
+            old.completed !== item.completed ||
+            old.note !== item.note ||
+            item.updatedAt > old.updatedAt
+          ) {
+            mutations.push(item);
+          }
+        }
+        writeStorage(ACADEMIC_COMPLETIONS_KEY, merged);
+        if (mutations.length > 0) {
+          const pending = readStorage<AcademicEventCompletion[]>(ACADEMIC_PENDING_SYNC_KEY, []);
+          const byId = new Map(pending.map((p) => [p.eventId, p]));
+          for (const m of mutations) byId.set(m.eventId, m);
+          writeStorage(ACADEMIC_PENDING_SYNC_KEY, Array.from(byId.values()));
+        }
+        return merged;
+      });
+    },
+    [applyCompletionTransaction]
+  );
+
+  // V5-037 (Option C): Device-local clear removes ONLY local completion state & pending queue
+  // without emitting server-side delete tombstones.
+  const clearCompletionsLocalOnly = useCallback(() => {
+    completionsRef.current = {};
+    setCompletions({});
+    writeStorage(ACADEMIC_COMPLETIONS_KEY, {});
+    writeStorage(ACADEMIC_PENDING_SYNC_KEY, []);
+  }, []);
 
   useEffect(() => {
     void flushPendingCompletions();
   }, [completions, flushPendingCompletions]);
 
-  const visibleEvents = loadedProfileKey === profileKey ? events : [];
+  const visibleEvents = useMemo(() => loadedProfileKey === profileKey ? events : [], [loadedProfileKey, profileKey, events]);
   const visibleFacultySource = loadedProfileKey === profileKey ? facultySource : null;
 
   const getEventsForDate = useCallback(
@@ -287,7 +389,7 @@ export function useAcademicCalendar({
     [visibleEvents, completions, todayIso]
   );
 
-  return {
+  return useMemo(() => ({
     events: visibleEvents,
     facultySource: visibleFacultySource,
     completions,
@@ -297,6 +399,23 @@ export function useAcademicCalendar({
     getEventsForDate,
     isEventCompleted,
     toggleEventCompleted,
+    replaceCompletions,
+    mergeCompletions,
+    clearCompletionsLocalOnly,
     refresh,
-  };
+  }), [
+    visibleEvents,
+    visibleFacultySource,
+    completions,
+    sessionSummary,
+    isLoading,
+    isOfflineCached,
+    getEventsForDate,
+    isEventCompleted,
+    toggleEventCompleted,
+    replaceCompletions,
+    mergeCompletions,
+    clearCompletionsLocalOnly,
+    refresh
+  ]);
 }

@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import type { AcademicEvent } from '../../utils/academicCalendar';
 import { formatShortDateUa } from '../../utils/date';
+import { normalizeExternalUrl } from '../../utils/url';
 import { MetaChip } from '../ui/Badge';
 import { ModalDrawer } from '../ui/ModalDrawer';
 
@@ -145,17 +146,20 @@ export const AcademicEventDrawer: React.FC<AcademicEventDrawerProps> = ({
           <span>
             Перевірено: {event.lastVerifiedAt ? event.lastVerifiedAt.slice(0, 10) : '—'}
           </span>
-          {event.sourceUrl && (
-            <a
-              href={event.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-terracotta hover:underline font-medium"
-            >
-              Офіційне джерело
-              <ArrowSquareOut size={13} />
-            </a>
-          )}
+          {(() => {
+            const safeSourceUrl = event.sourceUrl ? normalizeExternalUrl(event.sourceUrl) : null;
+            return safeSourceUrl ? (
+              <a
+                href={safeSourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-terracotta hover:underline font-medium"
+              >
+                Офіційне джерело
+                <ArrowSquareOut size={13} />
+              </a>
+            ) : null;
+          })()}
         </div>
       </div>
     </ModalDrawer>

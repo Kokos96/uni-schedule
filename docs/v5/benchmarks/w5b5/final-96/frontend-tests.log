@@ -1,0 +1,2378 @@
+
+> uni-schedule@4.4.2 test:unit
+> tsx --test tests/unit/*.test.ts tests/unit/*.test.tsx
+
+TAP version 13
+# Subtest: Stage E: academicProgramRegistry for live ФЕП-31с..34с groups
+    # Subtest: enables department support for canonical ФЕП-31с..34с (including homoglyphs) and rejects unknown groups
+    ok 1 - enables department support for canonical ФЕП-31с..34с (including homoglyphs) and rejects unknown groups
+      ---
+      duration_ms: 4.493425
+      type: 'test'
+      ...
+    # Subtest: maps verified department subjects (Latin C & Cyrillic С) and preserves shared subjects for all departments
+    ok 2 - maps verified department subjects (Latin C & Cyrillic С) and preserves shared subjects for all departments
+      ---
+      duration_ms: 1.939786
+      type: 'test'
+      ...
+    # Subtest: filters live normalized ФЕП-33с schedule consistently across СП/ОІТ vs РКС/РКТ
+    ok 3 - filters live normalized ФЕП-33с schedule consistently across СП/ОІТ vs РКС/РКТ
+      ---
+      duration_ms: 21.799952
+      type: 'test'
+      ...
+    1..3
+ok 1 - Stage E: academicProgramRegistry for live ФЕП-31с..34с groups
+  ---
+  duration_ms: 32.413379
+  type: 'suite'
+  ...
+# Subtest: Stage A & B: Verified LNU academic catalog and canonical identity
+    # Subtest: resolves verified faculties and programs including homoglyphs and leaves unknown groups unverified
+    ok 1 - resolves verified faculties and programs including homoglyphs and leaves unknown groups unverified
+      ---
+      duration_ms: 2.214074
+      type: 'test'
+      ...
+    # Subtest: rejects contradictory faculty or specialty selections
+    ok 2 - rejects contradictory faculty or specialty selections
+      ---
+      duration_ms: 0.554375
+      type: 'test'
+      ...
+    # Subtest: accepts confirmed empty dated schedules while rejecting malformed empty schedules
+    ok 3 - accepts confirmed empty dated schedules while rejecting malformed empty schedules
+      ---
+      duration_ms: 1.613592
+      type: 'test'
+      ...
+    # Subtest: strictly filters faculty/program groups and separates explicit global search on backend
+    ok 4 - strictly filters faculty/program groups and separates explicit global search on backend
+      ---
+      duration_ms: 125.074828
+      type: 'test'
+      ...
+    # Subtest: rejects contradictory faculty/group schedule requests and blocks incompatible cache
+    ok 5 - rejects contradictory faculty/group schedule requests and blocks incompatible cache
+      ---
+      duration_ms: 40.909359
+      type: 'test'
+      ...
+    # Subtest: returns user-friendly Ukrainian error instead of raw JSON parse error when API returns HTML
+    ok 6 - returns user-friendly Ukrainian error instead of raw JSON parse error when API returns HTML
+      ---
+      duration_ms: 4.478764
+      type: 'test'
+      ...
+    1..6
+ok 2 - Stage A & B: Verified LNU academic catalog and canonical identity
+  ---
+  duration_ms: 177.028372
+  type: 'suite'
+  ...
+# Subtest: services/attendanceSync (frontend offline-first LWW)
+    # Subtest: coalesces repeated offline edits to the same lesson+date keeping latest timestamp
+    ok 1 - coalesces repeated offline edits to the same lesson+date keeping latest timestamp
+      ---
+      duration_ms: 1.474653
+      type: 'test'
+      ...
+    # Subtest: migrates legacy uni_schedule_attendance_v1 records without updatedAt and applies remote tombstones
+    ok 2 - migrates legacy uni_schedule_attendance_v1 records without updatedAt and applies remote tombstones
+      ---
+      duration_ms: 0.648789
+      type: 'test'
+      ...
+    1..2
+ok 3 - services/attendanceSync (frontend offline-first LWW)
+  ---
+  duration_ms: 5.462863
+  type: 'suite'
+  ...
+# Subtest: exact-date timetable coverage
+    # Subtest: does not repeat a dated lesson on the same weekday a week later
+    ok 1 - does not repeat a dated lesson on the same weekday a week later
+      ---
+      duration_ms: 2.85839
+      type: 'test'
+      ...
+    # Subtest: falls back to recurring schedule when datedLessonsByIso is empty
+    ok 2 - falls back to recurring schedule when datedLessonsByIso is empty
+      ---
+      duration_ms: 0.44441
+      type: 'test'
+      ...
+    # Subtest: does not filter exact-date lessons by weekParity
+    ok 3 - does not filter exact-date lessons by weekParity
+      ---
+      duration_ms: 0.416499
+      type: 'test'
+      ...
+    1..3
+ok 4 - exact-date timetable coverage
+  ---
+  duration_ms: 6.302208
+  type: 'suite'
+  ...
+# Subtest: utils/date
+    # Subtest: formatIsoDate formats local calendar date with zero-padding
+    ok 1 - formatIsoDate formats local calendar date with zero-padding
+      ---
+      duration_ms: 2.556308
+      type: 'test'
+      ...
+    # Subtest: parseIsoDate parses valid YYYY-MM-DD dates and trims whitespace
+    ok 2 - parseIsoDate parses valid YYYY-MM-DD dates and trims whitespace
+      ---
+      duration_ms: 0.613324
+      type: 'test'
+      ...
+    # Subtest: parseIsoDate rejects malformed strings and impossible calendar dates
+    ok 3 - parseIsoDate rejects malformed strings and impossible calendar dates
+      ---
+      duration_ms: 0.419808
+      type: 'test'
+      ...
+    # Subtest: getWeekDates returns 5 Mon-Fri or 7 Mon-Sun dates for any anchor in the week
+    ok 4 - getWeekDates returns 5 Mon-Fri or 7 Mon-Sun dates for any anchor in the week
+      ---
+      duration_ms: 2.010248
+      type: 'test'
+      ...
+    # Subtest: getWeekParity alternates numerator and denominator cleanly across weeks and DST
+    ok 5 - getWeekParity alternates numerator and denominator cleanly across weeks and DST
+      ---
+      duration_ms: 1.042093
+      type: 'test'
+      ...
+    1..5
+ok 5 - utils/date
+  ---
+  duration_ms: 8.745706
+  type: 'suite'
+  ...
+# Subtest: utils/schedule
+    # Subtest: filterLessons filters by department (sp, oit, rks, rkt)
+    ok 1 - filterLessons filters by department (sp, oit, rks, rkt)
+      ---
+      duration_ms: 1.677949
+      type: 'test'
+      ...
+    # Subtest: filterLessons filters by subgroup 1 vs 2
+    ok 2 - filterLessons filters by subgroup 1 vs 2
+      ---
+      duration_ms: 0.773345
+      type: 'test'
+      ...
+    # Subtest: filterLessons filters electives (freelance, management, space, both)
+    ok 3 - filterLessons filters electives (freelance, management, space, both)
+      ---
+      duration_ms: 0.951181
+      type: 'test'
+      ...
+    # Subtest: filterLessons filters by weekParity and sorts by order then startTime
+    ok 4 - filterLessons filters by weekParity and sorts by order then startTime
+      ---
+      duration_ms: 0.794276
+      type: 'test'
+      ...
+    # Subtest: buildWeekGrid builds columns, slots, and activeSlotOrders per profile
+    ok 5 - buildWeekGrid builds columns, slots, and activeSlotOrders per profile
+      ---
+      duration_ms: 1.470404
+      type: 'test'
+      ...
+    1..5
+ok 6 - utils/schedule
+  ---
+  duration_ms: 6.912844
+  type: 'suite'
+  ...
+# Subtest: utils/attendanceMath
+    # Subtest: computeAttendanceSummary returns hasData: false and percentage: null when empty
+    ok 1 - computeAttendanceSummary returns hasData: false and percentage: null when empty
+      ---
+      duration_ms: 0.707062
+      type: 'test'
+      ...
+    # Subtest: computeAttendanceSummary aggregates present, excused, absent correctly
+    ok 2 - computeAttendanceSummary aggregates present, excused, absent correctly
+      ---
+      duration_ms: 0.289837
+      type: 'test'
+      ...
+    # Subtest: computeAttendanceTarget handles empty, canSkip, mustAttend, and 100% unreachable edge case
+    ok 3 - computeAttendanceTarget handles empty, canSkip, mustAttend, and 100% unreachable edge case
+      ---
+      duration_ms: 0.809752
+      type: 'test'
+      ...
+    # Subtest: computeWeeklyTrends groups by ISO week, sorts ascending, and limits to maxWeeks
+    ok 4 - computeWeeklyTrends groups by ISO week, sorts ascending, and limits to maxWeeks
+      ---
+      duration_ms: 17.102238
+      type: 'test'
+      ...
+    # Subtest: filterRecordsBySettings filters out other departments, subgroups, electives, and unknown IDs
+    ok 5 - filterRecordsBySettings filters out other departments, subgroups, electives, and unknown IDs
+      ---
+      duration_ms: 0.463801
+      type: 'test'
+      ...
+    1..5
+ok 7 - utils/attendanceMath
+  ---
+  duration_ms: 20.06422
+  type: 'suite'
+  ...
+# Subtest: utils/backup
+    # Subtest: buildBackupPayload creates valid v3 payload and parseAndValidateBackup accepts it
+    ok 1 - buildBackupPayload creates valid v3 payload and parseAndValidateBackup accepts it
+      ---
+      duration_ms: 6.684291
+      type: 'test'
+      ...
+    # Subtest: parseAndValidateBackup supports legacy AttendanceRecord[] v1 array
+    ok 2 - parseAndValidateBackup supports legacy AttendanceRecord[] v1 array
+      ---
+      duration_ms: 0.604972
+      type: 'test'
+      ...
+    # Subtest: parseAndValidateBackup rejects invalid JSON, future schemaVersion > 3, and malformed entries
+    ok 3 - parseAndValidateBackup rejects invalid JSON, future schemaVersion > 3, and malformed entries
+      ---
+      duration_ms: 1.177293
+      type: 'test'
+      ...
+    # Subtest: mergeBackups deduplicates attendance by (lessonId, date) and notes/deadlines by newer timestamp
+    ok 4 - mergeBackups deduplicates attendance by (lessonId, date) and notes/deadlines by newer timestamp
+      ---
+      duration_ms: 1.485558
+      type: 'test'
+      ...
+    1..4
+ok 8 - utils/backup
+  ---
+  duration_ms: 10.451263
+  type: 'suite'
+  ...
+# Subtest: utils/url
+    # Subtest: normalizes valid http/https URLs and prepends https when scheme is omitted
+    ok 1 - normalizes valid http/https URLs and prepends https when scheme is omitted
+      ---
+      duration_ms: 0.767587
+      type: 'test'
+      ...
+    # Subtest: rejects empty strings and unsafe non-HTTP(S) schemes
+    ok 2 - rejects empty strings and unsafe non-HTTP(S) schemes
+      ---
+      duration_ms: 0.369065
+      type: 'test'
+      ...
+    # Subtest: maps known domains to friendly labels
+    ok 3 - maps known domains to friendly labels
+      ---
+      duration_ms: 0.450708
+      type: 'test'
+      ...
+    1..3
+ok 9 - utils/url
+  ---
+  duration_ms: 1.988648
+  type: 'suite'
+  ...
+# Subtest: H01 edge-to-edge viewport & fallback regression suite
+    # Subtest: uses full innerHeight/visualViewport height when iOS standalone clientHeight remains inset (956 vs 894)
+    ok 1 - uses full innerHeight/visualViewport height when iOS standalone clientHeight remains inset (956 vs 894)
+      ---
+      duration_ms: 2.877302
+      type: 'test'
+      ...
+    # Subtest: adapts cleanly across transient startup viewport collapse and safe-area expansion (0 -> 62)
+    ok 2 - adapts cleanly across transient startup viewport collapse and safe-area expansion (0 -> 62)
+      ---
+      duration_ms: 0.562378
+      type: 'test'
+      ...
+    # Subtest: contains no hardcoded device dimensions (62, 894, 956) in production viewportMetrics helper
+    ok 3 - contains no hardcoded device dimensions (62, 894, 956) in production viewportMetrics helper
+      ---
+      duration_ms: 30.208182
+      type: 'test'
+      ...
+    # Subtest: synchronizes html, body, and single non-media theme-color meta atomically for fallback parity
+    ok 4 - synchronizes html, body, and single non-media theme-color meta atomically for fallback parity
+      ---
+      duration_ms: 1.53074
+      type: 'test'
+      ...
+    # Subtest: includes owner-entered iOS version, resizeEvents, and firstVisibleFrameMs in compact diagnostic JSON
+    ok 5 - includes owner-entered iOS version, resizeEvents, and firstVisibleFrameMs in compact diagnostic JSON
+      ---
+      duration_ms: 1.236537
+      type: 'test'
+      ...
+    1..5
+ok 10 - H01 edge-to-edge viewport & fallback regression suite
+  ---
+  duration_ms: 39.150615
+  type: 'suite'
+  ...
+# Subtest: H01 Safe Migration — Backup Schema v1/v2/v3 & Security Hardening
+    # Subtest: roundtrips full v3 backup including seasonal, programId/Name, academicCompletions, stats & push prefs
+    ok 1 - roundtrips full v3 backup including seasonal, programId/Name, academicCompletions, stats & push prefs
+      ---
+      duration_ms: 13.80331
+      type: 'test'
+      ...
+    # Subtest: imports legacy v2 backup safely without marking absent v3 sections as present
+    ok 2 - imports legacy v2 backup safely without marking absent v3 sections as present
+      ---
+      duration_ms: 3.664993
+      type: 'test'
+      ...
+    # Subtest: imports legacy v1 raw AttendanceRecord[] safely
+    ok 3 - imports legacy v1 raw AttendanceRecord[] safely
+      ---
+      duration_ms: 0.414631
+      type: 'test'
+      ...
+    # Subtest: rejects unsupported future schema version and malformed JSON
+    ok 4 - rejects unsupported future schema version and malformed JSON
+      ---
+      duration_ms: 0.431332
+      type: 'test'
+      ...
+    # Subtest: rejects prototype pollution payloads (__proto__, constructor, prototype)
+    ok 5 - rejects prototype pollution payloads (__proto__, constructor, prototype)
+      ---
+      duration_ms: 0.381192
+      type: 'test'
+      ...
+    # Subtest: rejects security-sensitive credentials (syncToken, pushSubscription, p256dh, endpoint)
+    ok 6 - rejects security-sensitive credentials (syncToken, pushSubscription, p256dh, endpoint)
+      ---
+      duration_ms: 0.820371
+      type: 'test'
+      ...
+    # Subtest: rejects unsafe URL schemes (javascript:, data:) in notes and deadlines
+    ok 7 - rejects unsafe URL schemes (javascript:, data:) in notes and deadlines
+      ---
+      duration_ms: 2.588698
+      type: 'test'
+      ...
+    # Subtest: accepts realistic large valid backup under 2 MiB and rejects oversized > 2 MiB backup
+    ok 8 - accepts realistic large valid backup under 2 MiB and rejects oversized > 2 MiB backup
+      ---
+      duration_ms: 57.480468
+      type: 'test'
+      ...
+    # Subtest: merges duplicates idempotently with newer timestamps winning across repeated imports
+    ok 9 - merges duplicates idempotently with newer timestamps winning across repeated imports
+      ---
+      duration_ms: 1.229586
+      type: 'test'
+      ...
+    1..9
+ok 11 - H01 Safe Migration — Backup Schema v1/v2/v3 & Security Hardening
+  ---
+  duration_ms: 83.899149
+  type: 'suite'
+  ...
+# Subtest: H01 Safe Migration — Recoverable Storage Writes & Failure Rollback
+    # Subtest: applies multi-key writes and cleans up recovery journal on success
+    ok 1 - applies multi-key writes and cleans up recovery journal on success
+      ---
+      duration_ms: 0.550326
+      type: 'test'
+      ...
+    # Subtest: rolls back all written keys on QuotaExceededError without leaving partial state
+    ok 2 - rolls back all written keys on QuotaExceededError without leaving partial state
+      ---
+      duration_ms: 0.438523
+      type: 'test'
+      ...
+    # Subtest: recovers automatically from an interrupted import journal on next startup
+    ok 3 - recovers automatically from an interrupted import journal on next startup
+      ---
+      duration_ms: 0.321544
+      type: 'test'
+      ...
+    1..3
+ok 12 - H01 Safe Migration — Recoverable Storage Writes & Failure Rollback
+  ---
+  duration_ms: 1.484444
+  type: 'suite'
+  ...
+# Subtest: H01 Safe Migration — Backend Sync Safety (Isolated)
+    # Subtest: empty remote state never wipes locally restored attendance records
+    ok 1 - empty remote state never wipes locally restored attendance records
+      ---
+      duration_ms: 0.298109
+      type: 'test'
+      ...
+    # Subtest: merges academic completions safely without losing restored items on empty remote
+    ok 2 - merges academic completions safely without losing restored items on empty remote
+      ---
+      duration_ms: 0.112823
+      type: 'test'
+      ...
+    1..2
+ok 13 - H01 Safe Migration — Backend Sync Safety (Isolated)
+  ---
+  duration_ms: 0.497594
+  type: 'suite'
+  ...
+# Subtest: H01 Safe Migration — Capability-Based Viewport Detection
+    # Subtest: classifies stable full-height iOS standalone with safeAreaTop > 0 as FULL_VIEWPORT
+    ok 1 - classifies stable full-height iOS standalone with safeAreaTop > 0 as FULL_VIEWPORT
+      ---
+      duration_ms: 0.330474
+      type: 'test'
+      ...
+    # Subtest: classifies persistent inset deficit with safeAreaTop === 0 as RESTRICTED_VIEWPORT
+    ok 2 - classifies persistent inset deficit with safeAreaTop === 0 as RESTRICTED_VIEWPORT
+      ---
+      duration_ms: 0.116446
+      type: 'test'
+      ...
+    # Subtest: returns TRANSIENT_VIEWPORT during startup stabilization or active 894->956 resize
+    ok 3 - returns TRANSIENT_VIEWPORT during startup stabilization or active 894->956 resize
+      ---
+      duration_ms: 0.100651
+      type: 'test'
+      ...
+    # Subtest: prevents false positives on keyboard, input focus, pinch-zoom, landscape, browser, desktop, and non-notched devices
+    ok 4 - prevents false positives on keyboard, input focus, pinch-zoom, landscape, browser, desktop, and non-notched devices
+      ---
+      duration_ms: 0.213045
+      type: 'test'
+      ...
+    1..4
+ok 14 - H01 Safe Migration — Capability-Based Viewport Detection
+  ---
+  duration_ms: 0.876065
+  type: 'suite'
+  ...
+# Subtest: H01-UPDATE-01 / H01-UPDATE-02 — Update Banner Safe-Area & Lifecycle Regressions
+    # Subtest: interactive banner slot uses env(safe-area-inset-top) with zero hardcoded 62px offset and defers until launchPhase === done
+    ok 1 - interactive banner slot uses env(safe-area-inset-top) with zero hardcoded 62px offset and defers until launchPhase === done
+      ---
+      duration_ms: 2.073378
+      type: 'test'
+      ...
+    # Subtest: OfflineBanner uses opacity-only transitions (no vertical y transform drift) and 44px touch targets
+    ok 2 - OfflineBanner uses opacity-only transitions (no vertical y transform drift) and 44px touch targets
+      ---
+      duration_ms: 0.389743
+      type: 'test'
+      ...
+    # Subtest: useOnlineStatus gates controllerchange reload on explicit user update confirmation and deduplicates dismissed worker
+    ok 3 - useOnlineStatus gates controllerchange reload on explicit user update confirmation and deduplicates dismissed worker
+      ---
+      duration_ms: 0.342195
+      type: 'test'
+      ...
+    # Subtest: index.html deduplicates notifyUpdate per waiting worker and preserves black-translucent edge-to-edge
+    ok 4 - index.html deduplicates notifyUpdate per waiting worker and preserves black-translucent edge-to-edge
+      ---
+      duration_ms: 5.645791
+      type: 'test'
+      ...
+    1..4
+ok 15 - H01-UPDATE-01 / H01-UPDATE-02 — Update Banner Safe-Area & Lifecycle Regressions
+  ---
+  duration_ms: 11.006621
+  type: 'suite'
+  ...
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at StatsView (/home/kostia/projects/rozklad/src/components/stats/StatsView.tsx:39:3)
+# Subtest: hotfix schedule and attendance states
+    # Subtest: shows an unsynced live profile as waiting for synchronization
+    ok 1 - shows an unsynced live profile as waiting for synchronization
+      ---
+      duration_ms: 28.335698
+      type: 'test'
+      ...
+    # Subtest: distinguishes local profile save from failed server acknowledgement
+    ok 2 - distinguishes local profile save from failed server acknowledgement
+      ---
+      duration_ms: 5.344881
+      type: 'test'
+      ...
+    # Subtest: requires a deliberate action to replace a newer server profile
+    ok 3 - requires a deliberate action to replace a newer server profile
+      ---
+      duration_ms: 6.421848
+      type: 'test'
+      ...
+    # Subtest: does not call an unavailable today a free day
+    ok 4 - does not call an unavailable today a free day
+      ---
+      duration_ms: 4.961626
+      type: 'test'
+      ...
+    # Subtest: labels an uncovered week as unavailable
+    ok 5 - labels an uncovered week as unavailable
+      ---
+      duration_ms: 5.786993
+      type: 'test'
+      ...
+    # Subtest: describes unmatched legacy attendance without claiming another group
+    ok 6 - describes unmatched legacy attendance without claiming another group
+      ---
+      duration_ms: 29.301297
+      type: 'test'
+      ...
+    1..6
+ok 16 - hotfix schedule and attendance states
+  ---
+  duration_ms: 82.531342
+  type: 'suite'
+  ...
+# Subtest: integrations/universities/lnu/cp1251
+    # Subtest: encodes Ukrainian group names into CP1251 percent-encoding
+    ok 1 - encodes Ukrainian group names into CP1251 percent-encoding
+      ---
+      duration_ms: 1.337327
+      type: 'test'
+      ...
+    1..1
+ok 17 - integrations/universities/lnu/cp1251
+  ---
+  duration_ms: 2.690369
+  type: 'suite'
+  ...
+# Subtest: integrations/universities/lnu/lnuParser
+    # Subtest: extracts faculties from LNU select element excluding placeholder 0
+    ok 1 - extracts faculties from LNU select element excluding placeholder 0
+      ---
+      duration_ms: 1.758273
+      type: 'test'
+      ...
+    # Subtest: deduplicates and parses LNU groups JSON and infers course
+    ok 2 - deduplicates and parses LNU groups JSON and infers course
+      ---
+      duration_ms: 4.27612
+      type: 'test'
+      ...
+    # Subtest: parses dates, times, multiple lessons per slot, subgroups, electives, and missing fields
+    ok 3 - parses dates, times, multiple lessons per slot, subgroups, electives, and missing fields
+      ---
+      duration_ms: 7.971247
+      type: 'test'
+      ...
+    # Subtest: parses the captured official ФЕП-33с week without inventing tracks
+    ok 4 - parses the captured official ФЕП-33с week without inventing tracks
+      ---
+      duration_ms: 20.48618
+      type: 'test'
+      ...
+    # Subtest: handles extra cells, nested labels, numeric entities and duplicate rows
+    ok 5 - handles extra cells, nested labels, numeric entities and duplicate rows
+      ---
+      duration_ms: 1.158502
+      type: 'test'
+      ...
+    # Subtest: keeps <script>/<style> raw, preserves inline word boundaries, and strips self-closing slash in hasClass
+    ok 6 - keeps <script>/<style> raw, preserves inline word boundaries, and strips self-closing slash in hasClass
+      ---
+      duration_ms: 3.408302
+      type: 'test'
+      ...
+    # Subtest: rejects broken HTML and unrecognized upstream responses including title-only <h4> on empty schedule
+    ok 7 - rejects broken HTML and unrecognized upstream responses including title-only <h4> on empty schedule
+      ---
+      duration_ms: 1.811334
+      type: 'test'
+      ...
+    1..7
+ok 18 - integrations/universities/lnu/lnuParser
+  ---
+  duration_ms: 41.80144
+  type: 'suite'
+  ...
+# Subtest: integrations/universities/normalizers
+    # Subtest: keeps lessonId invariant when teacher or room changes
+    ok 1 - keeps lessonId invariant when teacher or room changes
+      ---
+      duration_ms: 0.701084
+      type: 'test'
+      ...
+    # Subtest: converts NormalizedSchedule into AppScheduleBundle with 1-indexed dayName and no fake empty directories
+    ok 2 - converts NormalizedSchedule into AppScheduleBundle with 1-indexed dayName and no fake empty directories
+      ---
+      duration_ms: 19.706303
+      type: 'test'
+      ...
+    1..2
+ok 19 - integrations/universities/normalizers
+  ---
+  duration_ms: 20.729279
+  type: 'suite'
+  ...
+# Subtest: integrations/universities/registry
+    # Subtest: exposes LNU as live and Other University honestly as manual_only
+    ok 1 - exposes LNU as live and Other University honestly as manual_only
+      ---
+      duration_ms: 0.952386
+      type: 'test'
+      ...
+    # Subtest: includes all 23 live LNU faculties in fallback list
+    ok 2 - includes all 23 live LNU faculties in fallback list
+      ---
+      duration_ms: 135.681121
+      type: 'test'
+      ...
+    1..2
+ok 20 - integrations/universities/registry
+  ---
+  duration_ms: 137.203893
+  type: 'suite'
+  ...
+# Subtest: Stage B LNU parser & normalizer regressions
+    # Subtest: parses wish_gr_2 practice rows (ПМІ-31с), mandatory language Збірна група (ІНА-34с), cancelled lessons, and rejects malformed times
+    ok 1 - parses wish_gr_2 practice rows (ПМІ-31с), mandatory language Збірна група (ІНА-34с), cancelled lessons, and rejects malformed times
+      ---
+      duration_ms: 6.055955
+      type: 'test'
+      ...
+    # Subtest: returns empty schedule with warning for valid empty LNU form (BUG-021) and rejects wrong group HTML (BUG-016)
+    ok 2 - returns empty schedule with warning for valid empty LNU form (BUG-021) and rejects wrong group HTML (BUG-016)
+      ---
+      duration_ms: 5.14694
+      type: 'test'
+      ...
+    # Subtest: matches Cyrillic/Latin homoglyphs such as ЕКІ-11с and ЕКІ-11c (BUG-017)
+    ok 3 - matches Cyrillic/Latin homoglyphs such as ЕКІ-11с and ЕКІ-11c (BUG-017)
+      ---
+      duration_ms: 1.120912
+      type: 'test'
+      ...
+    1..3
+ok 21 - Stage B LNU parser & normalizer regressions
+  ---
+  duration_ms: 12.708839
+  type: 'suite'
+  ...
+# Subtest: parseParallelSubject splits parenthetical language variants cleanly
+ok 22 - parseParallelSubject splits parenthetical language variants cleanly
+  ---
+  duration_ms: 2.78486
+  type: 'test'
+  ...
+# Subtest: ІНА-35с official fixture: detects First & Second Foreign Language parallel dimensions automatically
+ok 23 - ІНА-35с official fixture: detects First & Second Foreign Language parallel dimensions automatically
+  ---
+  duration_ms: 111.770852
+  type: 'test'
+  ...
+# Subtest: ІНА-35с official fixture: Day View & Week View drop from 23 overlapping Monday blocks to clean personalized timetable
+ok 24 - ІНА-35с official fixture: Day View & Week View drop from 23 overlapping Monday blocks to clean personalized timetable
+  ---
+  duration_ms: 158.78618
+  type: 'test'
+  ...
+# Subtest: Variant-level selection (language only) filters out other languages while keeping all teachers of chosen language
+ok 25 - Variant-level selection (language only) filters out other languages while keeping all teachers of chosen language
+  ---
+  duration_ms: 55.848567
+  type: 'test'
+  ...
+# Subtest: Cross-faculty universality: ФЕП-13с parallel "Іноземна мова" is detected without hardcoding ІНА-35с
+ok 26 - Cross-faculty universality: ФЕП-13с parallel "Іноземна мова" is detected without hardcoding ІНА-35с
+  ---
+  duration_ms: 1.11622
+  type: 'test'
+  ...
+# Subtest: Regression guard: ФЕП-33с numeric subgroups and department rules produce zero spurious parallel dimensions
+ok 27 - Regression guard: ФЕП-33с numeric subgroups and department rules produce zero spurious parallel dimensions
+  ---
+  duration_ms: 0.531168
+  type: 'test'
+  ...
+# Subtest: Safe deduplication: removes exact duplicates while preserving distinct parallel teachers
+ok 28 - Safe deduplication: removes exact duplicates while preserving distinct parallel teachers
+  ---
+  duration_ms: 1.193785
+  type: 'test'
+  ...
+# Subtest: Settings normalization, profileSignature, backup export/import, and Push matcher handle selectedParallelGroups
+ok 29 - Settings normalization, profileSignature, backup export/import, and Push matcher handle selectedParallelGroups
+  ---
+  duration_ms: 5.0201
+  type: 'test'
+  ...
+# Subtest: Conservative safety: never misclassifies ordinary conflicts, shared Потік, mixed Л/П types, or different weeks
+ok 30 - Conservative safety: never misclassifies ordinary conflicts, shared Потік, mixed Л/П types, or different weeks
+  ---
+  duration_ms: 0.537838
+  type: 'test'
+  ...
+# Subtest: Identity stability & stale-teacher protection: replaced teacher never silently hides lessons
+ok 31 - Identity stability & stale-teacher protection: replaced teacher never silently hides lessons
+  ---
+  duration_ms: 35.243471
+  type: 'test'
+  ...
+# Subtest: separates parallel sessions deterministically and keeps IDs stable across weeks regardless of order
+ok 32 - separates parallel sessions deterministically and keeps IDs stable across weeks regardless of order
+  ---
+  duration_ms: 11.848007
+  type: 'test'
+  ...
+# Subtest: explicit schedule source mode
+    # Subtest: treats a fresh client as unconfigured, not implicitly built-in
+    ok 1 - treats a fresh client as unconfigured, not implicitly built-in
+      ---
+      duration_ms: 1.799786
+      type: 'test'
+      ...
+    # Subtest: migrates a legacy selected group to live without changing its identity
+    ok 2 - migrates a legacy selected group to live without changing its identity
+      ---
+      duration_ms: 8.698631
+      type: 'test'
+      ...
+    # Subtest: keeps explicit builtin intent separate from a stale historical profile
+    ok 3 - keeps explicit builtin intent separate from a stale historical profile
+      ---
+      duration_ms: 0.394174
+      type: 'test'
+      ...
+    # Subtest: rejects live mode without a valid group and retains personal preferences
+    ok 4 - rejects live mode without a valid group and retains personal preferences
+      ---
+      duration_ms: 0.304327
+      type: 'test'
+      ...
+    1..4
+ok 33 - explicit schedule source mode
+  ---
+  duration_ms: 21.812498
+  type: 'suite'
+  ...
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at AppearanceSettingsSection (/home/kostia/projects/rozklad/src/components/settings/AppearanceSettingsSection.tsx:29:3)
+#     at div
+#     at div
+#     at div
+#     at SettingsView (/home/kostia/projects/rozklad/src/components/settings/SettingsView.tsx:91:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at ProfileSettingsSection (/home/kostia/projects/rozklad/src/components/settings/ProfileSettingsSection.tsx:97:3)
+#     at div
+#     at div
+#     at div
+#     at SettingsView (/home/kostia/projects/rozklad/src/components/settings/SettingsView.tsx:91:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at GlassCard (/home/kostia/projects/rozklad/src/components/ui/GlassCard.tsx:40:7)
+#     at AppearanceSettingsSection (/home/kostia/projects/rozklad/src/components/settings/AppearanceSettingsSection.tsx:29:3)
+#     at div
+#     at div
+#     at div
+#     at SettingsView (/home/kostia/projects/rozklad/src/components/settings/SettingsView.tsx:91:3)
+#     at ToastProvider (/home/kostia/projects/rozklad/src/components/ui/Toast.tsx:161:74)
+# Subtest: academic profile controls
+    # Subtest: does not imply the built-in group on an unconfigured first launch
+    ok 1 - does not imply the built-in group on an unconfigured first launch
+      ---
+      duration_ms: 84.184288
+      type: 'test'
+      ...
+    # Subtest: shows department choices for builtin schedule
+    ok 2 - shows department choices for builtin schedule
+      ---
+      duration_ms: 11.723273
+      type: 'test'
+      ...
+    # Subtest: hides department selector and shows honest note for live LNU schedule without department metadata (even for ФЕП-33с)
+    ok 3 - hides department selector and shows honest note for live LNU schedule without department metadata (even for ФЕП-33с)
+      ---
+      duration_ms: 6.083706
+      type: 'test'
+      ...
+    # Subtest: shows department choices when a live schedule explicitly provides department metadata
+    ok 4 - shows department choices when a live schedule explicitly provides department metadata
+      ---
+      duration_ms: 5.188449
+      type: 'test'
+      ...
+    # Subtest: hides department selector and subgroup controls for other groups without subgroup or department evidence
+    ok 5 - hides department selector and subgroup controls for other groups without subgroup or department evidence
+      ---
+      duration_ms: 4.178379
+      type: 'test'
+      ...
+    # Subtest: does not offer built-in electives when a live profile has no synced schedule
+    ok 6 - does not offer built-in electives when a live profile has no synced schedule
+      ---
+      duration_ms: 4.376483
+      type: 'test'
+      ...
+    # Subtest: lists only electives discovered in the selected live schedule
+    ok 7 - lists only electives discovered in the selected live schedule
+      ---
+      duration_ms: 3.674201
+      type: 'test'
+      ...
+    # Subtest: offers a verified third-year LNU catalog elective without implying a scheduled lesson
+    ok 8 - offers a verified third-year LNU catalog elective without implying a scheduled lesson
+      ---
+      duration_ms: 4.385154
+      type: 'test'
+      ...
+    # Subtest: does not offer the third-year catalog elective to a first-year LNU profile
+    ok 9 - does not offer the third-year catalog elective to a first-year LNU profile
+      ---
+      duration_ms: 5.571257
+      type: 'test'
+      ...
+    # Subtest: preserves and displays saved selectedElectives outside the current 18-day window
+    ok 10 - preserves and displays saved selectedElectives outside the current 18-day window
+      ---
+      duration_ms: 6.863207
+      type: 'test'
+      ...
+    # Subtest: keeps saved selectedElectives visible even when current window has zero electives
+    ok 11 - keeps saved selectedElectives visible even when current window has zero electives
+      ---
+      duration_ms: 4.237221
+      type: 'test'
+      ...
+    # Subtest: does not hardcode ФЕП-33с in selector inputs and uses Ukrainian labels in SettingsView
+    ok 12 - does not hardcode ФЕП-33с in selector inputs and uses Ukrainian labels in SettingsView
+      ---
+      duration_ms: 12.82009
+      type: 'test'
+      ...
+    1..12
+ok 34 - academic profile controls
+  ---
+  duration_ms: 155.611707
+  type: 'suite'
+  ...
+# Subtest: profile synchronization queue
+    # Subtest: registers one device when concurrent profile writes start without auth
+    ok 1 - registers one device when concurrent profile writes start without auth
+      ---
+      duration_ms: 77.557928
+      type: 'test'
+      ...
+    # Subtest: serializes rapid profile changes and acknowledges only the latest intent
+    ok 2 - serializes rapid profile changes and acknowledges only the latest intent
+      ---
+      duration_ms: 28.453944
+      type: 'test'
+      ...
+    # Subtest: keeps failed offline intent across restart and retries on demand
+    ok 3 - keeps failed offline intent across restart and retries on demand
+      ---
+      duration_ms: 15.252559
+      type: 'test'
+      ...
+    # Subtest: blocks automatic overwrite on a revision conflict until the user confirms
+    ok 4 - blocks automatic overwrite on a revision conflict until the user confirms
+      ---
+      duration_ms: 8.129494
+      type: 'test'
+      ...
+    1..4
+ok 35 - profile synchronization queue
+  ---
+  duration_ms: 134.276852
+  type: 'suite'
+  ...
+# Subtest: SemVer comparison orders numerically (4.10.0 > 4.9.0, 4.3.1 > 4.3.0) and validates format
+ok 36 - SemVer comparison orders numerically (4.10.0 > 4.9.0, 4.3.1 > 4.3.0) and validates format
+  ---
+  duration_ms: 16.182521
+  type: 'test'
+  ...
+# Subtest: Canonical release catalog hides draft v4.4.0 from published list and sorts newest-first
+ok 37 - Canonical release catalog hides draft v4.4.0 from published list and sorts newest-first
+  ---
+  duration_ms: 1.200352
+  type: 'test'
+  ...
+# Subtest: computeReleaseViewState handles upgrade, new user onboarding, rollback, and installed < latest safely
+ok 38 - computeReleaseViewState handles upgrade, new user onboarding, rollback, and installed < latest safely
+  ---
+  duration_ms: 1.080925
+  type: 'test'
+  ...
+# Subtest: parseReleaseDeepLink validates same-origin query params and rejects invalid versions
+ok 39 - parseReleaseDeepLink validates same-origin query params and rejects invalid versions
+  ---
+  duration_ms: 1.999747
+  type: 'test'
+  ...
+# Subtest: mergeReleaseCatalogs merges remote updates with offline fallback and ignores drafts
+ok 40 - mergeReleaseCatalogs merges remote updates with offline fallback and ignores drafts
+  ---
+  duration_ms: 13.328822
+  type: 'test'
+  ...
+# Subtest: handles draft-in-bundle -> API publish -> offline persistence, rollback unpublish, and skipped versions
+ok 41 - handles draft-in-bundle -> API publish -> offline persistence, rollback unpublish, and skipped versions
+  ---
+  duration_ms: 3.637855
+  type: 'test'
+  ...
+# Subtest: Service Worker notificationclick posts OPEN_DEEP_LINK to open client, opens window on cold start, and rejects cross-origin URLs
+ok 42 - Service Worker notificationclick posts OPEN_DEEP_LINK to open client, opens window on cold start, and rejects cross-origin URLs
+  ---
+  duration_ms: 32.491733
+  type: 'test'
+  ...
+# Subtest: schedule cache identity and recovery
+    # Subtest: keeps multiple groups and faculties isolated after reload
+    ok 1 - keeps multiple groups and faculties isolated after reload
+      ---
+      duration_ms: 4.489575
+      type: 'test'
+      ...
+    # Subtest: migrates matching v2 without claiming unknown date coverage
+    ok 2 - migrates matching v2 without claiming unknown date coverage
+      ---
+      duration_ms: 1.030505
+      type: 'test'
+      ...
+    # Subtest: refreshes only stale or uncovered dated schedules and clears only schedule keys
+    ok 3 - refreshes only stale or uncovered dated schedules and clears only schedule keys
+      ---
+      duration_ms: 0.535996
+      type: 'test'
+      ...
+    1..3
+ok 43 - schedule cache identity and recovery
+  ---
+  duration_ms: 7.595482
+  type: 'suite'
+  ...
+# Subtest: Schedule Engine Overhaul: Groups, Subgroups, Tracks & DVVS
+    # Subtest: extracts elective keys without treating numbered subjects as tracks
+    ok 1 - extracts elective keys without treating numbered subjects as tracks
+      ---
+      duration_ms: 1.832475
+      type: 'test'
+      ...
+    # Subtest: hides ALL DVVS when student has not selected any DVVS
+    ok 2 - hides ALL DVVS when student has not selected any DVVS
+      ---
+      duration_ms: 0.515029
+      type: 'test'
+      ...
+    # Subtest: separates two students in the same group with different DVVS and subgroups
+    ok 3 - separates two students in the same group with different DVVS and subgroups
+      ---
+      duration_ms: 0.936654
+      type: 'test'
+      ...
+    # Subtest: buildWeekGrid uses datedLessonsByIso when available
+    ok 4 - buildWeekGrid uses datedLessonsByIso when available
+      ---
+      duration_ms: 0.443481
+      type: 'test'
+      ...
+    # Subtest: Phase E: preserves facultyId in bundle and keeps buildStableLessonId backward-compatible
+    ok 5 - Phase E: preserves facultyId in bundle and keeps buildStableLessonId backward-compatible
+      ---
+      duration_ms: 1.103221
+      type: 'test'
+      ...
+    1..5
+ok 44 - Schedule Engine Overhaul: Groups, Subgroups, Tracks & DVVS
+  ---
+  duration_ms: 8.436842
+  type: 'suite'
+  ...
+# Subtest: Stage C: 158-record attendance recovery, backup fidelity & deterministic merge
+    # Subtest: preserves all 158 historical records even when live scheduleMap is empty or belongs to another group (BUG-032/052)
+    ok 1 - preserves all 158 historical records even when live scheduleMap is empty or belongs to another group (BUG-032/052)
+      ---
+      duration_ms: 20.895098
+      type: 'test'
+      ...
+    # Subtest: round-trips backup with updatedAt, drops stale serverVersion, preserves profile fields, and merges by newer updatedAt (BUG-034/051/053)
+    ok 2 - round-trips backup with updatedAt, drops stale serverVersion, preserves profile fields, and merges by newer updatedAt (BUG-034/051/053)
+      ---
+      duration_ms: 6.386273
+      type: 'test'
+      ...
+    1..2
+ok 45 - Stage C: 158-record attendance recovery, backup fidelity & deterministic merge
+  ---
+  duration_ms: 28.816749
+  type: 'suite'
+  ...
+# Subtest: academicCalendar splits Sep-Nov into newest-first monthly chunks and enforces semester bounds
+ok 46 - academicCalendar splits Sep-Nov into newest-first monthly chunks and enforces semester bounds
+  ---
+  duration_ms: 105.740666
+  type: 'test'
+  ...
+# Subtest: mergeScheduleHistory supports Sep/Oct/Nov progressive backfill, disjoint gaps, free days, idempotency, and regular sync after backfill
+ok 47 - mergeScheduleHistory supports Sep/Oct/Nov progressive backfill, disjoint gaps, free days, idempotency, and regular sync after backfill
+  ---
+  duration_ms: 9.99786
+  type: 'test'
+  ...
+# Subtest: profile switch isolates schedules across different faculties/groups and attendance remains intact
+ok 48 - profile switch isolates schedules across different faculties/groups and attendance remains intact
+  ---
+  duration_ms: 1.033218
+  type: 'test'
+  ...
+# Subtest: mergeScheduleHistory preserves past dated lessons across rolling 2-week syncs and updates active window
+ok 49 - mergeScheduleHistory preserves past dated lessons across rolling 2-week syncs and updates active window
+  ---
+  duration_ms: 33.580493
+  type: 'test'
+  ...
+# Subtest: filterRecordsBySettings matches legacy builtin IDs via fallbackLessonsById without dropping history
+ok 50 - filterRecordsBySettings matches legacy builtin IDs via fallbackLessonsById without dropping history
+  ---
+  duration_ms: 0.681838
+  type: 'test'
+  ...
+# Subtest: deduplicateAttendanceRecords is idempotent on repeated backup imports and validateBackupJson rejects corrupt payloads
+ok 51 - deduplicateAttendanceRecords is idempotent on repeated backup imports and validateBackupJson rejects corrupt payloads
+  ---
+  duration_ms: 10.163152
+  type: 'test'
+  ...
+# Subtest: SW v20 aborts atomic install on failed critical asset and preserves previous caches
+ok 52 - SW v20 aborts atomic install on failed critical asset and preserves previous caches
+  ---
+  duration_ms: 61.751187
+  type: 'test'
+  ...
+# Subtest: mergeScheduleHistory enforces BOTH window bounds, deletes cancelled lessons inside window, preserves future dates, guards empty payloads, and stays honest across gaps
+ok 53 - mergeScheduleHistory enforces BOTH window bounds, deletes cancelled lessons inside window, preserves future dates, guards empty payloads, and stays honest across gaps
+  ---
+  duration_ms: 1.099908
+  type: 'test'
+  ...
+# Subtest: filterRecordsBySettings preserves historical builtin + live IDs and NEVER fuzzy-matches unknown or renamed IDs
+ok 54 - filterRecordsBySettings preserves historical builtin + live IDs and NEVER fuzzy-matches unknown or renamed IDs
+  ---
+  duration_ms: 0.45835
+  type: 'test'
+  ...
+# Subtest: SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not force skipWaiting on active clients
+ok 55 - SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not force skipWaiting on active clients
+  ---
+  duration_ms: 1.898414
+  type: 'test'
+  ...
+# Subtest: v4.3.3 Academic Calendar & Winter Session (Frontend)
+    # Subtest: matches single-day and multi-day academic events accurately, including simultaneous periods
+    ok 1 - matches single-day and multi-day academic events accurately, including simultaneous periods
+      ---
+      duration_ms: 20.041877
+      type: 'test'
+      ...
+    # Subtest: computes accurate session summary, next event countdown, and personal completion progress
+    ok 2 - computes accurate session summary, next event countdown, and personal completion progress
+      ---
+      duration_ms: 0.500989
+      type: 'test'
+      ...
+    # Subtest: handles faculties with only university-wide events cleanly without inventing fake exams
+    ok 3 - handles faculties with only university-wide events cleanly without inventing fake exams
+      ---
+      duration_ms: 0.362497
+      type: 'test'
+      ...
+    # Subtest: preserves SW v20 and does not add a 5th BottomNav tab
+    ok 4 - preserves SW v20 and does not add a 5th BottomNav tab
+      ---
+      duration_ms: 0.682033
+      type: 'test'
+      ...
+    1..4
+ok 56 - v4.3.3 Academic Calendar & Winter Session (Frontend)
+  ---
+  duration_ms: 24.463275
+  type: 'suite'
+  ...
+# Subtest: v4.3.3 Unified Historical Attendance Resolution
+    # Subtest: resolves legacy builtin attendance onto historical live lesson across Sep/Oct/Nov without cross-date leakage
+    ok 1 - resolves legacy builtin attendance onto historical live lesson across Sep/Oct/Nov without cross-date leakage
+      ---
+      duration_ms: 15.443004
+      type: 'test'
+      ...
+    # Subtest: prefers exact live lesson ID match over academic identity match
+    ok 2 - prefers exact live lesson ID match over academic identity match
+      ---
+      duration_ms: 0.285131
+      type: 'test'
+      ...
+    # Subtest: NEVER cross-matches two classes of the same subject on different pairs of the same day
+    ok 3 - NEVER cross-matches two classes of the same subject on different pairs of the same day
+      ---
+      duration_ms: 8.94434
+      type: 'test'
+      ...
+    # Subtest: NEVER mixes subgroup 1 and subgroup 2 records
+    ok 4 - NEVER mixes subgroup 1 and subgroup 2 records
+      ---
+      duration_ms: 0.307736
+      type: 'test'
+      ...
+    # Subtest: mutates the existing logical legacy lessonId on edit to prevent duplicate attendance rows
+    ok 5 - mutates the existing logical legacy lessonId on edit to prevent duplicate attendance rows
+      ---
+      duration_ms: 0.248619
+      type: 'test'
+      ...
+    # Subtest: leaves ambiguous or unknown synthetic records unbound in calendar while preserving them in statistics
+    ok 6 - leaves ambiguous or unknown synthetic records unbound in calendar while preserving them in statistics
+      ---
+      duration_ms: 68.139759
+      type: 'test'
+      ...
+    # Subtest: keeps Calendar resolution consistent with filterRecordsBySettings in Statistics and handles homoglyphs
+    ok 7 - keeps Calendar resolution consistent with filterRecordsBySettings in Statistics and handles homoglyphs
+      ---
+      duration_ms: 0.716849
+      type: 'test'
+      ...
+    1..7
+ok 57 - v4.3.3 Unified Historical Attendance Resolution
+  ---
+  duration_ms: 96.117784
+  type: 'suite'
+  ...
+# Subtest: v4.3.4.1 academic source coverage
+    # Subtest: keeps faculty-level partial coverage separate from confirmed group events
+    ok 1 - keeps faculty-level partial coverage separate from confirmed group events
+      ---
+      duration_ms: 1.273525
+      type: 'test'
+      ...
+    # Subtest: does not imply zero events proves complete or incomplete personal coverage
+    ok 2 - does not imply zero events proves complete or incomplete personal coverage
+      ---
+      duration_ms: 0.370387
+      type: 'test'
+      ...
+    # Subtest: does not warn when the faculty source is verified
+    ok 3 - does not warn when the faculty source is verified
+      ---
+      duration_ms: 0.333048
+      type: 'test'
+      ...
+    1..3
+ok 58 - v4.3.4.1 academic source coverage
+  ---
+  duration_ms: 3.543889
+  type: 'suite'
+  ...
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at div
+#     at ScheduleView (/home/kostia/projects/rozklad/src/components/schedule/ScheduleView.tsx:149:3)
+# Subtest: academic examination empty dates & unified availability
+    # Subtest: Dec 21 (today, PARTIAL): renders compact card with next event and NO contradictory unavailable banner
+    ok 1 - Dec 21 (today, PARTIAL): renders compact card with next event and NO contradictory unavailable banner
+      ---
+      duration_ms: 72.017647
+      type: 'test'
+      ...
+    # Subtest: Dec 22 (today, VERIFIED): states no exam is planned with next event and NO unavailable banner
+    ok 2 - Dec 22 (today, VERIFIED): states no exam is planned with next event and NO unavailable banner
+      ---
+      duration_ms: 6.787247
+      type: 'test'
+      ...
+    # Subtest: Dec 25 (today, Holiday Break): renders Holiday card and NEVER shows contradictory unavailable banner
+    ok 3 - Dec 25 (today, Holiday Break): renders Holiday card and NEVER shows contradictory unavailable banner
+      ---
+      duration_ms: 16.972555
+      type: 'test'
+      ...
+    # Subtest: Jan 7 (today, exam gap before Jan 8): shows next Jan 8 exam and NO unavailable banner
+    ok 4 - Jan 7 (today, exam gap before Jan 8): shows next Jan 8 exam and NO unavailable banner
+      ---
+      duration_ms: 5.208386
+      type: 'test'
+      ...
+    # Subtest: preserves retry path when academic refresh fails offline without contradictory timetable banner
+    ok 5 - preserves retry path when academic refresh fails offline without contradictory timetable banner
+      ---
+      duration_ms: 20.47866
+      type: 'test'
+      ...
+    # Subtest: ordinary teaching day (Dec 10) with loaded schedule renders populated lesson without unavailable messages
+    ok 6 - ordinary teaching day (Dec 10) with loaded schedule renders populated lesson without unavailable messages
+      ---
+      duration_ms: 14.710955
+      type: 'test'
+      ...
+    # Subtest: ordinary teaching day (Dec 10) with actual sync failure shows ONE unified unavailable state, never duplicate banners
+    ok 7 - ordinary teaching day (Dec 10) with actual sync failure shows ONE unified unavailable state, never duplicate banners
+      ---
+      duration_ms: 7.098229
+      type: 'test'
+      ...
+    1..7
+ok 59 - academic examination empty dates & unified availability
+  ---
+  duration_ms: 148.950572
+  type: 'suite'
+  ...
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at DirectoryView (/home/kostia/projects/rozklad/src/components/directory/DirectoryView.tsx:42:3)
+# Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+#     at SegmentedControl (/home/kostia/projects/rozklad/src/components/ui/SegmentedControl.tsx:30:3)
+#     at div
+#     at div
+#     at DirectoryView (/home/kostia/projects/rozklad/src/components/directory/DirectoryView.tsx:42:3)
+# Subtest: v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)
+    # Subtest: keeps period countdown anchored to official start while next unfinished advances on completion
+    ok 1 - keeps period countdown anchored to official start while next unfinished advances on completion
+      ---
+      duration_ms: 24.500343
+      type: 'test'
+      ...
+    # Subtest: renders polished Holiday Break card without redundant Plan button and shows next milestone
+    ok 2 - renders polished Holiday Break card without redundant Plan button and shows next milestone
+      ---
+      duration_ms: 19.321625
+      type: 'test'
+      ...
+    # Subtest: uses refined coverage notice inside AcademicSessionSheet instead of generic partial alarm
+    ok 3 - uses refined coverage notice inside AcademicSessionSheet instead of generic partial alarm
+      ---
+      duration_ms: 1.425728
+      type: 'test'
+      ...
+    # Subtest: renders Academic Calendar overview inside DirectoryView using shared completion state
+    ok 4 - renders Academic Calendar overview inside DirectoryView using shared completion state
+      ---
+      duration_ms: 109.970118
+      type: 'test'
+      ...
+    1..4
+ok 60 - v4.3.4.1 Academic UX Hotfix (Countdowns, Directory, Holiday, Sheet)
+  ---
+  duration_ms: 157.242785
+  type: 'suite'
+  ...
+# Subtest: v4.3.4 academic session behavior
+    # Subtest: limits the compact summary to the seven-day context and applicable event dates
+    ok 1 - limits the compact summary to the seven-day context and applicable event dates
+      ---
+      duration_ms: 14.460312
+      type: 'test'
+      ...
+    # Subtest: advances next unfinished event and excludes generic periods from progress
+    ok 2 - advances next unfinished event and excludes generic periods from progress
+      ---
+      duration_ms: 0.819089
+      type: 'test'
+      ...
+    # Subtest: omits bundled recurring classes from an academic pause without altering the source timetable
+    ok 3 - omits bundled recurring classes from an academic pause without altering the source timetable
+      ---
+      duration_ms: 1.717897
+      type: 'test'
+      ...
+    # Subtest: combines vacation and retakes with a verified next semester and no fake lesson controls
+    ok 4 - combines vacation and retakes with a verified next semester and no fake lesson controls
+      ---
+      duration_ms: 28.633711
+      type: 'test'
+      ...
+    1..4
+ok 61 - v4.3.4 academic session behavior
+  ---
+  duration_ms: 51.865237
+  type: 'suite'
+  ...
+# Subtest: v4.3.4 saved historical attendance visibility
+    # Subtest: does not duplicate exact or compatible marks in archived view
+    ok 1 - does not duplicate exact or compatible marks in archived view
+      ---
+      duration_ms: 8.867424
+      type: 'test'
+      ...
+    # Subtest: shows an old saved record with verified descriptor when no official lesson matches
+    ok 2 - shows an old saved record with verified descriptor when no official lesson matches
+      ---
+      duration_ms: 0.662142
+      type: 'test'
+      ...
+    # Subtest: keeps unknown and foreign-group records visible without an attributed lesson
+    ok 3 - keeps unknown and foreign-group records visible without an attributed lesson
+      ---
+      duration_ms: 18.899309
+      type: 'test'
+      ...
+    # Subtest: keeps a conflicting subgroup record saved without attaching it to this subgroup
+    ok 4 - keeps a conflicting subgroup record saved without attaching it to this subgroup
+      ---
+      duration_ms: 2.912807
+      type: 'test'
+      ...
+    # Subtest: does not silently attribute bundled records to a different group in statistics
+    ok 5 - does not silently attribute bundled records to a different group in statistics
+      ---
+      duration_ms: 0.86752
+      type: 'test'
+      ...
+    # Subtest: does not bind conflicting same-slot records to one official lesson
+    ok 6 - does not bind conflicting same-slot records to one official lesson
+      ---
+      duration_ms: 0.397767
+      type: 'test'
+      ...
+    1..6
+ok 62 - v4.3.4 saved historical attendance visibility
+  ---
+  duration_ms: 38.995519
+  type: 'suite'
+  ...
+# Subtest: confirmed session interval derives from profile events and excludes unrelated periods
+ok 63 - confirmed session interval derives from profile events and excludes unrelated periods
+  ---
+  duration_ms: 1.602194
+  type: 'test'
+  ...
+# Subtest: v4.4.0.1 current-pair clock
+    # Subtest: updates the before-first countdown every second for 60 seconds
+    ok 1 - updates the before-first countdown every second for 60 seconds
+      ---
+      duration_ms: 15.233135
+      type: 'test'
+      ...
+    # Subtest: keeps sidebar/list observers slow and the three visible countdown states fast
+    ok 2 - keeps sidebar/list observers slow and the three visible countdown states fast
+      ---
+      duration_ms: 0.368097
+      type: 'test'
+      ...
+    # Subtest: derives remaining time from the clock after delayed callbacks without decrement drift
+    ok 3 - derives remaining time from the clock after delayed callbacks without decrement drift
+      ---
+      duration_ms: 0.688004
+      type: 'test'
+      ...
+    # Subtest: suspends hidden timers, catches up on resume and cleans up wake listeners
+    ok 4 - suspends hidden timers, catches up on resume and cleans up wake listeners
+      ---
+      duration_ms: 0.583407
+      type: 'test'
+      ...
+    # Subtest: crosses start, lesson end, break end and final completion from current timestamps
+    ok 5 - crosses start, lesson end, break end and final completion from current timestamps
+      ---
+      duration_ms: 1.962488
+      type: 'test'
+      ...
+    # Subtest: resolves updated schedules and selected non-today dates without changing lesson semantics
+    ok 6 - resolves updated schedules and selected non-today dates without changing lesson semantics
+      ---
+      duration_ms: 0.354265
+      type: 'test'
+      ...
+    1..6
+ok 64 - v4.4.0.1 current-pair clock
+  ---
+  duration_ms: 21.866196
+  type: 'suite'
+  ...
+# Subtest: v4.4.0.1 dock direction hysteresis
+    # Subtest: does not accept short alternating scroll movements as a direction
+    ok 1 - does not accept short alternating scroll movements as a direction
+      ---
+      duration_ms: 3.03626
+      type: 'test'
+      ...
+    # Subtest: accepts deliberate cumulative travel and then tracks continuous movement
+    ok 2 - accepts deliberate cumulative travel and then tracks continuous movement
+      ---
+      duration_ms: 0.568649
+      type: 'test'
+      ...
+    # Subtest: requires a deliberate reversal before the dock can expand
+    ok 3 - requires a deliberate reversal before the dock can expand
+      ---
+      duration_ms: 0.480161
+      type: 'test'
+      ...
+    # Subtest: discards an abandoned reversal instead of accumulating separate gestures
+    ok 4 - discards an abandoned reversal instead of accumulating separate gestures
+      ---
+      duration_ms: 8.257052
+      type: 'test'
+      ...
+    # Subtest: ignores non-finite and subpixel noise without corrupting the current intent
+    ok 5 - ignores non-finite and subpixel noise without corrupting the current intent
+      ---
+      duration_ms: 1.139272
+      type: 'test'
+      ...
+    1..5
+ok 65 - v4.4.0.1 dock direction hysteresis
+  ---
+  duration_ms: 20.724816
+  type: 'suite'
+  ...
+# Subtest: v4.4.0.1 independent effect preferences
+    # Subtest: snow=off, garlands=false, others=false
+    ok 1 - snow=off, garlands=false, others=false
+      ---
+      duration_ms: 3.686681
+      type: 'test'
+      ...
+    # Subtest: snow=off, garlands=false, others=true
+    ok 2 - snow=off, garlands=false, others=true
+      ---
+      duration_ms: 1.551736
+      type: 'test'
+      ...
+    # Subtest: snow=off, garlands=true, others=false
+    ok 3 - snow=off, garlands=true, others=false
+      ---
+      duration_ms: 0.211229
+      type: 'test'
+      ...
+    # Subtest: snow=off, garlands=true, others=true
+    ok 4 - snow=off, garlands=true, others=true
+      ---
+      duration_ms: 0.11929
+      type: 'test'
+      ...
+    # Subtest: snow=medium, garlands=false, others=false
+    ok 5 - snow=medium, garlands=false, others=false
+      ---
+      duration_ms: 0.201956
+      type: 'test'
+      ...
+    # Subtest: snow=medium, garlands=false, others=true
+    ok 6 - snow=medium, garlands=false, others=true
+      ---
+      duration_ms: 1.325649
+      type: 'test'
+      ...
+    # Subtest: snow=medium, garlands=true, others=false
+    ok 7 - snow=medium, garlands=true, others=false
+      ---
+      duration_ms: 0.379715
+      type: 'test'
+      ...
+    # Subtest: snow=medium, garlands=true, others=true
+    ok 8 - snow=medium, garlands=true, others=true
+      ---
+      duration_ms: 0.464096
+      type: 'test'
+      ...
+    # Subtest: keeps legacy boolean preferences and excludes them from profile synchronization
+    ok 9 - keeps legacy boolean preferences and excludes them from profile synchronization
+      ---
+      duration_ms: 1.096757
+      type: 'test'
+      ...
+    # Subtest: Classic suppresses all seasonal effects without modifying preferences
+    ok 10 - Classic suppresses all seasonal effects without modifying preferences
+      ---
+      duration_ms: 0.556508
+      type: 'test'
+      ...
+    1..10
+ok 66 - v4.4.0.1 independent effect preferences
+  ---
+  duration_ms: 15.742823
+  type: 'suite'
+  ...
+# Subtest: splash lock reserves existing scrollbar width and restores exact prior styles after interruption
+ok 67 - splash lock reserves existing scrollbar width and restores exact prior styles after interruption
+  ---
+  duration_ms: 1.866999
+  type: 'test'
+  ...
+# Subtest: overlay-scrollbar layouts gain no artificial gutter and existing gutter setting survives
+ok 68 - overlay-scrollbar layouts gain no artificial gutter and existing gutter setting survives
+  ---
+  duration_ms: 0.315574
+  type: 'test'
+  ...
+# Subtest: v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI
+    # Subtest: activates automatically from Dec 1 through Jan 14 inclusive using local calendar date and restores Classic on Jan 15
+    ok 1 - activates automatically from Dec 1 through Jan 14 inclusive using local calendar date and restores Classic on Jan 15
+      ---
+      duration_ms: 1.32396
+      type: 'test'
+      ...
+    # Subtest: respects manual Christmas and Classic overrides without touching Light/Dark theme setting
+    ok 2 - respects manual Christmas and Classic overrides without touching Light/Dark theme setting
+      ---
+      duration_ms: 1.440125
+      type: 'test'
+      ...
+    # Subtest: enforces Reduced Motion while independently controlling other festive motion
+    ok 3 - enforces Reduced Motion while independently controlling other festive motion
+      ---
+      duration_ms: 0.345993
+      type: 'test'
+      ...
+    # Subtest: renders accessible non-interactive garland and snow-cap primitives and complete SeasonalSettingsSection
+    ok 4 - renders accessible non-interactive garland and snow-cap primitives and complete SeasonalSettingsSection
+      ---
+      duration_ms: 67.114314
+      type: 'test'
+      ...
+    # Subtest: interpolates Dynamic Christmas Ambience smoothly across 24h in OKLab with continuous midnight wrap-around
+    ok 5 - interpolates Dynamic Christmas Ambience smoothly across 24h in OKLab with continuous midnight wrap-around
+      ---
+      duration_ms: 0.65283
+      type: 'test'
+      ...
+    # Subtest: preserves PWA identity and SW v39 while excluding unused icons from precache
+    ok 6 - preserves PWA identity and SW v39 while excluding unused icons from precache
+      ---
+      duration_ms: 2.721922
+      type: 'test'
+      ...
+    1..6
+ok 69 - v4.4.0 Christmas Signature Edition — Seasonal Theme Engine & UI
+  ---
+  duration_ms: 74.897939
+  type: 'suite'
+  ...
+# Subtest: v4.4.2 Final Winter Polish — W01 Bottom Sheet Swipe & W02–W04 Splash Alignment
+    # Subtest: W01: dismisses bottom sheet on sufficient distance or downward velocity, snaps back on short drag
+    ok 1 - W01: dismisses bottom sheet on sufficient distance or downward velocity, snaps back on short drag
+      ---
+      duration_ms: 4.081566
+      type: 'test'
+      ...
+    # Subtest: W01: wires shared useBottomSheetSwipe into both ModalDrawer and PremiumSelect without desktop activation
+    ok 2 - W01: wires shared useBottomSheetSwipe into both ModalDrawer and PremiumSelect without desktop activation
+      ---
+      duration_ms: 0.500916
+      type: 'test'
+      ...
+    # Subtest: W02–W04: lowers splash top decor via safe-area without hardcoded 62px and grounds bottom trees onto snow banks
+    ok 3 - W02–W04: lowers splash top decor via safe-area without hardcoded 62px and grounds bottom trees onto snow banks
+      ---
+      duration_ms: 0.664405
+      type: 'test'
+      ...
+    1..3
+ok 70 - v4.4.2 Final Winter Polish — W01 Bottom Sheet Swipe & W02–W04 Splash Alignment
+  ---
+  duration_ms: 6.252796
+  type: 'suite'
+  ...
+# Subtest: W1A-01 (V5-016): Academic Date Bomb & Calendar-Year Continuity
+    # Subtest: resolves verified 2026-autumn on 2026-12-31 and unverified winter break on 2027-01-01 / 2027-01-02 without inventing official dates
+    ok 1 - resolves verified 2026-autumn on 2026-12-31 and unverified winter break on 2027-01-01 / 2027-01-02 without inventing official dates
+      ---
+      duration_ms: 9.402877
+      type: 'test'
+      ...
+    # Subtest: resolves arbitrary future academic periods explicitly as unverified_period
+    ok 2 - resolves arbitrary future academic periods explicitly as unverified_period
+      ---
+      duration_ms: 0.780845
+      type: 'test'
+      ...
+    # Subtest: preserves Autumn 2026 history and allows history backfill across 2026->2027 boundary
+    ok 3 - preserves Autumn 2026 history and allows history backfill across 2026->2027 boundary
+      ---
+      duration_ms: 1.411785
+      type: 'test'
+      ...
+    # Subtest: computes Europe/Kyiv date accurately across UTC midnight rollover on New Year Eve
+    ok 4 - computes Europe/Kyiv date accurately across UTC midnight rollover on New Year Eve
+      ---
+      duration_ms: 83.964841
+      type: 'test'
+      ...
+    1..4
+ok 71 - W1A-01 (V5-016): Academic Date Bomb & Calendar-Year Continuity
+  ---
+  duration_ms: 101.832479
+  type: 'suite'
+  ...
+# Subtest: W1A-03 (V5-018): Cancelled Lessons Domain Contract & Parity
+    # Subtest: propagates cancelled status into app bundle and excludes cancelled lessons from active filterLessons while preserving raw record
+    ok 1 - propagates cancelled status into app bundle and excludes cancelled lessons from active filterLessons while preserving raw record
+      ---
+      duration_ms: 6.787315
+      type: 'test'
+      ...
+    1..1
+ok 72 - W1A-03 (V5-018): Cancelled Lessons Domain Contract & Parity
+  ---
+  duration_ms: 8.447388
+  type: 'suite'
+  ...
+# Subtest: W1A-07 (V5-039): PWA Update Lifecycle & ControllerChange Deadlock Prevention
+    # Subtest: ignores initial SW claim when hadControllerAtMount=false and user did NOT request update
+    ok 1 - ignores initial SW claim when hadControllerAtMount=false and user did NOT request update
+      ---
+      duration_ms: 0.751105
+      type: 'test'
+      ...
+    # Subtest: ALWAYS reloads on user-confirmed update EVEN when hadControllerAtMount=false (first-visit session)
+    ok 2 - ALWAYS reloads on user-confirmed update EVEN when hadControllerAtMount=false (first-visit session)
+      ---
+      duration_ms: 1.401641
+      type: 'test'
+      ...
+    # Subtest: ignores unsolicited controllerchange on existing controller (prevents unwanted splash reload)
+    ok 3 - ignores unsolicited controllerchange on existing controller (prevents unwanted splash reload)
+      ---
+      duration_ms: 1.065536
+      type: 'test'
+      ...
+    # Subtest: prevents infinite reload loops when alreadyReloading=true
+    ok 4 - prevents infinite reload loops when alreadyReloading=true
+      ---
+      duration_ms: 0.946958
+      type: 'test'
+      ...
+    1..4
+ok 73 - W1A-07 (V5-039): PWA Update Lifecycle & ControllerChange Deadlock Prevention
+  ---
+  duration_ms: 16.360321
+  type: 'suite'
+  ...
+# Subtest: W1A-08 (V5-040): Attendance Sync Queue Chunking & Invalid Record Quarantine
+    # Subtest: handles 0, 1, exact boundary (250), and 501+ (1200) mutations cleanly into bounded chunks
+    ok 1 - handles 0, 1, exact boundary (250), and 501+ (1200) mutations cleanly into bounded chunks
+      ---
+      duration_ms: 2.761989
+      type: 'test'
+      ...
+    # Subtest: respects byte size cap even when mutation count is below 250
+    ok 2 - respects byte size cap even when mutation count is below 250
+      ---
+      duration_ms: 0.254222
+      type: 'test'
+      ...
+    # Subtest: quarantines invalid legacy lessonId (>128 chars) and malformed dates without silently losing diagnostics
+    ok 3 - quarantines invalid legacy lessonId (>128 chars) and malformed dates without silently losing diagnostics
+      ---
+      duration_ms: 0.312651
+      type: 'test'
+      ...
+    1..3
+ok 74 - W1A-08 (V5-040): Attendance Sync Queue Chunking & Invalid Record Quarantine
+  ---
+  duration_ms: 4.215743
+  type: 'suite'
+  ...
+# Subtest: W1A-09 (V5-041): Stale Attendance State & Concurrent Sync Race Regression
+    # Subtest: preserves a newly toggled/imported local record when sync resolves against latest state instead of stale pre-flight snapshot
+    ok 1 - preserves a newly toggled/imported local record when sync resolves against latest state instead of stale pre-flight snapshot
+      ---
+      duration_ms: 2.325382
+      type: 'test'
+      ...
+    # Subtest: keeps newer local pending mutation over older remote record during concurrent toggle
+    ok 2 - keeps newer local pending mutation over older remote record during concurrent toggle
+      ---
+      duration_ms: 0.502804
+      type: 'test'
+      ...
+    1..2
+ok 75 - W1A-09 (V5-041): Stale Attendance State & Concurrent Sync Race Regression
+  ---
+  duration_ms: 4.844618
+  type: 'suite'
+  ...
+# Subtest: W1B-02 (V5-008): Vercel Global Security Headers & CSP Policy
+    # Subtest: declares all 6 required security headers on /(.*) without blanket wildcards
+    ok 1 - declares all 6 required security headers on /(.*) without blanket wildcards
+      ---
+      duration_ms: 5.889595
+      type: 'test'
+      ...
+    1..1
+ok 76 - W1B-02 (V5-008): Vercel Global Security Headers & CSP Policy
+  ---
+  duration_ms: 6.978953
+  type: 'suite'
+  ...
+# Subtest: W1B-07 (V5-011): External URL scheme validation across all external link renderers
+    # Subtest: rejects dangerous URL schemes and preserves valid http/https URLs
+    ok 1 - rejects dangerous URL schemes and preserves valid http/https URLs
+      ---
+      duration_ms: 1.592541
+      type: 'test'
+      ...
+    # Subtest: guards every external link component with normalizeExternalUrl before rendering <a href>
+    ok 2 - guards every external link component with normalizeExternalUrl before rendering <a href>
+      ---
+      duration_ms: 0.793748
+      type: 'test'
+      ...
+    1..2
+ok 77 - W1B-07 (V5-011): External URL scheme validation across all external link renderers
+  ---
+  duration_ms: 4.727594
+  type: 'suite'
+  ...
+# Subtest: Wave 3 Group A (V5-033..V5-038): Frontend UX & Accessibility fixes
+    # Subtest: V5-033: buildResetSettings preserves live universityProfile, electives, track & parallelGroups while resetting display defaults
+    ok 1 - V5-033: buildResetSettings preserves live universityProfile, electives, track & parallelGroups while resetting display defaults
+      ---
+      duration_ms: 2.49791
+      type: 'test'
+      ...
+    # Subtest: V5-034: getDeadlineSubjectOptions extracts subjects from active live schedule instead of hardcoded ФЕП-33с
+    ok 2 - V5-034: getDeadlineSubjectOptions extracts subjects from active live schedule instead of hardcoded ФЕП-33с
+      ---
+      duration_ms: 18.966713
+      type: 'test'
+      ...
+    # Subtest: V5-036 & V5-038: overlayStack enforces LIFO Escape routing and blocks background shortcuts
+    ok 3 - V5-036 & V5-038: overlayStack enforces LIFO Escape routing and blocks background shortcuts
+      ---
+      duration_ms: 0.306903
+      type: 'test'
+      ...
+    # Subtest: V5-035, V5-037, V5-038: verifies functional AnimatePresence exit, >=44px close target, tombstone clearRecords, and SidebarNav mode labels
+    ok 4 - V5-035, V5-037, V5-038: verifies functional AnimatePresence exit, >=44px close target, tombstone clearRecords, and SidebarNav mode labels
+      ---
+      duration_ms: 0.673759
+      type: 'test'
+      ...
+    1..4
+ok 78 - Wave 3 Group A (V5-033..V5-038): Frontend UX & Accessibility fixes
+  ---
+  duration_ms: 24.449473
+  type: 'suite'
+  ...
+# Subtest: Wave 3 Group B (V5-022, V5-023, V5-024, V5-042, V5-043): Parser, Timezone, Multi-Day Session, SW & WebKit
+    # Subtest: V5-022: parses literal "<" in subject, single-digit time 8:30, "Підгрупа 1" / "підг. 2", and mixed p_name + wish_gr_2 blocks
+    ok 1 - V5-022: parses literal "<" in subject, single-digit time 8:30, "Підгрупа 1" / "підг. 2", and mixed p_name + wish_gr_2 blocks
+      ---
+      duration_ms: 5.121917
+      type: 'test'
+      ...
+    # Subtest: V5-023: handles 23:56..23:59 midnight wrap-around in Cron window matching
+    ok 2 - V5-023: handles 23:56..23:59 midnight wrap-around in Cron window matching
+      ---
+      duration_ms: 0.182155
+      type: 'test'
+      ...
+    # Subtest: V5-024: preserves multi-day event endDate in session interval and upcoming/overdue summary
+    ok 3 - V5-024: preserves multi-day event endDate in session interval and upcoming/overdue summary
+      ---
+      duration_ms: 0.490357
+      type: 'test'
+      ...
+    # Subtest: V5-042 & V5-043: verifies SW SHELL_CACHE alignment for /manifest.json & /icons/* and deferred revokeObjectURL
+    ok 4 - V5-042 & V5-043: verifies SW SHELL_CACHE alignment for /manifest.json & /icons/* and deferred revokeObjectURL
+      ---
+      duration_ms: 9.412931
+      type: 'test'
+      ...
+    1..4
+ok 79 - Wave 3 Group B (V5-022, V5-023, V5-024, V5-042, V5-043): Parser, Timezone, Multi-Day Session, SW & WebKit
+  ---
+  duration_ms: 17.298855
+  type: 'suite'
+  ...
+# Subtest: Wave 3 Group C (V5-012, V5-013, V5-044..V5-048): Safe Migration Stabilization
+    # Subtest: V5-013: rejects __proto__ eventId value in academicCompletions and filters recovery journal strictly to PORTABLE_STORAGE_KEYS
+    ok 1 - V5-013: rejects __proto__ eventId value in academicCompletions and filters recovery journal strictly to PORTABLE_STORAGE_KEYS
+      ---
+      duration_ms: 17.482697
+      type: 'test'
+      ...
+    # Subtest: V5-044: dated local attendance record wins over undated legacy v1 incoming record during Merge
+    ok 2 - V5-044: dated local attendance record wins over undated legacy v1 incoming record during Merge
+      ---
+      duration_ms: 0.447271
+      type: 'test'
+      ...
+    # Subtest: V5-046: classifyViewportCapability stays RESTRICTED_VIEWPORT across rapid taps within 500ms
+    ok 3 - V5-046: classifyViewportCapability stays RESTRICTED_VIEWPORT across rapid taps within 500ms
+      ---
+      duration_ms: 0.4903
+      type: 'test'
+      ...
+    # Subtest: V5-048: restoreStorageSnapshot removes grown keys BEFORE restoring prevValues to avoid secondary QuotaExceededError
+    ok 4 - V5-048: restoreStorageSnapshot removes grown keys BEFORE restoring prevValues to avoid secondary QuotaExceededError
+      ---
+      duration_ms: 0.324844
+      type: 'test'
+      ...
+    # Subtest: V5-012, V5-045, V5-047, V5-048: verifies startup recovery in main.tsx, clean Replace settings, push-restored gate, and zero secret export
+    ok 5 - V5-012, V5-045, V5-047, V5-048: verifies startup recovery in main.tsx, clean Replace settings, push-restored gate, and zero secret export
+      ---
+      duration_ms: 1.912197
+      type: 'test'
+      ...
+    1..5
+ok 80 - Wave 3 Group C (V5-012, V5-013, V5-044..V5-048): Safe Migration Stabilization
+  ---
+  duration_ms: 25.251447
+  type: 'suite'
+  ...
+# Subtest: V5-006: App.tsx does not statically import heavy Settings/Backup/Release/Modal modules on startup
+ok 81 - V5-006: App.tsx does not statically import heavy Settings/Backup/Release/Modal modules on startup
+  ---
+  duration_ms: 11.204667
+  type: 'test'
+  ...
+# Subtest: V5-005: useScheduleSource.ts loads university adapter registry dynamically off startup path
+ok 82 - V5-005: useScheduleSource.ts loads university adapter registry dynamically off startup path
+  ---
+  duration_ms: 11.580632
+  type: 'test'
+  ...
+# Subtest: V5-005: main.tsx keeps synchronous runStartupRecoveryOnce() before React mount (V5-045)
+ok 83 - V5-005: main.tsx keeps synchronous runStartupRecoveryOnce() before React mount (V5-045)
+  ---
+  duration_ms: 0.628424
+  type: 'test'
+  ...
+# Subtest: Wave 4 W4-B/C (V5-003, V5-049, V5-050, V5-051): Version Contract, Dead Code Cleanup & Hygiene
+    # Subtest: V5-003: enforces single source of truth for product version across package.json, workers/api, releases.ts, backup.ts & /api/health
+    ok 1 - V5-003: enforces single source of truth for product version across package.json, workers/api, releases.ts, backup.ts & /api/health
+      ---
+      duration_ms: 4.364932
+      type: 'test'
+      ...
+    # Subtest: V5-049: confirms dead code removed (SessionOverviewCard, useScrollCompact, duplicate /api/health) while preserving active cn.ts
+    ok 2 - V5-049: confirms dead code removed (SessionOverviewCard, useScrollCompact, duplicate /api/health) while preserving active cn.ts
+      ---
+      duration_ms: 0.417935
+      type: 'test'
+      ...
+    # Subtest: V5-050 & V5-051: verifies updated docs/TESTING.md, generic offline.html, clean Share MIME & Latin y->у homoglyph
+    ok 3 - V5-050 & V5-051: verifies updated docs/TESTING.md, generic offline.html, clean Share MIME & Latin y->у homoglyph
+      ---
+      duration_ms: 7.088699
+      type: 'test'
+      ...
+    1..3
+ok 84 - Wave 4 W4-B/C (V5-003, V5-049, V5-050, V5-051): Version Contract, Dead Code Cleanup & Hygiene
+  ---
+  duration_ms: 13.319026
+  type: 'suite'
+  ...
+# Subtest: V5-008: vercel.json CSP script-src removes unsafe-inline and pins exact SHA-256 hashes of all inline scripts
+ok 85 - V5-008: vercel.json CSP script-src removes unsafe-inline and pins exact SHA-256 hashes of all inline scripts
+  ---
+  duration_ms: 119.388048
+  type: 'test'
+  ...
+# Subtest: W5B1-B (V5-048): buildReplacedSettings produces clean Replace state with ZERO leak of previous optional fields
+ok 86 - W5B1-B (V5-048): buildReplacedSettings produces clean Replace state with ZERO leak of previous optional fields
+  ---
+  duration_ms: 4.332108
+  type: 'test'
+  ...
+# Subtest: W5B1-C (V5-044): resolveAttendanceMerge enforces full 8-case conflict precedence BEFORE stamping nowIso
+ok 87 - W5B1-C (V5-044): resolveAttendanceMerge enforces full 8-case conflict precedence BEFORE stamping nowIso
+  ---
+  duration_ms: 1.197111
+  type: 'test'
+  ...
+# Subtest: W5B1-A (V5-052 / V5-045): Startup Recovery Fault-Injection Matrix
+    # Subtest: 1. No recovery required -> NO_RECOVERY_REQUIRED
+    ok 1 - 1. No recovery required -> NO_RECOVERY_REQUIRED
+      ---
+      duration_ms: 1.870546
+      type: 'test'
+      ...
+    # Subtest: 2. Crash before journal creation leaves original state intact
+    ok 2 - 2. Crash before journal creation leaves original state intact
+      ---
+      duration_ms: 0.584425
+      type: 'test'
+      ...
+    # Subtest: 3. Crash after journal creation & mid-import restores original snapshot and removes journal
+    ok 3 - 3. Crash after journal creation & mid-import restores original snapshot and removes journal
+      ---
+      duration_ms: 0.918713
+      type: 'test'
+      ...
+    # Subtest: 4. Failed restore on setItem QuotaExceededError -> RECOVERY_FAILED, journal RETAINED, followed by successful retry
+    ok 4 - 4. Failed restore on setItem QuotaExceededError -> RECOVERY_FAILED, journal RETAINED, followed by successful retry
+      ---
+      duration_ms: 2.386692
+      type: 'test'
+      ...
+    # Subtest: 5. Failure during removeItem() on key whose prevValue was null -> RECOVERY_FAILED & journal retained
+    ok 5 - 5. Failure during removeItem() on key whose prevValue was null -> RECOVERY_FAILED & journal retained
+      ---
+      duration_ms: 2.014318
+      type: 'test'
+      ...
+    # Subtest: 6. Read-back mismatch during restoreStorageSnapshot -> ok:false and RECOVERY_FAILED
+    ok 6 - 6. Read-back mismatch during restoreStorageSnapshot -> ok:false and RECOVERY_FAILED
+      ---
+      duration_ms: 0.821421
+      type: 'test'
+      ...
+    # Subtest: 7. Repeated startup recovery after success is idempotent NO_RECOVERY_REQUIRED
+    ok 7 - 7. Repeated startup recovery after success is idempotent NO_RECOVERY_REQUIRED
+      ---
+      duration_ms: 0.845914
+      type: 'test'
+      ...
+    # Subtest: 8. Corrupt JSON journal & unsupported journal format are cleared safely without crashing
+    ok 8 - 8. Corrupt JSON journal & unsupported journal format are cleared safely without crashing
+      ---
+      duration_ms: 1.865285
+      type: 'test'
+      ...
+    # Subtest: 9. QuotaExceededError during applyRecoverableStorageWrites rolls back touched keys
+    ok 9 - 9. QuotaExceededError during applyRecoverableStorageWrites rolls back touched keys
+      ---
+      duration_ms: 2.229359
+      type: 'test'
+      ...
+    # Subtest: 10. Recovery operates with zero network & zero dependency on lazy backup.ts, and main.tsx gates <App /> on RECOVERY_FAILED
+    ok 10 - 10. Recovery operates with zero network & zero dependency on lazy backup.ts, and main.tsx gates <App /> on RECOVERY_FAILED
+      ---
+      duration_ms: 9.088004
+      type: 'test'
+      ...
+    1..10
+ok 88 - W5B1-A (V5-052 / V5-045): Startup Recovery Fault-Injection Matrix
+  ---
+  duration_ms: 37.27876
+  type: 'test'
+  ...
+# Subtest: W5B1-D (V5-055): Attendance sync single-flight coalesces 2, 10, and 100 concurrent calls with 0 parallel runs
+    # Subtest: 2, 10, and 100 concurrent calls execute at most 1 active + 1 coalesced follow-up wave, never in parallel
+    ok 1 - 2, 10, and 100 concurrent calls execute at most 1 active + 1 coalesced follow-up wave, never in parallel
+      ---
+      duration_ms: 132.945485
+      type: 'test'
+      ...
+    # Subtest: failed active sync still runs coalesced follow-up retry cleanly and clears in-flight state
+    ok 2 - failed active sync still runs coalesced follow-up retry cleanly and clears in-flight state
+      ---
+      duration_ms: 35.244385
+      type: 'test'
+      ...
+    # Subtest: Clear All / Import during active sync delivers empty/imported snapshot in follow-up wave
+    ok 3 - Clear All / Import during active sync delivers empty/imported snapshot in follow-up wave
+      ---
+      duration_ms: 36.431568
+      type: 'test'
+      ...
+    1..3
+ok 89 - W5B1-D (V5-055): Attendance sync single-flight coalesces 2, 10, and 100 concurrent calls with 0 parallel runs
+  ---
+  duration_ms: 216.583053
+  type: 'test'
+  ...
+# Subtest: W5B1-E (V5-037): Clear All clears academicCompletions via hook and aligns confirmation dialog copy
+ok 90 - W5B1-E (V5-037): Clear All clears academicCompletions via hook and aligns confirmation dialog copy
+  ---
+  duration_ms: 1.092056
+  type: 'test'
+  ...
+# Subtest: W5B1-F (V5-046): isEligibleIphonePwaDevice excludes iPad, iPadOS MacIntel, and >=700px tablets while keeping iPhone
+ok 91 - W5B1-F (V5-046): isEligibleIphonePwaDevice excludes iPad, iPadOS MacIntel, and >=700px tablets while keeping iPhone
+  ---
+  duration_ms: 1.38197
+  type: 'test'
+  ...
+# Subtest: W5B3-A (V5-016): Academic year boundary 2026-12-31 -> 2027-01-01 -> 2027-01-02 & unknown future semester
+ok 92 - W5B3-A (V5-016): Academic year boundary 2026-12-31 -> 2027-01-01 -> 2027-01-02 & unknown future semester
+  ---
+  duration_ms: 52.474148
+  type: 'test'
+  ...
+# Subtest: W5B3-A (V5-017): Valid empty Winter Session window merges with existing cached autumn history & prevents refresh loop
+ok 93 - W5B3-A (V5-017): Valid empty Winter Session window merges with existing cached autumn history & prevents refresh loop
+  ---
+  duration_ms: 3.917654
+  type: 'test'
+  ...
+# Subtest: W5B3-B (V5-022): preserves leading metadata spans before p_name while keeping mixed p_name + wish_gr_2 distinct
+ok 94 - W5B3-B (V5-022): preserves leading metadata spans before p_name while keeping mixed p_name + wish_gr_2 distinct
+  ---
+  duration_ms: 4.062802
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-042 & V5-051): SW handleNavigation preserves SHELL_CACHE & CHECK_OFFLINE_READY checks actual manifest URLs
+ok 95 - W5B3-D (V5-042 & V5-051): SW handleNavigation preserves SHELL_CACHE & CHECK_OFFLINE_READY checks actual manifest URLs
+  ---
+  duration_ms: 58.353516
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-051): readJsonBody enforces UTF-8 byte cap on multibyte Cyrillic payloads
+ok 96 - W5B3-D (V5-051): readJsonBody enforces UTF-8 byte cap on multibyte Cyrillic payloads
+  ---
+  duration_ms: 5.206377
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-051): computeDeadlineCounts updates overdueCount accurately across midnight rollover
+ok 97 - W5B3-D (V5-051): computeDeadlineCounts updates overdueCount accurately across midnight rollover
+  ---
+  duration_ms: 1.892746
+  type: 'test'
+  ...
+# Subtest: W5B3-D (V5-059): ChristmasMagicSplash uses reactive matchMedia matching DesktopWinterFrame (700px+)
+ok 98 - W5B3-D (V5-059): ChristmasMagicSplash uses reactive matchMedia matching DesktopWinterFrame (700px+)
+  ---
+  duration_ms: 0.667821
+  type: 'test'
+  ...
+# Subtest: W5B3-C (V5-054): shouldDeferReleaseDeepLink prevents swallowing cold-start deep links before lazy catalog hydrates
+ok 99 - W5B3-C (V5-054): shouldDeferReleaseDeepLink prevents swallowing cold-start deep links before lazy catalog hydrates
+  ---
+  duration_ms: 2.990427
+  type: 'test'
+  ...
+# Subtest: W5B3-C (V5-001): release catalog preserves draft visibility for unpublished 4.4.0/4.4.0.1 and exposes 4.4.2 as latest published
+ok 100 - W5B3-C (V5-001): release catalog preserves draft visibility for unpublished 4.4.0/4.4.0.1 and exposes 4.4.2 as latest published
+  ---
+  duration_ms: 4.967261
+  type: 'test'
+  ...
+# Subtest: Wave 5B.4 — V5-061 CSP Hardening & V5-064 Config Hygiene
+    # Subtest: pins vercel.json connect-src to exact Worker origins without *.workers.dev wildcard (V5-061)
+    ok 1 - pins vercel.json connect-src to exact Worker origins without *.workers.dev wildcard (V5-061)
+      ---
+      duration_ms: 1.808053
+      type: 'test'
+      ...
+    # Subtest: removes stale test-build meta tag, legacy preview URLs, and documents TOKEN_PEPPER as required (V5-064)
+    ok 2 - removes stale test-build meta tag, legacy preview URLs, and documents TOKEN_PEPPER as required (V5-064)
+      ---
+      duration_ms: 1.636367
+      type: 'test'
+      ...
+    1..2
+ok 101 - Wave 5B.4 — V5-061 CSP Hardening & V5-064 Config Hygiene
+  ---
+  duration_ms: 5.03026
+  type: 'suite'
+  ...
+# Subtest: Wave 5B.4 — V5-057 Static Quality Gate Coverage & Negative Fixtures
+    # Subtest: scans production codebase including public/sw.js with 0 violations
+    ok 1 - scans production codebase including public/sw.js with 0 violations
+      ---
+      duration_ms: 119.980154
+      type: 'test'
+      ...
+    # Subtest: rejects multi-line SQL template interpolation in workers/api/src
+    ok 2 - rejects multi-line SQL template interpolation in workers/api/src
+      ---
+      duration_ms: 0.61677
+      type: 'test'
+      ...
+    # Subtest: rejects eval(), innerHTML, and console.log inside public/sw.js
+    ok 3 - rejects eval(), innerHTML, and console.log inside public/sw.js
+      ---
+      duration_ms: 1.682895
+      type: 'test'
+      ...
+    # Subtest: passes clean parameterized SQL and clean Service Worker code
+    ok 4 - passes clean parameterized SQL and clean Service Worker code
+      ---
+      duration_ms: 0.398528
+      type: 'test'
+      ...
+    1..4
+ok 102 - Wave 5B.4 — V5-057 Static Quality Gate Coverage & Negative Fixtures
+  ---
+  duration_ms: 124.842681
+  type: 'suite'
+  ...
+# Subtest: backup write plan Replace removes old optional settings and never mutates snapshots
+ok 103 - backup write plan Replace removes old optional settings and never mutates snapshots
+  ---
+  duration_ms: 2.826041
+  type: 'test'
+  ...
+# Subtest: attendance-only backup plan cannot overwrite unrelated sections
+ok 104 - attendance-only backup plan cannot overwrite unrelated sections
+  ---
+  duration_ms: 1.883901
+  type: 'test'
+  ...
+# Subtest: backup seen-release merge is idempotent while Replace uses only imported ids
+ok 105 - backup seen-release merge is idempotent while Replace uses only imported ids
+  ---
+  duration_ms: 1.910912
+  type: 'test'
+  ...
+# Subtest: absent backup sections preserve existing settings and never create unrelated writes
+ok 106 - absent backup sections preserve existing settings and never create unrelated writes
+  ---
+  duration_ms: 0.577195
+  type: 'test'
+  ...
+# Subtest: W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+ok 107 - W5B5 PWA: old open documents retain lazy chunks, leases expire, private API is untouched
+  ---
+  duration_ms: 126.269283
+  type: 'test'
+  ...
+# Subtest: week grid schedule metadata
+    # Subtest: uses the active university source maps for live lesson labels
+    ok 1 - uses the active university source maps for live lesson labels
+      ---
+      duration_ms: 23.859068
+      type: 'test'
+      ...
+    # Subtest: shows a readable room fallback when source metadata is missing
+    ok 2 - shows a readable room fallback when source metadata is missing
+      ---
+      duration_ms: 1.174452
+      type: 'test'
+      ...
+    # Subtest: keeps day cards readable with missing metadata
+    ok 3 - keeps day cards readable with missing metadata
+      ---
+      duration_ms: 2.941997
+      type: 'test'
+      ...
+    # Subtest: renders PairCard without Ауд. prefix when classroom code is dash and with Ауд. when code exists
+    ok 4 - renders PairCard without Ауд. prefix when classroom code is dash and with Ауд. when code exists
+      ---
+      duration_ms: 1.544315
+      type: 'test'
+      ...
+    # Subtest: never truncates missing teacher placeholder to Викладача or exposes raw internal IDs
+    ok 5 - never truncates missing teacher placeholder to Викладача or exposes raw internal IDs
+      ---
+      duration_ms: 1.121542
+      type: 'test'
+      ...
+    1..5
+ok 108 - week grid schedule metadata
+  ---
+  duration_ms: 32.384201
+  type: 'suite'
+  ...
+# Subtest: new document starts Schedule at top and pagehide releases retained history restoration
+ok 109 - new document starts Schedule at top and pagehide releases retained history restoration
+  ---
+  duration_ms: 13.913718
+  type: 'test'
+  ...
+# Subtest: compact export has one device header and retains changing geometry without ancestry noise
+ok 110 - compact export has one device header and retains changing geometry without ancestry noise
+  ---
+  duration_ms: 2.364282
+  type: 'test'
+  ...
+# Subtest: SW revision comes from the controlling worker response, with bounded failure and no fetch
+ok 111 - SW revision comes from the controlling worker response, with bounded failure and no fetch
+  ---
+  duration_ms: 65.138447
+  type: 'test'
+  ...
+# Subtest: winter exact theme bootstrap and runtime contract
+    # Subtest: uses exact runtime OKLab tokens before mount: dark / dynamic
+    ok 1 - uses exact runtime OKLab tokens before mount: dark / dynamic
+      ---
+      duration_ms: 21.403446
+      type: 'test'
+      ...
+    # Subtest: uses exact runtime OKLab tokens before mount: dark / midnight
+    ok 2 - uses exact runtime OKLab tokens before mount: dark / midnight
+      ---
+      duration_ms: 14.054002
+      type: 'test'
+      ...
+    # Subtest: uses exact runtime OKLab tokens before mount: dark / burgundy
+    ok 3 - uses exact runtime OKLab tokens before mount: dark / burgundy
+      ---
+      duration_ms: 14.602932
+      type: 'test'
+      ...
+    # Subtest: uses exact runtime OKLab tokens before mount: light / dynamic
+    ok 4 - uses exact runtime OKLab tokens before mount: light / dynamic
+      ---
+      duration_ms: 16.352427
+      type: 'test'
+      ...
+    # Subtest: uses exact runtime OKLab tokens before mount: light / midnight
+    ok 5 - uses exact runtime OKLab tokens before mount: light / midnight
+      ---
+      duration_ms: 19.295559
+      type: 'test'
+      ...
+    # Subtest: uses exact runtime OKLab tokens before mount: light / burgundy
+    ok 6 - uses exact runtime OKLab tokens before mount: light / burgundy
+      ---
+      duration_ms: 8.46602
+      type: 'test'
+      ...
+    # Subtest: restores Classic light/dark immediately without seasonal overrides
+    ok 7 - restores Classic light/dark immediately without seasonal overrides
+      ---
+      duration_ms: 3.065567
+      type: 'test'
+      ...
+    # Subtest: resolves system preference and automatic season boundary consistently
+    ok 8 - resolves system preference and automatic season boundary consistently
+      ---
+      duration_ms: 6.988182
+      type: 'test'
+      ...
+    # Subtest: uses seasonal defaults even when storage is denied
+    ok 9 - uses seasonal defaults even when storage is denied
+      ---
+      duration_ms: 2.593447
+      type: 'test'
+      ...
+    # Subtest: clears stale winter tokens and updates all metas once when returning to Classic
+    ok 10 - clears stale winter tokens and updates all metas once when returning to Classic
+      ---
+      duration_ms: 10.741456
+      type: 'test'
+      ...
+    # Subtest: declares black-translucent edge-to-edge status-bar policy and keeps PWA identity untouched
+    ok 11 - declares black-translucent edge-to-edge status-bar policy and keeps PWA identity untouched
+      ---
+      duration_ms: 27.779039
+      type: 'test'
+      ...
+    1..11
+ok 112 - winter exact theme bootstrap and runtime contract
+  ---
+  duration_ms: 148.485932
+  type: 'suite'
+  ...
+1..112
+# tests 305
+# suites 54
+# pass 305
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7574.803716

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { webcrypto } from 'node:crypto';
-import { normalizeGroupHomoglyphs } from '../../../src/integrations/universities/lnu/lnuParser';
 import worker from '../src/index';
 import type { Env } from '../src/types';
 
@@ -240,7 +239,9 @@ function makeLnuHtml(dateDdMmYyyy: string, subject: string): ArrayBuffer {
   return new TextEncoder().encode(html).buffer;
 }
 
-test('v4.3.2.1 /api/schedule/history validates bounds, deduplicates parallel fetches, preserves active window, and keeps /api/schedule slim', async () => {
+test('v4.3.2.1 /api/schedule/history validates bounds, deduplicates parallel fetches, preserves active window, and keeps /api/schedule slim', async (t) => {
+  // The fixture is active through Dec 13. Do not let the host date expire it.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-05T10:00:00Z') });
   const db = new MockHistoryD1();
   const env = makeEnv(db);
   const nowIso = new Date().toISOString();

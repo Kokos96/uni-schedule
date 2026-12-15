@@ -164,7 +164,6 @@ export const LessonNoteTab: React.FC<LessonNoteTabProps> = ({
           </span>
 
           <SegmentedControl<NoteScope>
-            layoutId="note-scope-switch"
             ariaLabel="Прив'язка нотатки"
             size="sm"
             value={noteScope}

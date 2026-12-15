@@ -1,3 +1,12 @@
+import { createHash } from 'node:crypto';
+
+function withPrecacheFixture(template: string) {
+  const hash = createHash('sha256').update('fixture').digest('hex');
+  const urls = ['/', '/index.html', '/offline.html', '/manifest.json', '/assets/main.js'];
+  return template.replace('/* __PRECACHE_MANIFEST__ */ []', '["/assets/main.js"]')
+    .replace('/* __PRECACHE_HASHES__ */ {}', JSON.stringify(Object.fromEntries(urls.map(url => [url, hash]))));
+}
+
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -107,7 +116,7 @@ test('deduplicateAttendanceRecords is idempotent on repeated backup imports and 
 
 test('SW v20 aborts atomic install on failed critical asset and preserves previous caches', async () => {
   const swSource = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-  assert.ok(swSource.includes("const CACHE_VERSION = 'v39';"));
+  assert.ok(swSource.includes("const CACHE_VERSION = 'v43';"));
 
   const listeners = new Map<string, (ev: unknown) => void>();
   const cacheStore = new Map<string, Map<string, unknown>>();
@@ -115,7 +124,7 @@ test('SW v20 aborts atomic install on failed critical asset and preserves previo
 
   const sandbox = {
     URL,
-    Response,
+    Response, crypto,
     Promise,
     Set,
     Array,
@@ -128,6 +137,7 @@ test('SW v20 aborts atomic install on failed critical asset and preserves previo
         if (!cacheStore.has(name)) cacheStore.set(name, new Map());
         const m = cacheStore.get(name)!;
         return {
+          add: async () => {},
           put: async (k: string, v: unknown) => { m.set(k, v); },
           match: async (k: string) => m.get(k),
           keys: async () => Array.from(m.keys()),
@@ -138,7 +148,7 @@ test('SW v20 aborts atomic install on failed critical asset and preserves previo
     },
     fetch: async (url: string) => {
       if (url === '/index.html') return { ok: false, status: 500, clone: () => ({}) };
-      return { ok: true, status: 200, clone: () => ({ ok: true }) };
+      return new Response('fixture');
     },
     self: {
       location: { origin: 'https://uni-schedule-opal.vercel.app' },
@@ -148,11 +158,11 @@ test('SW v20 aborts atomic install on failed critical asset and preserves previo
       addEventListener: (type: string, cb: (ev: unknown) => void) => listeners.set(type, cb),
     },
   };
-  vm.runInNewContext(swSource, sandbox);
+  vm.runInNewContext(withPrecacheFixture(swSource), sandbox);
 
   let installPromise: Promise<unknown> | null = null;
   listeners.get('install')!({ waitUntil: (p: Promise<unknown>) => { installPromise = p; } });
-  await assert.rejects(installPromise!, /Precache failed/);
+  await assert.rejects(installPromise!, /Precache failed for \/index.html: HTTP 500/);
   // Previous v16 cache MUST remain untouched
   assert.equal(cacheStore.has('rozklad-shell-v16'), true);
 });
@@ -284,6 +294,7 @@ test('filterRecordsBySettings preserves historical builtin + live IDs and NEVER 
         id: 'lnu_fep33s_d1_p1',
         name: 'Цифрова обробка інформації',
         type: 'Лекція' as const,
+        order: 1,
         day: 1,
         number: 1,
         startTime: '08:30',
@@ -322,7 +333,7 @@ test('SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not 
   const cacheStore = new Map<string, Map<string, unknown>>();
   const sandbox = {
     URL,
-    Response,
+    Response, crypto,
     Promise,
     Set,
     Array,
@@ -335,6 +346,7 @@ test('SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not 
         if (!cacheStore.has(name)) cacheStore.set(name, new Map());
         const m = cacheStore.get(name)!;
         return {
+          add: async () => {},
           put: async (k: string, v: unknown) => { m.set(k, v); },
           match: async (k: string) => m.get(k),
           keys: async () => Array.from(m.keys()),
@@ -343,7 +355,7 @@ test('SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not 
       keys: async () => Array.from(cacheStore.keys()),
       delete: async (k: string) => cacheStore.delete(k),
     },
-    fetch: async () => ({ ok: true, status: 200, clone: () => ({ ok: true }) }),
+    fetch: async () => new Response('fixture'),
     self: {
       location: { origin: 'https://uni-schedule-opal.vercel.app' },
       registration: { active: { state: 'activated' } },
@@ -352,7 +364,7 @@ test('SW v20 scopes ignoreVary/pathname fallback to /assets/* only and does not 
       addEventListener: (type: string, cb: (ev: unknown) => void) => listeners.set(type, cb),
     },
   };
-  vm.runInNewContext(swSource, sandbox);
+  vm.runInNewContext(withPrecacheFixture(swSource), sandbox);
 
   let installPromise: Promise<unknown> | null = null;
   listeners.get('install')!({ waitUntil: (p: Promise<unknown>) => { installPromise = p; } });

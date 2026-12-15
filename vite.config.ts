@@ -1,3 +1,4 @@
+import { packageWorker } from './scripts/packageWorker'
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
@@ -32,32 +33,12 @@ function swPrecacheManifestPlugin(): Plugin {
     apply: 'build',
     closeBundle() {
       const distDir = path.resolve(process.cwd(), 'dist')
-      const assetsDir = path.join(distDir, 'assets')
-      const swPath = path.join(distDir, 'sw.js')
-      if (!fs.existsSync(swPath) || !fs.existsSync(assetsDir)) return
-
-      const assetUrls = fs
-        .readdirSync(assetsDir)
-        .filter((file) => /\.(js|css|woff2?)$/i.test(file) || /^cozy-(room|santa)-.*\.webp$/i.test(file))
-        .sort()
-        .map((file) => `/assets/${file}`)
-
       // Keep unused seasonal icon experiments out of the published build.
       for (const icon of ['christmas-icon-192.png', 'christmas-icon-512.png', 'christmas-icon-maskable-512.png', 'christmas-apple-touch-icon.png']) {
         fs.rmSync(path.join(distDir, 'icons', icon), { force: true })
       }
 
-      const swSource = fs.readFileSync(swPath, 'utf8')
-      const marker = '/* __PRECACHE_MANIFEST__ */ []'
-      if (!swSource.includes(marker)) return
-
-      const updated = swSource.replace(marker, JSON.stringify(assetUrls))
-      fs.writeFileSync(swPath, updated, 'utf8')
-      fs.writeFileSync(
-        path.join(distDir, 'precache-manifest.json'),
-        JSON.stringify({ assets: assetUrls }, null, 2),
-        'utf8'
-      )
+      packageWorker(distDir, fs.readFileSync(path.resolve('public/sw.js'), 'utf8'))
     },
   }
 }
@@ -67,9 +48,13 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'motion-vendor': ['framer-motion'],
+        manualChunks(id) {
+          if (id.includes("node_modules/react-dom/") || id.includes("node_modules/react/")) {
+            return "react-vendor";
+          }
+          if (id.includes("node_modules/framer-motion/")) {
+            return "motion-vendor";
+          }
         },
       },
     },

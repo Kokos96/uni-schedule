@@ -1,3 +1,4 @@
+import { academicScope } from '../utils/academicScope';
 import { resolveDepartmentsForLesson } from '../../../../src/data/academicProgramRegistry';
 import {
   computeParallelDimensionKey,
@@ -6,6 +7,8 @@ import {
   parseParallelSubject,
 } from '../../../../src/utils/parallelGroups';
 import { sendWebPushWithRetry, type PushPayload, type VapidConfig } from './webPush';
+import { checkAcademicSourcesFreshness } from '../routes/academic';
+import { resolveCanonicalGroupKey } from '../utils/groupCanonicalization';
 import type { Env } from '../types';
 
 const WEEKDAY_MAP: Record<string, number> = {
@@ -75,7 +78,9 @@ export function isTimeInCronWindow(
   targetMinutes: number,
   windowMinutes: number = 5
 ): boolean {
-  return currentMinutes >= targetMinutes && currentMinutes < targetMinutes + windowMinutes;
+  // V5-023: Wrap across midnight so 23:56..23:59 targets match the 00:00 Cron tick
+  const diff = (currentMinutes - targetMinutes + 1440) % 1440;
+  return diff >= 0 && diff < windowMinutes;
 }
 
 function addDaysToIso(isoDate: string, delta: number): string {
@@ -95,6 +100,7 @@ export interface ActiveSubscriptionRow {
   p256dh: string;
   auth: string;
   university_id: string;
+  faculty_id?: string | null;
   group_id: string;
   subgroup: number;
   timezone: string;
@@ -365,7 +371,7 @@ function formatSummaryLine(counts: AttendanceSummaryCounts): string {
   return parts.join(', ') + '.';
 }
 
-function filterLessonsForPush<
+export function filterLessonsForPush<
   T extends {
     lesson_id: string;
     lesson_date: string | null;
@@ -373,12 +379,14 @@ function filterLessonsForPush<
     pair_number?: number;
     subgroup: number | null;
     subject: string;
+    lesson_type?: string | null;
     teacher?: string | null;
     room?: string | null;
     is_elective?: number;
     elective_key?: string | null;
     track_number?: number | null;
     week_type?: string | null;
+    group_label?: string | null;
     status?: string;
   }
 >(
@@ -418,7 +426,8 @@ function filterLessonsForPush<
       continue;
     }
     const dimKey = computeParallelDimensionKey(lesson.subject);
-    const slotKey = `${lesson.lesson_date ?? `d${lesson.day_of_week ?? 0}`}|${lesson.pair_number}|${dimKey}`;
+    const normType = (lesson.lesson_type ?? '').trim().toLowerCase();
+    const slotKey = `${lesson.lesson_date ?? `d${lesson.day_of_week ?? 0}`}|${lesson.pair_number}|${normType}|${dimKey}`;
     let bucket = slotGroups.get(slotKey);
     if (!bucket) {
       bucket = [];
@@ -459,6 +468,7 @@ function filterLessonsForPush<
                 isElective: l.is_elective === 1,
                 subgroup: l.subgroup === 1 || l.subgroup === 2 ? l.subgroup : null,
                 trackNumber: l.track_number,
+                groupLabel: l.group_label ?? undefined,
               },
               { [dimKey]: selectedParallel[dimKey]! }
             ) && computeParallelDimensionKey(l.subject) === dimKey
@@ -472,6 +482,7 @@ function filterLessonsForPush<
                 isElective: only.is_elective === 1,
                 subgroup: only.subgroup === 1 || only.subgroup === 2 ? only.subgroup : null,
                 trackNumber: only.track_number,
+                groupLabel: only.group_label ?? undefined,
               },
               selectedParallel
             )
@@ -494,6 +505,7 @@ function filterLessonsForPush<
             isElective: l.is_elective === 1,
             subgroup: l.subgroup === 1 || l.subgroup === 2 ? l.subgroup : null,
             trackNumber: l.track_number,
+            groupLabel: l.group_label ?? undefined,
           },
           selectedParallel
         )
@@ -680,11 +692,28 @@ export interface CronRunStats {
   deduplicated: number;
   expiredDeleted: number;
   failed: number;
+  deferredByBudget?: number;
+  retried?: number;
+  expiredByLateness?: number;
+  externalRequests?: number;
+  pendingQueueSize?: number;
+  eligible?: number;
   latency: CronLatencyMetrics;
 }
 
 const MAX_SUBSCRIPTIONS_PER_TICK = 25;
 const MAX_CONCURRENT_DELIVERIES = 10;
+const MAX_QUEUE_DELIVERY_ATTEMPTS = 3;
+
+/**
+ * Maximum acceptable delivery lateness (in minutes) before a queued notification
+ * expires and is dropped instead of arriving hours late (V5-026).
+ */
+export function getMaxLatenessMinutesForType(type: string): number {
+  if (type === 'before_lesson' || type === 'before_end') return 15;
+  if (type === 'exam_1h' || type === 'consultation') return 20;
+  return 45;
+}
 
 export interface ScheduledAcademicEventRow {
   id: string;
@@ -897,10 +926,69 @@ export function evaluateAcademicChangeNotificationsForUser(
   return candidates;
 }
 
+/**
+ * Daily D1 operational table TTL retention cleanup (V5-028).
+ * Strictly preserves `history_backfill:%` markers in `schedule_sync_logs`.
+ */
+export async function pruneOperationalTables(
+  db: D1Database,
+  nowUtc: Date = new Date()
+): Promise<{
+  rateLimitBucketsDeleted: number;
+  notificationLogsDeleted: number;
+  scheduleSyncLogsDeleted: number;
+  academicDeliveriesDeleted: number;
+}> {
+  const nowSec = Math.floor(nowUtc.getTime() / 1000);
+  const rateLimitCutoffSec = nowSec - 3600; // 1 hour past reset_at
+  const notifCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
+  const syncLogCutoffIso = new Date(nowUtc.getTime() - 30 * 86400 * 1000).toISOString();
+  const academicCutoffIso = new Date(nowUtc.getTime() - 180 * 86400 * 1000).toISOString();
+  const queueCutoffIso = new Date(nowUtc.getTime() - 7 * 86400 * 1000).toISOString();
+
+  const [r1, r2, r3, r4] = await Promise.all([
+    db
+      .prepare(`DELETE FROM rate_limit_buckets WHERE reset_at < ?`)
+      .bind(rateLimitCutoffSec)
+      .run(),
+    db
+      .prepare(`DELETE FROM notification_logs WHERE sent_at < ?`)
+      .bind(notifCutoffIso)
+      .run(),
+    db
+      .prepare(
+        `DELETE FROM schedule_sync_logs
+         WHERE synced_at < ?
+           AND (error_message IS NULL OR error_message NOT LIKE 'history_backfill:%')`
+      )
+      .bind(syncLogCutoffIso)
+      .run(),
+    db
+      .prepare(`DELETE FROM academic_notification_deliveries WHERE sent_at < ?`)
+      .bind(academicCutoffIso)
+      .run(),
+    db
+      .prepare(
+        `DELETE FROM notification_delivery_queue
+         WHERE status IN ('sent', 'failed', 'expired') AND updated_at < ?`
+      )
+      .bind(queueCutoffIso)
+      .run()
+      .catch(() => ({ meta: { changes: 0 } })),
+  ]);
+
+  return {
+    rateLimitBucketsDeleted: r1.meta?.changes ?? 0,
+    notificationLogsDeleted: r2.meta?.changes ?? 0,
+    scheduleSyncLogsDeleted: r3.meta?.changes ?? 0,
+    academicDeliveriesDeleted: r4.meta?.changes ?? 0,
+  };
+}
+
 export async function runNotificationCron(
   env: Env,
   nowUtc: Date = new Date()
-): Promise<CronRunStats> {
+): Promise<CronRunStats & { deferredByBudget?: number }> {
   const startedMs = Date.now();
   const scheduledAtIso = nowUtc.toISOString();
   const cronStartedAtIso = new Date(startedMs).toISOString();
@@ -914,6 +1002,12 @@ export async function runNotificationCron(
     deduplicated: 0,
     expiredDeleted: 0,
     failed: 0,
+    deferredByBudget: 0,
+    retried: 0,
+    expiredByLateness: 0,
+    externalRequests: 0,
+    pendingQueueSize: 0,
+    eligible: 0,
     latency: {
       scheduledAt: scheduledAtIso,
       cronStartedAt: cronStartedAtIso,
@@ -924,8 +1018,93 @@ export async function runNotificationCron(
     },
   };
 
+  // V5-028: Run daily D1 retention cleanup once per day at 03:00-03:04 Europe/Kyiv
+  const kyivNow = getLocalDateTimeParts(nowUtc, 'Europe/Kyiv');
+  if (kyivNow.minutesOfDay >= 180 && kyivNow.minutesOfDay < 185) {
+    try {
+      await pruneOperationalTables(env.DB, nowUtc);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: 'cron_retention_prune_error',
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown prune error',
+        })
+      );
+    }
+  }
+
+  // V5-032 & V5-062: Bounded daily academic source freshness check at 03:05-03:09 Europe/Kyiv
+  // (at most 3 HTTPS HEAD probes to allowlisted *.lnu.edu.ua sources, redirect:'error', 0 impact on peak push ticks)
+  if (kyivNow.minutesOfDay >= 185 && kyivNow.minutesOfDay < 190) {
+    try {
+      const freshness = await checkAcademicSourcesFreshness(env, nowUtc);
+      if (freshness.checked > 0 || freshness.rejectedUrls > 0) {
+        console.info(
+          JSON.stringify({
+            event: 'cron_academic_freshness',
+            ...freshness,
+          })
+        );
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: 'cron_academic_freshness_error',
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown freshness error',
+        })
+      );
+    }
+  }
+
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
     return stats;
+  }
+
+  const parsedBudget = Number(env.MAX_PUSH_SUBREQUESTS_PER_TICK);
+  const maxPushSubrequests =
+    Number.isFinite(parsedBudget) && parsedBudget > 0 ? Math.floor(parsedBudget) : 900;
+  let pushSubrequestsUsed = 0;
+  const tryReserveSubrequest = (): boolean => {
+    if (pushSubrequestsUsed >= maxPushSubrequests) {
+      return false;
+    }
+    pushSubrequestsUsed += 1;
+    return true;
+  };
+
+  // Detect whether migration 0013 durable delivery queue table is available
+  let hasDurableQueue = false;
+  try {
+    const tableCheck = await env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
+    ).first<{ name?: string }>();
+    hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
+  } catch {
+    hasDurableQueue = false;
+  }
+
+  const nowIsoTick = nowUtc.toISOString();
+  const alreadyPendingKeys = new Set<string>();
+  if (hasDurableQueue) {
+    const expireRes = await env.DB.prepare(
+      `UPDATE notification_delivery_queue
+       SET status = 'expired',
+           updated_at = ?,
+           last_error = 'Expired past max lateness window'
+       WHERE status = 'pending' AND expires_at <= ?`
+    )
+      .bind(nowIsoTick, nowIsoTick)
+      .run();
+    stats.expiredByLateness = expireRes.meta?.changes ?? 0;
+
+    const existingPendingRes = await env.DB.prepare(
+      `SELECT dedup_key FROM notification_delivery_queue WHERE status = 'pending' AND expires_at > ?`
+    )
+      .bind(nowIsoTick)
+      .all<{ dedup_key: string }>();
+    for (const r of existingPendingRes.results ?? []) {
+      alreadyPendingKeys.add(r.dedup_key);
+    }
   }
 
   const vapid: VapidConfig = {
@@ -936,7 +1115,7 @@ export async function runNotificationCron(
 
   const subsResult = await env.DB.prepare(
     `SELECT ps.id AS sub_id, ps.user_id, ps.device_id, ps.endpoint, ps.p256dh, ps.auth,
-            sp.university_id, sp.group_id, sp.subgroup, sp.timezone,
+            sp.university_id, sp.faculty_id, sp.group_id, sp.subgroup, sp.timezone,
             np.morning_enabled, np.morning_time,
             np.before_lesson_enabled, np.before_lesson_minutes,
             np.before_end_enabled, np.before_end_minutes,
@@ -963,50 +1142,69 @@ export async function runNotificationCron(
 
   // Cache in-flight Promises per (groupKey, date/week) so concurrent Promise.allSettled subscribers
   // in the same Cron tick truly share 1 SQL query per unique group!
+  const canonicalGroupCache = new Map<string, Promise<string>>();
   const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
   const academicEventsCache = new Map<string, Promise<ScheduledAcademicEventRow[]>>();
   const fridayWeekScheduleCache = new Map<string, Promise<Array<{
     lesson_id: string;
     lesson_date: string | null;
     day_of_week?: number;
+    pair_number?: number;
     subgroup: number | null;
     subject: string;
+    lesson_type?: string | null;
     teacher?: string | null;
     is_elective?: number;
     elective_key?: string | null;
     track_number?: number | null;
     week_type?: string | null;
+    group_label?: string | null;
     status?: string;
   }>>>();
 
-  const processSubscription = async (row: ActiveSubscriptionRow) => {
+  const processSubscription = async (
+    row: ActiveSubscriptionRow,
+    batchProfileMap: Map<string, { source_mode?: string; revision?: number }>,
+    pendingSuccessSubIds: Array<{ subId: string; nowIso: string }>
+  ) => {
     try {
       const local = getLocalDateTimeParts(nowUtc, row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
-      const groupKey = `${row.university_id}:${row.group_id}`;
+      const rawGroupKey = `${row.university_id}:${row.group_id}`;
+      let groupKeyPromise = canonicalGroupCache.get(rawGroupKey);
+      if (!groupKeyPromise) {
+        groupKeyPromise = resolveCanonicalGroupKey(env.DB, row.university_id, row.group_id).then(
+          (res) => res.groupKey
+        );
+        canonicalGroupCache.set(rawGroupKey, groupKeyPromise);
+      }
+      const groupKey = await groupKeyPromise;
       const dayCacheKey = `${groupKey}:${local.isoDate}`;
       const outsideLessonCoverage =
         row.schedule_source_type === 'dated' &&
         ((row.covered_from && local.isoDate < row.covered_from) ||
           (row.covered_to && local.isoDate > row.covered_to));
 
-      // Fetch group-scoped academic events for [today, tomorrow] (1 shared D1 query per active group)
-      let acadPromise = academicEventsCache.get(dayCacheKey);
+      // Share the scope checks and reminder query across matching profiles for this tick.
+      const academicKey = JSON.stringify([row.university_id, row.faculty_id, row.group_id, local.isoDate]);
+      let acadPromise = academicEventsCache.get(academicKey);
       if (!acadPromise) {
         const tomorrowIso = addDaysToIso(local.isoDate, 1);
-        acadPromise = env.DB.prepare(
+        acadPromise = academicScope(env.DB, row.university_id, row.group_id, row.faculty_id ?? null)
+          .then(scope => scope?.facultyId ? env.DB.prepare(
           `SELECT id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
-           FROM academic_events
+           FROM academic_events INDEXED BY idx_academic_events_group_date
            WHERE university_id = ?
-             AND group_id = ?
+             AND scope_type = 'group'
+             AND group_id = ? AND faculty_id = ?
              AND confirmation_status = 'confirmed'
              AND event_date IN (?, ?)`
         )
-          .bind(row.university_id, groupKey, local.isoDate, tomorrowIso)
+          .bind(row.university_id, scope.groupId, scope.facultyId, local.isoDate, tomorrowIso)
           .all<ScheduledAcademicEventRow>()
-          .then((r) => r.results ?? [])
+          .then((r) => r.results ?? []) : [])
           .catch(() => []);
-        academicEventsCache.set(dayCacheKey, acadPromise);
+        academicEventsCache.set(academicKey, acadPromise);
       }
       const academicRows = await acadPromise;
       const academicCandidates = evaluateAcademicRemindersForUser(row, local, academicRows);
@@ -1017,7 +1215,7 @@ export async function runNotificationCron(
         if (!todayPromise) {
           todayPromise = env.DB.prepare(
             `SELECT lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
-                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, status
+                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, group_label, status
              FROM schedule_entries
              WHERE group_id = ? AND (lesson_date = ? OR (lesson_date IS NULL AND day_of_week = ?))`
           )
@@ -1029,19 +1227,22 @@ export async function runNotificationCron(
         todayLessons = await todayPromise;
       }
 
-      // O1 (v4.3.2): Check Friday time window eligibility BEFORE executing expensive week SQL query,
-      // and reuse raw group week rows via per-tick Promise cache without mixing personal filters!
+      // O1 (v4.3.2) + W1A-04 (V5-019): Check Friday time window eligibility BEFORE executing expensive week SQL query,
+      // reuse raw group week rows via per-tick Promise cache, exclude weekend recurring rows, and apply filterLessonsForPush!
       let weekLessons: Array<{
         lesson_id: string;
         lesson_date: string | null;
         day_of_week?: number;
+        pair_number?: number;
         subgroup: number | null;
         subject: string;
+        lesson_type?: string | null;
         teacher?: string | null;
         is_elective?: number;
         elective_key?: string | null;
         track_number?: number | null;
         week_type?: string | null;
+        group_label?: string | null;
         status?: string;
       }> = [];
       const fridayMin = hhmmToMinutes(row.friday_time);
@@ -1056,31 +1257,32 @@ export async function runNotificationCron(
         let weekPromise = fridayWeekScheduleCache.get(weekCacheKey);
         if (!weekPromise) {
           weekPromise = env.DB.prepare(
-            `SELECT lesson_id, lesson_date, day_of_week, subgroup, subject, teacher, is_elective, elective_key, track_number, week_type, status
+            `SELECT lesson_id, lesson_date, day_of_week, pair_number, subgroup, subject, lesson_type, teacher, is_elective, elective_key, track_number, week_type, group_label, status
              FROM schedule_entries
-             WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR lesson_date IS NULL)`
+             WHERE group_id = ? AND (lesson_date BETWEEN ? AND ? OR (lesson_date IS NULL AND day_of_week <= 5))`
           )
             .bind(groupKey, mondayIso, local.isoDate)
             .all<{
               lesson_id: string;
               lesson_date: string | null;
               day_of_week?: number;
+              pair_number?: number;
               subgroup: number | null;
               subject: string;
+              lesson_type?: string | null;
               teacher?: string | null;
               is_elective?: number;
               elective_key?: string | null;
               track_number?: number | null;
               week_type?: string | null;
+              group_label?: string | null;
               status?: string;
             }>()
             .then((weekRes) => weekRes.results ?? []);
           fridayWeekScheduleCache.set(weekCacheKey, weekPromise);
         }
         const rawWeekRows = await weekPromise;
-        weekLessons = rawWeekRows.filter((l) =>
-          matchesStudentLessonProfile(l, row, todayParity)
-        );
+        weekLessons = filterLessonsForPush(rawWeekRows, row, todayParity);
       }
 
       const myTodayLessons = filterLessonsForPush(todayLessons, row, todayParity);
@@ -1151,11 +1353,7 @@ export async function runNotificationCron(
       ];
 
       if (candidates.length > 0 && typeof row.revision === 'number') {
-        const currentProfile = await env.DB.prepare(
-          `SELECT source_mode, revision FROM student_profiles WHERE user_id = ?`
-        )
-          .bind(row.user_id)
-          .first<{ source_mode?: string; revision?: number }>();
+        const currentProfile = batchProfileMap.get(row.user_id);
         if (
           currentProfile &&
           (currentProfile.source_mode !== 'live' || currentProfile.revision !== row.revision)
@@ -1164,12 +1362,77 @@ export async function runNotificationCron(
         }
       }
 
+      if (candidates.length === 0) {
+        return;
+      }
+
+      stats.eligible = (stats.eligible ?? 0) + candidates.length;
+
+      if (hasDurableQueue) {
+        const enqueueStmts: D1PreparedStatement[] = [];
+        for (const candidate of candidates) {
+          if (alreadyPendingKeys.has(candidate.dedupKey)) {
+            continue;
+          }
+          const maxLateMin = getMaxLatenessMinutesForType(candidate.type);
+          const expiresAtIso = new Date(nowUtc.getTime() + maxLateMin * 60_000).toISOString();
+          enqueueStmts.push(
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO notification_delivery_queue (
+                 id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
+                 academic_event_id, academic_event_date, scheduled_at, expires_at,
+                 status, attempt_count, next_retry_at, created_at, updated_at
+               )
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM notification_logs
+                 WHERE dedup_key = ? AND status = 'sent'
+               )`
+            ).bind(
+              crypto.randomUUID(),
+              candidate.dedupKey,
+              row.user_id,
+              row.device_id,
+              row.sub_id,
+              candidate.type,
+              JSON.stringify(candidate.payload),
+              candidate.academicMeta?.eventId ?? null,
+              candidate.academicMeta?.eventDate ?? null,
+              nowIsoTick,
+              expiresAtIso,
+              nowIsoTick,
+              nowIsoTick,
+              nowIsoTick,
+              candidate.dedupKey
+            )
+          );
+        }
+        if (enqueueStmts.length > 0) {
+          const batchResults =
+            typeof env.DB.batch === 'function'
+              ? await env.DB.batch(enqueueStmts)
+              : await Promise.all(enqueueStmts.map((s) => s.run()));
+          for (const res of batchResults) {
+            const changed = (res as { meta?: { changes?: number } })?.meta?.changes ?? 0;
+            if (changed === 0) {
+              stats.deduplicated += 1;
+            }
+          }
+        }
+        return;
+      }
+
+      // Legacy fallback path (when notification_delivery_queue table is absent in mock tests)
       for (const candidate of candidates) {
+        if (pushSubrequestsUsed >= maxPushSubrequests) {
+          stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
+          break;
+        }
+
         stats.attempted += 1;
         const logId = crypto.randomUUID();
         const nowIso = nowUtc.toISOString();
 
-        // Atomic deduplication claim via UNIQUE(dedup_key)
         const claimRes = await env.DB.prepare(
           `INSERT OR IGNORE INTO notification_logs (
              id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
@@ -1198,8 +1461,16 @@ export async function runNotificationCron(
             auth: row.auth,
           },
           candidate.payload,
-          vapid
+          vapid,
+          2,
+          { tryReserveSubrequest }
         );
+        if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
+          stats.attempted -= 1;
+          stats.deferredByBudget = (stats.deferredByBudget ?? 0) + 1;
+          await env.DB.prepare(`DELETE FROM notification_logs WHERE id = ?`).bind(logId).run().catch(() => {});
+          break;
+        }
         if (typeof sendRes.rttMs === 'number') {
           rttSumMs += sendRes.rttMs;
           rttCount += 1;
@@ -1207,11 +1478,7 @@ export async function runNotificationCron(
 
         if (sendRes.ok) {
           stats.sent += 1;
-          await env.DB.prepare(
-            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
-          )
-            .bind(nowIso, row.sub_id)
-            .run();
+          pendingSuccessSubIds.push({ subId: row.sub_id, nowIso });
           if (candidate.academicMeta) {
             await env.DB.prepare(
               `INSERT OR IGNORE INTO academic_notification_deliveries (
@@ -1237,7 +1504,7 @@ export async function runNotificationCron(
               `UPDATE notification_logs SET status = 'expired', error_message = ? WHERE id = ?`
             ).bind(sendRes.errorMessage ?? 'Expired (404/410)', logId),
           ]);
-          break; // Subscription deleted; stop sending more candidates to it
+          break;
         } else {
           stats.failed += 1;
           await env.DB.batch([
@@ -1250,19 +1517,315 @@ export async function runNotificationCron(
           ]);
         }
       }
-    } catch {
+    } catch (err) {
       stats.failed += 1;
+      console.error(
+        JSON.stringify({
+          event: 'cron_subscription_error',
+          subId: row.sub_id,
+          error: err instanceof Error ? err.message.slice(0, 160) : 'Unknown error',
+        })
+      );
     }
   };
 
   for (let i = 0; i < rows.length; i += MAX_SUBSCRIPTIONS_PER_TICK) {
+    if (!hasDurableQueue && pushSubrequestsUsed >= maxPushSubrequests) {
+      stats.deferredByBudget = (stats.deferredByBudget ?? 0) + (rows.length - i);
+      break;
+    }
     const batch = rows.slice(i, i + MAX_SUBSCRIPTIONS_PER_TICK);
+    // V5-026: 1 batched profile revision query per 25-subscriber batch (instead of 25 separate queries)
+    const batchProfileMap = new Map<string, { source_mode?: string; revision?: number }>();
+    const uniqueUserIds = Array.from(new Set(batch.map((r) => r.user_id)));
+    if (uniqueUserIds.length > 0) {
+      const profRes = await env.DB.prepare(
+        `SELECT user_id, source_mode, revision
+         FROM student_profiles
+         WHERE user_id IN (SELECT value FROM json_each(?))`
+      )
+        .bind(JSON.stringify(uniqueUserIds))
+        .all<{ user_id: string; source_mode?: string; revision?: number }>()
+        .catch(() => ({ results: [] as Array<{ user_id: string; source_mode?: string; revision?: number }> }));
+      for (const p of profRes.results ?? []) {
+        batchProfileMap.set(p.user_id, { source_mode: p.source_mode, revision: p.revision });
+      }
+    }
+
+    const pendingSuccessSubIds: Array<{ subId: string; nowIso: string }> = [];
     for (let j = 0; j < batch.length; j += MAX_CONCURRENT_DELIVERIES) {
       await Promise.allSettled(
-        batch.slice(j, j + MAX_CONCURRENT_DELIVERIES).map((row) => processSubscription(row))
+        batch
+          .slice(j, j + MAX_CONCURRENT_DELIVERIES)
+          .map((row) => processSubscription(row, batchProfileMap, pendingSuccessSubIds))
       );
     }
+
+    // Flush successful subscription timestamps in a single D1 batch per chunk (legacy path)
+    if (pendingSuccessSubIds.length > 0) {
+      const updateStmts = pendingSuccessSubIds.map(({ subId, nowIso }) =>
+        env.DB.prepare(
+          `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
+        ).bind(nowIso, subId)
+      );
+      if (typeof env.DB.batch === 'function') {
+        await env.DB.batch(updateStmts);
+      } else {
+        for (const stmt of updateStmts) {
+          await stmt.run();
+        }
+      }
+    }
   }
+
+  // Phase 2 (V5-026): Drain durable pending delivery queue fairly within synchronous subrequest budget
+  if (hasDurableQueue) {
+    interface QueuedDeliveryRow {
+      id: string;
+      dedup_key: string;
+      user_id: string;
+      device_id: string;
+      subscription_id: string;
+      type: string;
+      payload_json: string;
+      academic_event_id: string | null;
+      academic_event_date: string | null;
+      scheduled_at: string;
+      expires_at: string;
+      attempt_count: number;
+      endpoint: string;
+      p256dh: string;
+      auth: string;
+    }
+
+    const dueRes = await env.DB.prepare(
+      `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+              q.payload_json, q.academic_event_id, q.academic_event_date,
+              q.scheduled_at, q.expires_at, q.attempt_count,
+              ps.endpoint, ps.p256dh, ps.auth
+       FROM notification_delivery_queue q
+       JOIN push_subscriptions ps ON ps.id = q.subscription_id
+       JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+       WHERE q.status = 'pending'
+         AND q.next_retry_at <= ?
+         AND q.expires_at > ?
+         AND ps.fail_count < 10
+       ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+       LIMIT ?`
+    )
+      .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
+      .all<QueuedDeliveryRow>();
+
+    const dueItems = dueRes.results ?? [];
+    for (let j = 0; j < dueItems.length; j += MAX_CONCURRENT_DELIVERIES) {
+      if (pushSubrequestsUsed >= maxPushSubrequests) {
+        break;
+      }
+      const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
+      const pendingQueueSuccessSubs: Array<{ subId: string; nowIso: string }> = [];
+
+      await Promise.allSettled(
+        chunk.map(async (item) => {
+          let payload: PushPayload;
+          try {
+            payload = JSON.parse(item.payload_json) as PushPayload;
+          } catch {
+            stats.failed += 1;
+            await env.DB.prepare(
+              `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+            )
+              .bind(nowIsoTick, item.id)
+              .run();
+            return;
+          }
+
+          const sendRes = await sendWebPushWithRetry(
+            {
+              endpoint: item.endpoint,
+              p256dh: item.p256dh,
+              auth: item.auth,
+            },
+            payload,
+            vapid,
+            2,
+            { tryReserveSubrequest }
+          );
+
+          if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
+            return; // Still pending for next Cron tick within expires_at
+          }
+
+          stats.attempted += 1;
+          if (typeof sendRes.rttMs === 'number') {
+            rttSumMs += sendRes.rttMs;
+            rttCount += 1;
+          }
+
+          if (sendRes.ok) {
+            stats.sent += 1;
+            pendingQueueSuccessSubs.push({ subId: item.subscription_id, nowIso: nowIsoTick });
+            const stmts: D1PreparedStatement[] = [
+              env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                 WHERE id = ?`
+              ).bind(nowIsoTick, item.id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'sent', NULL, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'sent',
+                   error_message = NULL,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                nowIsoTick
+              ),
+            ];
+            if (item.academic_event_id && item.academic_event_date) {
+              stmts.push(
+                env.DB.prepare(
+                  `INSERT OR IGNORE INTO academic_notification_deliveries (
+                     id, user_id, event_id, reminder_type, event_date, sent_at
+                   ) VALUES (?, ?, ?, ?, ?, ?)`
+                ).bind(
+                  crypto.randomUUID(),
+                  item.user_id,
+                  item.academic_event_id,
+                  item.type,
+                  item.academic_event_date,
+                  nowIsoTick
+                )
+              );
+            }
+            await env.DB.batch(stmts);
+          } else if (sendRes.expired) {
+            stats.expiredDeleted += 1;
+            await env.DB.batch([
+              env.DB.prepare(`DELETE FROM push_subscriptions WHERE id = ?`).bind(item.subscription_id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'expired', ?, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'expired',
+                   error_message = excluded.error_message,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                sendRes.errorMessage ?? 'Expired (404/410)',
+                nowIsoTick
+              ),
+            ]);
+          } else if (sendRes.retryable || sendRes.budgetExhausted) {
+            const nextAttempts = item.attempt_count + 1;
+            const retryDelaySec = sendRes.retryAfterSeconds ?? 300;
+            const nextRetryIso = new Date(nowUtc.getTime() + retryDelaySec * 1000).toISOString();
+            if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
+              stats.retried = (stats.retried ?? 0) + 1;
+              await env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                 WHERE id = ?`
+              )
+                .bind(nextAttempts, nextRetryIso, sendRes.errorMessage ?? 'Retryable delivery error', nowIsoTick, item.id)
+                .run();
+            } else {
+              stats.failed += 1;
+              await env.DB.batch([
+                env.DB.prepare(
+                  `UPDATE notification_delivery_queue
+                   SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
+                   WHERE id = ?`
+                ).bind(nextAttempts, sendRes.errorMessage ?? 'Retries exhausted', nowIsoTick, item.id),
+                env.DB.prepare(
+                  `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
+                ).bind(item.subscription_id),
+                env.DB.prepare(
+                  `INSERT INTO notification_logs (
+                     id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                   ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
+                   ON CONFLICT(dedup_key) DO UPDATE SET
+                     status = 'failed',
+                     error_message = excluded.error_message,
+                     sent_at = excluded.sent_at`
+                ).bind(
+                  crypto.randomUUID(),
+                  item.user_id,
+                  item.device_id,
+                  item.subscription_id,
+                  item.dedup_key,
+                  item.type,
+                  sendRes.errorMessage ?? 'Retries exhausted',
+                  nowIsoTick
+                ),
+              ]);
+            }
+          } else {
+            stats.failed += 1;
+            await env.DB.batch([
+              env.DB.prepare(
+                `UPDATE notification_delivery_queue
+                 SET status = 'failed', attempt_count = attempt_count + 1, last_error = ?, updated_at = ?
+                 WHERE id = ?`
+              ).bind(sendRes.errorMessage ?? 'Non-retryable delivery error', nowIsoTick, item.id),
+              env.DB.prepare(
+                `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
+              ).bind(item.subscription_id),
+              env.DB.prepare(
+                `INSERT INTO notification_logs (
+                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
+                 ON CONFLICT(dedup_key) DO UPDATE SET
+                   status = 'failed',
+                   error_message = excluded.error_message,
+                   sent_at = excluded.sent_at`
+              ).bind(
+                crypto.randomUUID(),
+                item.user_id,
+                item.device_id,
+                item.subscription_id,
+                item.dedup_key,
+                item.type,
+                sendRes.errorMessage ?? 'Non-retryable delivery error',
+                nowIsoTick
+              ),
+            ]);
+          }
+        })
+      );
+
+      if (pendingQueueSuccessSubs.length > 0) {
+        const subStmts = pendingQueueSuccessSubs.map(({ subId, nowIso }) =>
+          env.DB.prepare(
+            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
+          ).bind(nowIso, subId)
+        );
+        await env.DB.batch(subStmts);
+      }
+    }
+
+    const pendingRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM notification_delivery_queue WHERE status = 'pending' AND expires_at > ?`
+    )
+      .bind(nowIsoTick)
+      .first<{ c: number }>();
+    stats.pendingQueueSize = pendingRow?.c ?? 0;
+    stats.deferredByBudget = stats.pendingQueueSize;
+  }
+
+  stats.externalRequests = pushSubrequestsUsed;
 
   const finishedMs = Date.now();
   stats.latency = {

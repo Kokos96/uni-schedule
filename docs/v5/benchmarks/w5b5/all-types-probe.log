@@ -1,0 +1,5 @@
+workers/api/src/index.ts(398,12): error TS2304: Cannot find name 'ScheduledEvent'.
+workers/api/src/index.ts(400,10): error TS2304: Cannot find name 'ExecutionContext'.
+workers/api/tests/w1a06D1Concurrency.test.ts(113,3): error TS2741: Property 'universityId' is missing in type '{ id: string; date: string; dayOfWeek: number; number: number; startTime: string; endTime: string; subject: string; lessonType: string; status: "active"; }' but required in type 'ScheduleLesson'.
+workers/api/tests/w1b03NetworkTimeouts.test.ts(20,38): error TS2345: Argument of type '{ proxyBaseUrl: string; }' is not assignable to parameter of type 'string'.
+workers/api/tests/w2FollowupRealD1.test.ts(4,37): error TS2307: Cannot find module '../../../../src/integrations/universities/types' or its corresponding type declarations.

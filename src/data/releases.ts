@@ -7,72 +7,84 @@
  * - CLI release tool (`scripts/publish-release.ts`)
  */
 
-export const INSTALLED_APP_VERSION = '4.4.2';
+import {
+  INSTALLED_APP_VERSION,
+  compareSemver,
+  isValidSemver,
+  parseSemver,
+  type ReleaseEntry,
+  type ReleasePublicationStatus,
+} from './releaseMeta';
 
-export type ReleasePublicationStatus = 'draft' | 'published';
-
-export interface ReleaseEntry {
-  /** Stable unique release identifier (e.g. `rel_4_3_0`). */
-  id: string;
-  /** Strict SemVer string (`MAJOR.MINOR.PATCH`). */
-  version: string;
-  /** Short English/product release name. */
-  title: string;
-  /** User-facing Ukrainian headline. */
-  ukTitle: string;
-  /** Concise user-facing summary in Ukrainian. */
-  summary: string;
-  /** ISO date (`YYYY-MM-DD`) when published, or `null` while draft. */
-  publishedAt: string | null;
-  /** Publication lifecycle state: `draft` releases are hidden from end users until published. */
-  publicationStatus: ReleasePublicationStatus;
-  /** User-facing new features (empty array hides the section). */
-  features: readonly string[];
-  /** User-facing improvements (empty array hides the section). */
-  improvements: readonly string[];
-  /** User-facing fixes (empty array hides the section). */
-  fixes: readonly string[];
-  /** Web Push notification title template. */
-  notificationTitle: string;
-  /** Web Push notification body template. */
-  notificationBody: string;
-  /** Verified GitHub Release URL (only for actually published GitHub releases). */
-  githubReleaseUrl?: string;
-}
-
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/;
-
-export function isValidSemver(version: string): boolean {
-  return SEMVER_RE.test(version.trim());
-}
-
-export function parseSemver(version: string): [number, number, number, number] | null {
-  const match = version.trim().match(SEMVER_RE);
-  if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] ? Number(match[4]) : 0];
-}
-
-/**
- * Compares two SemVer strings numerically (never lexicographically):
- * - Returns > 0 if `a > b` (e.g. `4.10.0` > `4.9.0`, `4.3.2.1` > `4.3.2`)
- * - Returns < 0 if `a < b`
- * - Returns 0 if equal
- */
-export function compareSemver(a: string, b: string): number {
-  const pa = parseSemver(a);
-  const pb = parseSemver(b);
-  if (!pa || !pb) return a.localeCompare(b);
-  if (pa[0] !== pb[0]) return pa[0] - pb[0];
-  if (pa[1] !== pb[1]) return pa[1] - pb[1];
-  if (pa[2] !== pb[2]) return pa[2] - pb[2];
-  return pa[3] - pb[3];
-}
+export {
+  INSTALLED_APP_VERSION,
+  compareSemver,
+  isValidSemver,
+  parseSemver,
+  type ReleaseEntry,
+  type ReleasePublicationStatus,
+};
 
 /**
  * Canonical catalog built exclusively from verified project releases and docs/releases/*.md.
  * Note: v4.3.2.1 remains `draft` with `publishedAt: null` until actual production publication.
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
+  {
+    id: 'rel_5_0_0',
+    version: '5.0.0',
+    title: 'Uni Schedule v5.0.0 — Final Architecture & Quality Release',
+    ukTitle: 'Uni Schedule v5.0.0 — Архітектура, безпека та продуктивність',
+    summary:
+      'Масштабне оновлення архітектури, безпеки, Free Tier продуктивності, міжфакультетської ізоляції академічного календаря, резервного копіювання Backup v3 та керування пристроями. Designed & Engineered by K96 Labs.',
+    publishedAt: '2026-12-15',
+    publicationStatus: 'published',
+    features: [
+      'Дві чітко розмежовані дії очищення даних: лише на поточному пристрої або синхронізованих даних акаунта з явним підтвердженням (ВИДАЛИТИ), рекомендацією backup та захистом від відновлення застарілою синхронізацією.',
+      'Керування пов’язаними пристроями (ліміт до 10 активних пристроїв, перегляд, відкликання доступу та атомарна заміна).',
+      'Оновлений Backup v3 із відновленням (Merge / Replace / RecoverySafeMode) та розділ «Про застосунок» (K96 Labs, Конфіденційність, Умови користування, Ліцензії).',
+      'Розширене покриття академічного календаря (423 підтверджені події сесії) зі строгою міжфакультетською ізоляцією.',
+    ],
+    improvements: [
+      'Гібридний rate limiting та кешування в ізоляті Cloudflare Worker для стабільної роботи на Free Tier ($0/month) із мінімальним CPU та D1 навантаженням.',
+      'Оновлений стек збірки (Vite 8, TypeScript 5.9, Wrangler 4), посилена CSP-політика з SHA-256 хешами та детермінована перевірка precache Service Worker v43.',
+      'Оптимізовані індекси D1 (міграції 0012/0013) та надійна черга Web Push-сповіщень без втрати повідомлень.',
+    ],
+    fixes: [
+      'Відновлено архівні записи історичних релізів v4.4.0 та v4.4.0.1 у хронології оновлень.',
+      'Захист переходу академічного року 2026 → 2027 та коректна деградація при тимчасовій недоступності БД (HTTP 503).',
+    ],
+    notificationTitle: 'Uni Schedule v5.0.0',
+    notificationBody:
+      'Велике оновлення безпеки, продуктивності, академічного календаря, Backup v3 та керування пристроями. Designed & Engineered by K96 Labs.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0',
+  },
+  {
+    id: 'rel_5_0_0_rc_1',
+    version: '5.0.0-rc.1',
+    title: 'Uni Schedule v5.0.0-rc.1 — Release Candidate',
+    ukTitle: 'Кандидат у реліз v5.0.0 — Архітектура, безпека та Free Tier',
+    summary:
+      'Комплексна архітектурна та безпекова модернізація, Free Tier оптимізація Cloudflare Workers/D1, розмежування локального та акаунт-очищення, керування пристроями та юридична інформація в застосунку.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [
+      'Дві чітко розмежовані дії очищення даних: лише на поточному пристрої або синхронізованих даних акаунта з явним підтвердженням і захистом від відновлення застарілою синхронізацією.',
+      'Керування пов’язаними пристроями (ліміт до 10 активних пристроїв, перегляд та відкликання доступу в Налаштуваннях).',
+      'Розділ «Про застосунок» із інформацією про версію, авторство, конфіденційність, умови користування, ліцензії та дисклеймер ЛНУ.',
+    ],
+    improvements: [
+      'Гібридний rate limiting та публічний кеш в ізоляті Cloudflare Worker (−100% D1 записів на read-only GET та −83.8% P50 CPU на staging).',
+      'Міжфакультетська ізоляція академічного календаря, scoped-кеш v2 та оптимізована робота D1-черги сповіщень.',
+      'Оновлений стек збірки (Vite 8, TypeScript 5.9, Wrangler 4) та посилена CSP-політика з SHA-256 хешами.',
+    ],
+    fixes: [
+      'Відновлено архівні записи історичних релізів v4.4.0 та v4.4.0.1 у хронології оновлень.',
+      'Покращено деградацію при недоступності D1 (HTTP 503 DATABASE_UNAVAILABLE замість 500).',
+    ],
+    notificationTitle: 'Uni Schedule v5.0.0-rc.1',
+    notificationBody: 'Кандидат у реліз v5.0.0 — безпека, стабільність та оптимізація.',
+  },
   {
     id: 'rel_4_4_2',
     version: '4.4.2',
@@ -125,13 +137,14 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     title: 'Christmas Experience Hotfix',
     ukTitle: 'Стабілізація різдвяного оформлення та взаємодій',
     summary: 'Виправлення відліку часу, незалежні сезонні ефекти, адаптивний запуск, декор усіх основних розділів і стабілізація навігації.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-03',
+    publicationStatus: 'published',
     features: [],
     improvements: ['Незалежні налаштування снігопаду, гірлянд та інших святкових анімацій.', 'Адаптивна композиція запуску та узгоджений статичний декор мобільних і desktop-екранів.'],
     fixes: ['Секундний відлік до першої пари.', 'Розгортання викладачів та аудиторій, гістерезис нижньої навігації й посилена обробка відновлення снігопаду після повернення до застосунку.'],
     notificationTitle: 'Uni Schedule v4.4.0.1',
     notificationBody: 'Christmas Experience Hotfix',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.0.1',
   },
   {
     id: 'rel_4_4_0',
@@ -140,8 +153,8 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     ukTitle: 'Різдвяно-новорічне оформлення Christmas Signature Edition',
     summary:
       'Святкова тема Christmas Signature Edition із динамічною зміною атмосфери протягом доби (Midnight Blue → Winter Blue → Purple → Burgundy), анімованими гірляндами, снігопадом та миттєвим поверненням до класичного дизайну.',
-    publishedAt: null,
-    publicationStatus: 'draft',
+    publishedAt: '2026-12-03',
+    publicationStatus: 'published',
     features: [
       'Динамічна різдвяна атмосфера (Dynamic Christmas Ambience): плавна OKLab-інтерполяція палітр за локальним часом доби (Магічна ніч, Зимовий день, Святковий вечір, Різдвяний вечір Бургунді) для Темної та Світлої тем.',
       'Сезонний рушій оформлення: режими «Автоматично» (1 грудня — 14 січня з автоповерненням класики 15 січня), «Святкове оформлення», «Класичне оформлення» та кнопка швидкого повернення «Повернути класичний дизайн».',
@@ -158,6 +171,7 @@ export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
     notificationTitle: 'Uni Schedule v4.4.0 — Christmas Signature Edition',
     notificationBody:
       'Різдвяні теми Midnight Blue та Frosted Light, неонові гірлянди, снігопад і святкова анімація запуску.',
+    githubReleaseUrl: 'https://github.com/Kokos96/uni-schedule/releases/tag/v4.4.0',
   },
   {
     id: 'rel_4_3_4_1',

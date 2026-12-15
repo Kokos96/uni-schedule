@@ -1,0 +1,51 @@
+
+> uni-schedule@4.4.2 build
+> tsc --noEmit && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 5048 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       17.03 kB │ gzip:   5.92 kB
+dist/assets/cozy-santa-CKhhFy7F.webp                  84.46 kB
+dist/assets/cozy-room-B6etyuIQ.webp                  128.32 kB
+dist/assets/DesktopWinterFrame-4wXwhxjY.css            6.63 kB │ gzip:   1.38 kB
+dist/assets/index-C4ui5NkP.css                        71.48 kB │ gzip:  14.82 kB
+dist/assets/url-DujFuxOT.js                            0.68 kB │ gzip:   0.38 kB
+dist/assets/rolldown-runtime-Dd404Og2.js               1.05 kB │ gzip:   0.57 kB
+dist/assets/CaretDown.es-CDjOW6l9.js                   1.45 kB │ gzip:   0.59 kB
+dist/assets/ArrowUpRight.es-DUa9aHmP.js                1.57 kB │ gzip:   0.65 kB
+dist/assets/MagnifyingGlass.es-B4KwDRaZ.js             1.72 kB │ gzip:   0.71 kB
+dist/assets/motion-bTjLuTGa.js                         2.12 kB │ gzip:   0.82 kB
+dist/assets/FirstLaunchOnboarding-DgwO-1Dw.js          2.29 kB │ gzip:   1.15 kB
+dist/assets/ArrowSquareOut.es-DjVPugBK.js              2.43 kB │ gzip:   0.87 kB
+dist/assets/Trash.es-VytXdkM9.js                       2.63 kB │ gzip:   0.83 kB
+dist/assets/ClockCounterClockwise.es-CkY9BtmK.js       2.71 kB │ gzip:   1.09 kB
+dist/assets/AcademicSessionSheet-D3gUXpaZ.js           3.33 kB │ gzip:   1.51 kB
+dist/assets/UpdateHistoryModal-BW-Az5fH.js             4.01 kB │ gzip:   1.43 kB
+dist/assets/useBottomSheetSwipe-C8bwy6FO.js            4.55 kB │ gzip:   1.87 kB
+dist/assets/CozyWinterScene-BZvVjhvt.js                4.87 kB │ gzip:   2.37 kB
+dist/assets/SnowfallLayer-CChg3JKE.js                  5.12 kB │ gzip:   2.21 kB
+dist/assets/ModalDrawer-Ccz6YJgJ.js                    5.71 kB │ gzip:   2.40 kB
+dist/assets/HistoricalAttendanceSection-Dn4ueNPU.js    5.78 kB │ gzip:   2.18 kB
+dist/assets/Users.es-ySnsrpqR.js                       6.44 kB │ gzip:   1.89 kB
+dist/assets/AcademicEventDrawer-C4zgF2bD.js            7.68 kB │ gzip:   2.95 kB
+dist/assets/WhatsNewModal-OG_LtYcp.js                  8.70 kB │ gzip:   2.97 kB
+dist/assets/DesktopWinterFrame-NT0sfNBX.js             9.61 kB │ gzip:   4.00 kB
+dist/assets/registry-Drw-2fPI.js                      13.03 kB │ gzip:   4.61 kB
+dist/assets/ViewportDiagnostics-n-SWdGi6.js           14.95 kB │ gzip:   5.92 kB
+dist/assets/WeekGrid-Cqj0wlqs.js                      16.13 kB │ gzip:   5.05 kB
+dist/assets/DeadlinesView-CLrCSwaF.js                 19.30 kB │ gzip:   6.28 kB
+dist/assets/cn-4tOmnbef.js                            20.05 kB │ gzip:   6.84 kB
+dist/assets/LessonNotesDrawer-B4dKII1z.js             20.72 kB │ gzip:   5.84 kB
+dist/assets/UniversitySelectorCard-BK60_v-8.js        31.91 kB │ gzip:   9.96 kB
+dist/assets/releases-BbUSl_BJ.js                      31.93 kB │ gzip:   8.49 kB
+dist/assets/DirectoryView-DSjrIU2_.js                 33.46 kB │ gzip:   8.62 kB
+dist/assets/StatsView-YV07oMLL.js                     41.37 kB │ gzip:  11.59 kB
+dist/assets/motion-vendor-DQgzp5t1.js                126.23 kB │ gzip:  42.19 kB
+dist/assets/react-vendor-CpwL9DpV.js                 132.27 kB │ gzip:  42.98 kB
+dist/assets/SettingsView-DEWzgv1v.js                 180.95 kB │ gzip:  44.36 kB
+dist/assets/index-BeuSlZ7B.js                        390.38 kB │ gzip: 107.17 kB
+
+✓ built in 2.02s

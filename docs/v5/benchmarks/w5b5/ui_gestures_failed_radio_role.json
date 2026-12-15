@@ -1,0 +1,5 @@
+{
+  "result": "FAIL",
+  "scenarios": [],
+  "error": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"\u0422\u0438\u0436\u0434\u0435\u043d\u044c\", exact=True)\n"
+}

@@ -1,0 +1,53 @@
+import sys,json,re,threading,time,hashlib
+from pathlib import Path
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from playwright.sync_api import sync_playwright
+sys.path.insert(0,str(Path('work').resolve()))
+from v440_capture import helper,isolate
+base=Path('work/w5b5/performance');roots={'B':base/'B/dist','D':Path('work/w5b5/final-dist'),'E':Path('work/w5b5/final-dist')};active=['B'];out=Path('outputs/w5b5/final-browser');report={'result':'IN_PROGRESS','scope':'LOCAL synthetic cache revisions only; source SW39 revision unchanged; repaired worker logic served for forward and rollback artifacts; B/D UI artifacts unchanged','legs':[]}
+class H(SimpleHTTPRequestHandler):
+ def __init__(self,*a,**kw):super().__init__(*a,directory=str(roots[active[0]]),**kw)
+ def log_message(self,*a):pass
+ def end_headers(self):self.send_header('Cache-Control','no-store');super().end_headers()
+ def do_GET(self):
+  if self.path.split('?')[0]=='/sw.js':
+   data=(roots[active[0]]/'sw.js').read_text(encoding='utf-8').replace("const CACHE_VERSION = 'v39'", "const CACHE_VERSION = 'qa-"+active[0]+"'").encode();self.send_response(200);self.send_header('Content-Type','application/javascript');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+  else:super().do_GET()
+server=ThreadingHTTPServer(('127.0.0.1',4284),H);threading.Thread(target=server.serve_forever,daemon=True).start()
+keys=['uni_schedule_settings_v2','uni_schedule_attendance_v1','uni_schedule_notes_v1','uni_schedule_deadlines_v1']
+def state(p):return p.evaluate('ks=>Object.fromEntries(ks.map(k=>[k,localStorage.getItem(k)]))',keys)
+def ready(p):
+ p.wait_for_function("() => !!document.getElementById('main-content')&&!document.querySelector('[inert]')")
+ if p.get_by_role('button',name='Зрозуміло',exact=True).is_visible():p.get_by_role('button',name='Зрозуміло',exact=True).click()
+def nav(p,n):p.get_by_role('button',name=re.compile('^'+n)).first.click()
+def version(p):return p.evaluate("""()=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('SW message timeout')),5000);const c=new MessageChannel();c.port1.onmessage=e=>{clearTimeout(t);c.port1.close();resolve(e.data.version)};navigator.serviceWorker.controller.postMessage({type:'CHECK_OFFLINE_READY'},[c.port2])})""")
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--no-proxy-server']);c=helper.setup_context(b,'dark',palette='midnight',reduced_motion='reduce');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1:4284/') and r.request.method in ['GET','HEAD'] else r.abort())
+  c.add_init_script("if(!localStorage.getItem('uni_schedule_attendance_v1'))localStorage.setItem('uni_schedule_attendance_v1',JSON.stringify([{lessonId:'qa-lesson',date:'2026-12-10',status:'present',updatedAt:'2026-12-10T08:00:00Z'}]));if(!localStorage.getItem('uni_schedule_deadlines_v1'))localStorage.setItem('uni_schedule_deadlines_v1',JSON.stringify([{id:'qa-deadline',title:'synthetic retained deadline',dueDate:'2027-01-01',priority:'normal',completed:false,createdAt:'2026-12-10T08:00:00Z'}]));localStorage.setItem('uni_schedule_seen_releases_v1',JSON.stringify(['rel_4_4_2']));localStorage.setItem('uni_schedule_last_installed_version_v1',JSON.stringify('4.4.2'));if(!localStorage.getItem('uni_schedule_notes_v1'))localStorage.setItem('uni_schedule_notes_v1',JSON.stringify([{id:'qa-note',lessonId:'qa-lesson',content:'keep synthetic note',updatedAt:'2026-12-10T08:00:00Z'}]));")
+  p=c.new_page();isolate(p);p.goto('http://127.0.0.1:4284/');ready(p);p.evaluate('() => navigator.serviceWorker.ready');p.wait_for_function('() => !!navigator.serviceWorker.controller');assert version(p)=='qa-B';before=state(p)
+  tab=c.new_page();isolate(tab);tab.goto('http://127.0.0.1:4284/');ready(tab);tab.evaluate('() => window.__qaDocument=123');errors=[];requests=[];report.update(oldTabErrors=errors,failedRequests=requests);tab.on('requestfailed',lambda r:requests.append({'url':r.url,'failure':r.failure}));tab.on('pageerror',lambda e:errors.append(str(e)))
+  for target in ['D','B','E']:
+   p.wait_for_timeout(2800);prior=version(p);report.setdefault('trace',[]).append({'phase':'before-update','target':target,'version':prior});active[0]=target;p.evaluate('() => navigator.serviceWorker.getRegistration().then(r=>r.update())');update=p.get_by_role('button',name='Оновити',exact=True);update.wait_for(timeout=20000);assert version(p)==prior, {'target':target,'expected':prior,'actual':version(p),'phase':'waiting or offline-reload'};c.set_offline(True)
+   if target=='D':
+    p.reload();ready(p);assert version(p)==prior, {'target':target,'expected':prior,'actual':version(p),'phase':'offline-reload-with-second-client'};assert state(p)==before
+   update=p.get_by_role('button',name='Оновити',exact=True);
+   try:update.wait_for(timeout=10000)
+   except Exception:
+    report['reloadDiagnostics']=p.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();return {waiting:r?.waiting?.state,installing:r?.installing?.state,active:r?.active?.state,pending:!!window.__pendingSwUpdate,body:document.body.innerText,ready:document.readyState,diag:window.__uniUpdateDiag}}");raise
+   with p.expect_navigation(wait_until='domcontentloaded'):update.click()
+   ready(p);assert version(p)=='qa-'+target;assert state(p)==before
+   report['cacheKeysAfterActivation']=p.evaluate('() => caches.keys()')
+   if target in ['D','B']:
+    assert tab.evaluate('window.__qaDocument')==123,'unsolicited second-tab reload';nav(tab,'Опції');tab.get_by_test_id('backup-copy-btn').wait_for(timeout=10000);assert state(tab)==before;assert not errors,errors
+   if target=='B':tab.close()
+   for name in ['Дедлайни','Статистика','Довідник','Опції']:nav(p,name);p.wait_for_timeout(150)
+   p.get_by_test_id('backup-copy-btn').wait_for();assert state(p)==before;report['legs'].append({'from':prior,'to':version(p),'waitingOfflineReload':('PASS' if target=='D' else 'not repeated; forward leg covers reload'),'offlineActivation':'PASS','lazyRoutes':'PASS','dataPreserved':'PASS','secondTabErrors':errors,'cacheKeys':p.evaluate('() => caches.keys()')});c.set_offline(False)
+   if target=='D':
+    tab.close();tab=c.new_page();isolate(tab);tab.goto('http://127.0.0.1:4284/');ready(tab);tab.evaluate('() => window.__qaDocument=123');tab.on('pageerror',lambda e:errors.append(str(e)))
+   if target=='E':assert 'rozklad-assets-qa-D' not in p.evaluate('() => caches.keys()'),'retired D clients must release D assets on next activation'
+   print('PASS',prior,'to',target,flush=True)
+  report['result']='PASS';c.close();b.close()
+except Exception as e:
+ report.update(result='FAIL',error=str(e));raise
+finally:server.shutdown();server.server_close();(out/'pwa_roundtrip.json').write_text(json.dumps(report,indent=2))

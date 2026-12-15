@@ -38,9 +38,17 @@ export interface PushSendResult {
   errorMessage?: string;
   rttMs?: number;
   providerResponseAt?: string;
+  retryAfterSeconds?: number;
+  attemptsUsed?: number;
+  budgetExhausted?: boolean;
 }
 
-export function base64UrlToBytes(input: string): Uint8Array {
+export interface WebPushRetryOptions {
+  /** Synchronous subrequest reservation hook invoked before EVERY fetch() (initial + retries). */
+  tryReserveSubrequest?: () => boolean;
+}
+
+export function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
   const padded = input + '='.repeat((4 - (input.length % 4)) % 4);
   const base64 = padded.replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(base64);
@@ -59,7 +67,7 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function concatBytes(...chunks: Uint8Array[]): Uint8Array {
+function concatBytes(...chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
@@ -71,11 +79,11 @@ function concatBytes(...chunks: Uint8Array[]): Uint8Array {
 }
 
 async function hkdfExpand(
-  salt: Uint8Array,
-  ikm: Uint8Array,
-  info: Uint8Array,
+  salt: Uint8Array<ArrayBuffer>,
+  ikm: Uint8Array<ArrayBuffer>,
+  info: Uint8Array<ArrayBuffer>,
   length: number
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
     {
@@ -90,36 +98,65 @@ async function hkdfExpand(
   return new Uint8Array(bits);
 }
 
+const vapidSigningKeyCache = new Map<string, Promise<CryptoKey>>();
+const vapidJwtCache = new Map<string, { jwt: string; expSeconds: number }>();
+
+/** Resets in-memory VAPID key/JWT caches (useful in unit tests). */
+export function clearVapidCaches(): void {
+  vapidSigningKeyCache.clear();
+  vapidJwtCache.clear();
+}
+
+async function getOrImportVapidSigningKey(vapid: VapidConfig): Promise<CryptoKey> {
+  const cacheKey = `${vapid.publicKey}:${vapid.privateKey}`;
+  let cached = vapidSigningKeyCache.get(cacheKey);
+  if (!cached) {
+    const pubBytes = base64UrlToBytes(vapid.publicKey);
+    if (pubBytes.length !== 65 || pubBytes[0] !== 0x04) {
+      throw new Error('Invalid VAPID public key format (expected 65-byte uncompressed P-256)');
+    }
+    const privBytes = base64UrlToBytes(vapid.privateKey);
+    if (privBytes.length !== 32) {
+      throw new Error('Invalid VAPID private key format (expected 32-byte P-256 scalar)');
+    }
+
+    const x = bytesToBase64Url(pubBytes.slice(1, 33));
+    const y = bytesToBase64Url(pubBytes.slice(33, 65));
+    const d = bytesToBase64Url(privBytes);
+
+    if (vapidSigningKeyCache.size >= 4) {
+      vapidSigningKeyCache.clear();
+    }
+    cached = crypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x, y, d },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign']
+    );
+    vapidSigningKeyCache.set(cacheKey, cached);
+  }
+  return cached;
+}
+
 /**
  * Generates an ES256 VAPID JWT signed with the private P-256 key.
+ * Caches imported signing key and per-origin JWT (valid 12h, refreshed 5m before expiry) (V5-026).
  */
 export async function createVapidJwt(
   endpoint: string,
   vapid: VapidConfig,
   nowSeconds: number = Math.floor(Date.now() / 1000)
 ): Promise<string> {
-  const pubBytes = base64UrlToBytes(vapid.publicKey);
-  if (pubBytes.length !== 65 || pubBytes[0] !== 0x04) {
-    throw new Error('Invalid VAPID public key format (expected 65-byte uncompressed P-256)');
-  }
-  const privBytes = base64UrlToBytes(vapid.privateKey);
-  if (privBytes.length !== 32) {
-    throw new Error('Invalid VAPID private key format (expected 32-byte P-256 scalar)');
-  }
-
-  const x = bytesToBase64Url(pubBytes.slice(1, 33));
-  const y = bytesToBase64Url(pubBytes.slice(33, 65));
-  const d = bytesToBase64Url(privBytes);
-
-  const signingKey = await crypto.subtle.importKey(
-    'jwk',
-    { kty: 'EC', crv: 'P-256', x, y, d },
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['sign']
-  );
-
   const origin = new URL(endpoint).origin;
+  const jwtCacheKey = `${vapid.publicKey}:${vapid.subject}:${origin}`;
+  const cachedJwt = vapidJwtCache.get(jwtCacheKey);
+  if (cachedJwt && nowSeconds + 300 < cachedJwt.expSeconds) {
+    return cachedJwt.jwt;
+  }
+
+  const signingKey = await getOrImportVapidSigningKey(vapid);
+  const expSeconds = nowSeconds + 12 * 3600;
   const encoder = new TextEncoder();
   const headerB64 = bytesToBase64Url(
     encoder.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))
@@ -128,7 +165,7 @@ export async function createVapidJwt(
     encoder.encode(
       JSON.stringify({
         aud: origin,
-        exp: nowSeconds + 12 * 3600,
+        exp: expSeconds,
         sub: vapid.subject,
       })
     )
@@ -142,7 +179,12 @@ export async function createVapidJwt(
   );
 
   const sigB64 = bytesToBase64Url(new Uint8Array(sigBuf));
-  return `${signingInput}.${sigB64}`;
+  const jwt = `${signingInput}.${sigB64}`;
+  if (vapidJwtCache.size >= 16) {
+    vapidJwtCache.clear();
+  }
+  vapidJwtCache.set(jwtCacheKey, { jwt, expSeconds });
+  return jwt;
 }
 
 /**
@@ -151,7 +193,7 @@ export async function createVapidJwt(
 export async function encryptWebPushPayload(
   payload: PushPayload,
   subscription: Pick<PushSubscriptionKeys, 'p256dh' | 'auth'>
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   const uaPublicBytes = base64UrlToBytes(subscription.p256dh);
   const authSecret = base64UrlToBytes(subscription.auth);
 
@@ -232,12 +274,71 @@ export async function encryptWebPushPayload(
   return concatBytes(header, ciphertext);
 }
 
+export const WEB_PUSH_TIMEOUT_MS = 5000;
+
+/**
+ * Explicit allowlist of standard Web Push service origins (W1B-01 / V5-007).
+ * Replaces denylist validation to prevent outbound Worker SSRF and VAPID JWT leakage.
+ */
+const TRUSTED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'web.push.apple.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'push-api.cloud.huawei.com',
+]);
+
+const TRUSTED_PUSH_HOST_SUFFIXES = [
+  '.push.apple.com',
+  '.push.services.mozilla.com',
+  '.notify.windows.com',
+  '.push.opera.com',
+  '.push.samsungosp.com',
+];
+
+export function isTrustedPushEndpointUrl(input: string | URL): boolean {
+  let parsed: URL;
+  try {
+    parsed = typeof input === 'string' ? new URL(input) : input;
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password || parsed.port) return false;
+  if (!parsed.pathname || parsed.pathname === '/') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (!host || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return false;
+  }
+  if (TRUSTED_PUSH_EXACT_HOSTS.has(host)) {
+    return true;
+  }
+  return TRUSTED_PUSH_HOST_SUFFIXES.some(
+    (suffix) => host.endsWith(suffix) && host.length > suffix.length
+  );
+}
+
 export async function sendWebPushOnce(
   subscription: PushSubscriptionKeys,
   payload: PushPayload,
   vapid: VapidConfig
 ): Promise<PushSendResult> {
   const startedAt = Date.now();
+  // Defense-in-depth: never sign VAPID JWT or transmit payload to an untrusted endpoint
+  if (!isTrustedPushEndpointUrl(subscription.endpoint)) {
+    return {
+      ok: false,
+      status: 400,
+      expired: true,
+      retryable: false,
+      rttMs: 0,
+      providerResponseAt: new Date().toISOString(),
+      errorMessage: 'Untrusted push endpoint rejected',
+    };
+  }
+
   try {
     const [jwt, encryptedBody] = await Promise.all([
       createVapidJwt(subscription.endpoint, vapid),
@@ -249,6 +350,8 @@ export async function sendWebPushOnce(
 
     const res = await fetch(subscription.endpoint, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(WEB_PUSH_TIMEOUT_MS),
       headers: {
         Authorization: `vapid t=${jwt}, k=${vapid.publicKey}`,
         'Content-Encoding': 'aes128gcm',
@@ -260,6 +363,8 @@ export async function sendWebPushOnce(
     });
     const rttMs = Date.now() - startedAt;
     const providerResponseAt = new Date().toISOString();
+    // Always release underlying connection body in Cloudflare Workers
+    await res.body?.cancel().catch(() => {});
 
     if (res.status >= 200 && res.status < 300) {
       return { ok: true, status: res.status, expired: false, retryable: false, rttMs, providerResponseAt };
@@ -267,6 +372,20 @@ export async function sendWebPushOnce(
 
     const expired = res.status === 404 || res.status === 410;
     const retryable = res.status === 429 || res.status >= 500;
+    let retryAfterSeconds: number | undefined;
+    const retryAfterHeader = res.headers?.get?.('retry-after');
+    if (retryAfterHeader) {
+      const asNum = Number(retryAfterHeader.trim());
+      if (Number.isFinite(asNum) && asNum > 0) {
+        retryAfterSeconds = Math.min(Math.ceil(asNum), 3600);
+      } else {
+        const parsedDate = Date.parse(retryAfterHeader);
+        if (Number.isFinite(parsedDate)) {
+          const deltaSec = Math.ceil((parsedDate - Date.now()) / 1000);
+          if (deltaSec > 0) retryAfterSeconds = Math.min(deltaSec, 3600);
+        }
+      }
+    }
     return {
       ok: false,
       status: res.status,
@@ -274,6 +393,7 @@ export async function sendWebPushOnce(
       retryable,
       rttMs,
       providerResponseAt,
+      ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       errorMessage: `Push service HTTP ${res.status}`,
     };
   } catch (err) {
@@ -293,19 +413,38 @@ export async function sendWebPushWithRetry(
   subscription: PushSubscriptionKeys,
   payload: PushPayload,
   vapid: VapidConfig,
-  maxRetries: number = 2
+  maxRetries: number = 2,
+  options?: WebPushRetryOptions
 ): Promise<PushSendResult> {
   let attempt = 0;
+  let attemptsUsed = 0;
   let lastResult: PushSendResult = {
     ok: false,
     status: 0,
     expired: false,
     retryable: false,
+    attemptsUsed: 0,
   };
 
   while (attempt <= maxRetries) {
+    if (options?.tryReserveSubrequest && !options.tryReserveSubrequest()) {
+      return {
+        ...lastResult,
+        ok: false,
+        retryable: true,
+        budgetExhausted: true,
+        attemptsUsed,
+        errorMessage: lastResult.errorMessage ?? 'Subrequest budget exhausted',
+      };
+    }
+    attemptsUsed += 1;
     lastResult = await sendWebPushOnce(subscription, payload, vapid);
+    lastResult.attemptsUsed = attemptsUsed;
     if (lastResult.ok || !lastResult.retryable || attempt === maxRetries) {
+      return lastResult;
+    }
+    // If provider sent Retry-After > 2s, defer to durable Cron queue instead of blocking Worker CPU/wall-clock
+    if (lastResult.retryAfterSeconds && lastResult.retryAfterSeconds > 2) {
       return lastResult;
     }
     attempt += 1;

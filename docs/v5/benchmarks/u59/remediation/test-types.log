@@ -1,0 +1,5 @@
+
+> uni-schedule@4.4.2 typecheck:tests
+> node scripts/check-test-d1-types.mjs && tsc -p tsconfig.test.json --noEmit && tsc -p workers/api/tsconfig.test.json --noEmit
+
+tests/unit/u59Scope.test.ts(18,40): error TS2698: Spread types may only be created from object types.

@@ -1,0 +1,24 @@
+{
+  "implementation": "a54e39aec9260801687626183588405d4c25a127",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "viewport": "mobile",
+      "coldDeepLink": "PASS",
+      "seenAfterClose": "PASS",
+      "swHistoryMessage": "PASS",
+      "offlineDeepLink": "PASS",
+      "noModalCollision": true,
+      "pageErrors": []
+    },
+    {
+      "viewport": "desktop",
+      "coldDeepLink": "PASS",
+      "seenAfterClose": "PASS",
+      "swHistoryMessage": "PASS",
+      "offlineDeepLink": "PASS",
+      "noModalCollision": true,
+      "pageErrors": []
+    }
+  ]
+}

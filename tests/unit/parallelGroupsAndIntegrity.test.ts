@@ -30,7 +30,7 @@ function loadIna35Schedule(): NormalizedSchedule {
   const html = fs.readFileSync(FIXTURE_PATH, 'utf-8');
   return parseLnuScheduleHtml(
     html,
-    { groupId: 'ІНА-35с', groupName: 'ІНА-35с', facultyId: '1007', course: 3 },
+    { groupId: 'ІНА-35с', groupName: 'ІНА-35с', facultyId: '1007' },
     { coveredFrom: '2026-11-23', coveredTo: '2026-12-06' }
   );
 }

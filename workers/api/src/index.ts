@@ -4,6 +4,7 @@ import {
   handleGetAcademicSources,
   handleUpsertAcademicCompletions,
 } from './routes/academic';
+import { handleClearSyncedAccountData } from './routes/accountData';
 import { handleGetAttendance, handleSyncAttendance } from './routes/attendance';
 import {
   handleLinkDevice,
@@ -35,9 +36,11 @@ import {
   handleGetScheduleHistory,
   handleListUniversities,
 } from './routes/universities';
+import { INSTALLED_APP_VERSION } from '../../../src/data/releases';
 import { runNotificationCron } from './push/scheduler';
 import {
   authenticateRequest,
+  checkInIsolateRateLimit,
   checkRateLimit,
   errorResponse,
   getClientIdentifier,
@@ -46,6 +49,46 @@ import {
   resolveCorsHeaders,
 } from './security';
 import type { Env } from './types';
+
+interface CachedPublicEntry {
+  body: string;
+  status: number;
+  contentType: string;
+  cacheControl: string;
+  expiresAtMs: number;
+}
+
+const PUBLIC_CACHE_MAX_ENTRIES = 128;
+const PUBLIC_CACHE_MAX_TTL_MS = 300_000;
+const publicResponseCacheByDb = new WeakMap<D1Database, Map<string, CachedPublicEntry>>();
+
+/** Clears the in-isolate public response cache for a given DB binding (useful in tests). */
+export function clearPublicResponseCache(db?: D1Database): void {
+  if (db) {
+    publicResponseCacheByDb.delete(db);
+  }
+}
+
+function parsePublicMaxAgeSeconds(cacheControl: string | null): number {
+  if (!cacheControl) return 0;
+  const lower = cacheControl.toLowerCase();
+  if (!lower.includes('public') || lower.includes('no-store') || lower.includes('private')) {
+    return 0;
+  }
+  const match = /max-age=(\d+)/i.exec(cacheControl);
+  if (!match) return 0;
+  const seconds = Number(match[1]);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+function getDbPublicCache(db: D1Database): Map<string, CachedPublicEntry> {
+  let cache = publicResponseCacheByDb.get(db);
+  if (!cache) {
+    cache = new Map<string, CachedPublicEntry>();
+    publicResponseCacheByDb.set(db, cache);
+  }
+  return cache;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -68,7 +111,20 @@ export default {
     const path = url.pathname;
 
     try {
-      if (path === '/api/health' && request.method === 'GET') {
+      if (path === '/api/health') {
+        if (request.method !== 'GET') {
+          return jsonResponse(
+            {
+              error: {
+                code: 'METHOD_NOT_ALLOWED',
+                message: 'Метод не підтримується для цього маршруту.',
+              },
+            },
+            405,
+            corsHeaders,
+            { Allow: 'GET' }
+          );
+        }
         try {
           const ping = await env.DB.prepare('SELECT 1 AS ok').first<{ ok: number }>();
           if (ping?.ok !== 1) {
@@ -78,23 +134,41 @@ export default {
           return errorResponse('DB_UNAVAILABLE', 'База даних недоступна', 503, corsHeaders);
         }
         return jsonResponse(
-          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: '4.4.0.1' },
+          { ok: true, db: 'ok', service: 'uni-schedule-api', stage: 3, version: INSTALLED_APP_VERSION },
           200,
           corsHeaders
         );
       }
 
       const clientIp = getClientIdentifier(request);
+      const isAdminRoute = path.startsWith('/api/admin/');
       const isWriteOrAuth =
         request.method !== 'GET' ||
         (path === '/api/schedule' && url.searchParams.get('force') === '1');
-      const limitBucket = `${isWriteOrAuth ? 'w' : 'r'}:${clientIp}`;
-      const limit = await checkRateLimit(
-        env.DB,
-        limitBucket,
-        isWriteOrAuth ? 20 : 60,
-        60
-      );
+      const limitBucket = isAdminRoute
+        ? `admin:${clientIp}`
+        : `${isWriteOrAuth ? 'w' : 'r'}:${clientIp}`;
+
+      let limit: { allowed: boolean; remaining: number; resetAt: number };
+      if (isAdminRoute || isWriteOrAuth) {
+        try {
+          limit = await checkRateLimit(
+            env.DB,
+            limitBucket,
+            isAdminRoute ? 10 : 20,
+            isAdminRoute ? 900 : 60
+          );
+        } catch {
+          return errorResponse(
+            'DATABASE_UNAVAILABLE',
+            'База даних тимчасово недоступна. Спробуйте пізніше.',
+            503,
+            corsHeaders
+          );
+        }
+      } else {
+        limit = checkInIsolateRateLimit(limitBucket, 60, 60);
+      }
 
       if (!limit.allowed) {
         return jsonResponse(
@@ -127,13 +201,6 @@ export default {
       }
 
       const routes: RouteDef[] = [
-        {
-          pattern: '/api/health',
-          methods: ['GET'],
-          authRequired: false,
-          handler: ({ corsHeaders: ch }) =>
-            jsonResponse({ ok: true, service: 'uni-schedule-api', stage: 3 }, 200, ch),
-        },
         {
           pattern: '/api/push/vapid-public-key',
           methods: ['GET'],
@@ -224,6 +291,13 @@ export default {
             req.method === 'GET'
               ? handleGetAcademicCompletions(auth!, e, ch)
               : handleUpsertAcademicCompletions(req, auth!, e, ch),
+        },
+        {
+          pattern: '/api/account/clear-synced-data',
+          methods: ['POST'],
+          authRequired: true,
+          handler: ({ request: req, auth, env: e, corsHeaders: ch }) =>
+            handleClearSyncedAccountData(req, auth!, e, ch),
         },
         {
           pattern: '/api/auth/register',
@@ -354,7 +428,50 @@ export default {
         }
       }
 
-      return await matchedRoute.handler({
+      // Bounded in-isolate cache for strictly public, non-authenticated, non-force GET routes.
+      // Only admin mutations or explicit schedule force-refresh invalidate public cached entries;
+      // user-scoped writes (attendance, profile, register, push) must NOT flush shared public cache.
+      if (
+        (isAdminRoute && request.method !== 'GET') ||
+        (path === '/api/schedule' && url.searchParams.get('force') === '1')
+      ) {
+        clearPublicResponseCache(env.DB);
+      }
+
+      const groupsTtlSec = Number(env.GROUPS_CACHE_TTL_SECONDS ?? '86400');
+      const skipShortTtlGroups =
+        path.endsWith('/groups') && Number.isFinite(groupsTtlSec) && groupsTtlSec <= 5;
+      const isPublicCacheCandidate =
+        request.method === 'GET' &&
+        !matchedRoute.authRequired &&
+        !isAdminRoute &&
+        !skipShortTtlGroups &&
+        !request.headers.get('Authorization') &&
+        url.searchParams.get('force') !== '1';
+      const cacheKey = isPublicCacheCandidate ? `${path}${url.search}` : null;
+
+      if (cacheKey) {
+        const dbCache = getDbPublicCache(env.DB);
+        const cached = dbCache.get(cacheKey);
+        if (cached && cached.expiresAtMs > Date.now()) {
+          return new Response(cached.body, {
+            status: cached.status,
+            headers: {
+              'Content-Type': cached.contentType,
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'no-referrer',
+              'Cache-Control': cached.cacheControl,
+              'X-Uni-Cache': 'HIT',
+              ...corsHeaders,
+            },
+          });
+        }
+        if (cached) {
+          dbCache.delete(cacheKey);
+        }
+      }
+
+      const response = await matchedRoute.handler({
         request,
         url,
         env,
@@ -362,8 +479,52 @@ export default {
         params: matchedParams,
         auth,
       });
-    } catch {
-      // Never leak internal SQL or stack traces
+
+      if (cacheKey && response.status === 200) {
+        const cc = response.headers.get('Cache-Control');
+        const maxAgeSec = parsePublicMaxAgeSeconds(cc);
+        if (maxAgeSec > 0 && cc) {
+          const bodyText = await response.clone().text();
+          // For /api/schedule, only cache already-persisted D1 cacheHit responses so first-sync semantics remain intact.
+          const skipFreshScheduleWrite = path === '/api/schedule' && bodyText.includes('"cacheHit":false');
+          if (!skipFreshScheduleWrite) {
+            const dbCache = getDbPublicCache(env.DB);
+            if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+              const nowMs = Date.now();
+              for (const [k, v] of dbCache.entries()) {
+                if (v.expiresAtMs <= nowMs) dbCache.delete(k);
+              }
+              if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+                const oldestKey = dbCache.keys().next().value;
+                if (oldestKey !== undefined) dbCache.delete(oldestKey);
+              }
+            }
+            const ttlMs = Math.min(maxAgeSec * 1000, PUBLIC_CACHE_MAX_TTL_MS);
+            dbCache.set(cacheKey, {
+              body: bodyText,
+              status: response.status,
+              contentType: response.headers.get('Content-Type') ?? 'application/json; charset=utf-8',
+              cacheControl: cc,
+              expiresAtMs: Date.now() + ttlMs,
+            });
+          }
+        }
+      }
+
+      return response;
+    } catch (err) {
+      // V5-032: Emit sanitized structured error log without leaking internal SQL/stack to clients
+      console.error(
+        JSON.stringify({
+          event: 'api_unhandled_error',
+          method: request.method,
+          path,
+          error:
+            err instanceof Error
+              ? `${err.name}: ${err.message.slice(0, 160)}`
+              : 'Unknown error',
+        })
+      );
       return errorResponse(
         'INTERNAL_ERROR',
         'Внутрішня помилка сервера',

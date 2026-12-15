@@ -8,6 +8,8 @@ if (!globalThis.crypto) {
 
 import { bytesToBase64Url } from '../src/push/webPush';
 import { hashSyncToken, resolveTokenPepper } from '../src/security';
+import { compareSemver, RELEASES_CATALOG, type ReleaseEntry } from '../../../src/data/releases';
+import { resolveMergedReleases } from '../src/routes/releases';
 import worker from '../src/index';
 import type { Env } from '../src/types';
 
@@ -249,26 +251,24 @@ class MockReleaseD1 {
   }
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate', () => {
-  it('enforces admin endpoint safety: 503 disabled, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft', async () => {
+  it('enforces admin endpoint safety: 401 fail-closed without 503 oracle, 401 bad/missing auth, 400 malformed/excessive batch/missing confirmLive, 404 unknown, rollback to draft', async () => {
     const db = new MockReleaseD1();
     const envNoToken = { DB: db as unknown as D1Database } as unknown as Env;
 
-    // 1. Missing RELEASE_ADMIN_TOKEN -> 503 fail-closed
-    const r503 = await worker.fetch(
+    // 1. Missing RELEASE_ADMIN_TOKEN -> 401 UNAUTHORIZED fail-closed (no 503 ADMIN_DISABLED oracle — V5-010)
+    const rUnconfigured = await worker.fetch(
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer any-guess' },
         body: JSON.stringify({ version: '4.3.0' }),
       }),
       envNoToken
     );
-    assert.equal(r503.status, 503);
+    assert.equal(rUnconfigured.status, 401);
+    const unconfBody = (await rUnconfigured.json()) as { error?: { code?: string } };
+    assert.equal(unconfBody.error?.code, 'UNAUTHORIZED');
 
     const env = { DB: db as unknown as D1Database, RELEASE_ADMIN_TOKEN: 'super-secret-admin' } as unknown as Env;
     const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer super-secret-admin' };
@@ -346,12 +346,12 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
     );
     assert.equal(r400Confirm.status, 400);
 
-    // 9. Live dispatch WITH confirmLive: true on draft release -> 409 RELEASE_NOT_PUBLISHED
+    // 9. Live dispatch WITH confirmLive: true on draft release (5.0.0-rc.1) -> 409 RELEASE_NOT_PUBLISHED
     const r409Draft = await worker.fetch(
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', dryRun: false, confirmLive: true }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', dryRun: false, confirmLive: true }),
       }),
       env
     );
@@ -362,7 +362,7 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
       new Request('https://api.test/api/admin/releases/dispatch', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1' }),
       }),
       env
     );
@@ -370,30 +370,75 @@ describe('workers/api v4.3.0 Release Communication, Concurrency & Quality Gate',
     assert.equal(((await rDefaultDry.json()) as { dryRun: boolean }).dryRun, true);
     assert.equal(db.deliveries.size, 0);
 
-    // 11. Publish 4.3.4.1 -> visible; Rollback to draft -> hidden again!
+    // 11. Publish draft 5.0.0-rc.1 -> visible at /api/releases/5.0.0-rc.1; Rollback to draft -> hidden (404) again!
+    //     Also verify /api/releases/latest always equals the highest published SemVer in catalog.
+    const expectedHighestPublished = [...RELEASES_CATALOG]
+      .filter((r) => r.publicationStatus === 'published')
+      .sort((a, b) => compareSemver(b.version, a.version))[0]!.version;
+
+    const beforePubGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(beforePubGet.status, 404, 'Draft 5.0.0-rc.1 must be hidden before publish');
+
     const pubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', publicationStatus: 'published' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', publicationStatus: 'published' }),
       }),
       env
     );
     assert.equal(pubRes.status, 200);
+    const afterPubGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(afterPubGet.status, 200, 'Published 5.0.0-rc.1 must become visible via /api/releases/5.0.0-rc.1');
     const latestAfterPub = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
-    assert.equal(latestAfterPub.release.version, '4.4.0');
+    assert.equal(
+      latestAfterPub.release.version,
+      compareSemver('5.0.0-rc.1', expectedHighestPublished) > 0 ? '5.0.0-rc.1' : expectedHighestPublished
+    );
 
     const unpubRes = await worker.fetch(
       new Request('https://api.test/api/admin/releases/publish', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ version: '4.4.0', publicationStatus: 'draft' }),
+        body: JSON.stringify({ version: '5.0.0-rc.1', publicationStatus: 'draft' }),
       }),
       env
     );
     assert.equal(unpubRes.status, 200);
+    const afterRollbackGet = await worker.fetch(new Request('https://api.test/api/releases/5.0.0-rc.1'), env);
+    assert.equal(afterRollbackGet.status, 404, 'Rolled-back draft 5.0.0-rc.1 must be hidden again');
     const latestAfterRollback = (await (await worker.fetch(new Request('https://api.test/api/releases/latest'), env)).json()) as { release: { version: string } };
-    assert.equal(latestAfterRollback.release.version, '4.3.4.1');
+    assert.equal(latestAfterRollback.release.version, expectedHighestPublished);
+
+    // 12. Fixture-isolated catalog verification: publishing synthetic 9.9.0 promotes it to latest,
+    //     and rolling it back to draft restores 9.8.0 as latest (independent of live RELEASES_CATALOG).
+    const baseEntry = RELEASES_CATALOG[0]!;
+    const isolatedCatalog: ReleaseEntry[] = [
+      { ...baseEntry, id: 'rel_9_9_0', version: '9.9.0', publicationStatus: 'draft', publishedAt: null },
+      { ...baseEntry, id: 'rel_9_8_0', version: '9.8.0', publicationStatus: 'published', publishedAt: '2026-12-01T00:00:00.000Z' },
+    ];
+    const isoInitial = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoInitial[0]?.version, '9.8.0');
+
+    db.releases.set('9.9.0', {
+      id: 'rel_9_9_0',
+      version: '9.9.0',
+      publication_status: 'published',
+      published_at: '2026-12-07T12:00:00.000Z',
+      eligibility_cutoff_at: '2026-12-07T12:00:00.000Z',
+      github_release_url: null,
+      updated_at: '2026-12-07T12:00:00.000Z',
+    });
+    const isoPublished = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoPublished[0]?.version, '9.9.0');
+
+    db.releases.set('9.9.0', {
+      ...db.releases.get('9.9.0')!,
+      publication_status: 'draft',
+      published_at: null,
+    });
+    const isoRolledBack = await resolveMergedReleases(env, { catalog: isolatedCatalog });
+    assert.equal(isoRolledBack[0]?.version, '9.8.0');
   });
 
   it('prevents duplicate Web Push under concurrent dispatches, crash-after-send pending, and unknown timeouts', async () => {

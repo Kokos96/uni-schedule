@@ -393,7 +393,7 @@ describe('utils/backup', () => {
     ],
   };
 
-  it('buildBackupPayload creates valid v2 payload and parseAndValidateBackup accepts it', () => {
+  it('buildBackupPayload creates valid v3 payload and parseAndValidateBackup accepts it', () => {
     const payload = buildBackupPayload(sampleData);
     assert.equal(payload.schemaVersion, BACKUP_SCHEMA_VERSION);
     assert.equal(payload.appVersion, BACKUP_APP_VERSION);
@@ -402,13 +402,17 @@ describe('utils/backup', () => {
     const result = parseAndValidateBackup(JSON.stringify(payload));
     assert.equal(result.valid, true);
     if (result.valid) {
-      assert.equal(result.format, 'v2');
+      assert.equal(result.format, 'v3');
       assert.equal(result.isPartialAttendanceOnly, false);
       assert.deepEqual(result.counts, {
         attendance: 1,
         notes: 1,
         deadlines: 1,
+        academicCompletions: 0,
         hasSettings: true,
+        hasSeasonalSettings: false,
+        hasNotificationPreferences: false,
+        hasStatsPreferences: false,
       });
       assert.equal(result.backup.data.notes[0].content, 'Initial note');
     }
@@ -430,12 +434,12 @@ describe('utils/backup', () => {
     }
   });
 
-  it('parseAndValidateBackup rejects invalid JSON, future schemaVersion > 2, and malformed entries', () => {
+  it('parseAndValidateBackup rejects invalid JSON, future schemaVersion > 3, and malformed entries', () => {
     const invalidJson = parseAndValidateBackup('{not valid json');
     assert.equal(invalidJson.valid, false);
 
     const future = parseAndValidateBackup(
-      JSON.stringify({ schemaVersion: 3, data: sampleData })
+      JSON.stringify({ schemaVersion: BACKUP_SCHEMA_VERSION + 1, data: sampleData })
     );
     assert.equal(future.valid, false);
     if (!future.valid) {

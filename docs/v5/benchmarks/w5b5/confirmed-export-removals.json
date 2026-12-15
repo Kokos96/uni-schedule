@@ -1,0 +1,137 @@
+{
+  "method": "Independent reviewer scan251trackedfiles/149modules/523runtimebindings;19candidates;1dynamicfalsepositive+2compatibilityaliases retained;16runtimeexports+associated SectionRuleProps removed",
+  "removed": [
+    {
+      "path": "src/components/layout/AppSplash.tsx",
+      "symbol": "resetSplashForTest",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 5
+    },
+    {
+      "path": "src/components/seasonal/ChristmasOrnaments.tsx",
+      "symbol": "FestiveGiftAccent",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 10
+    },
+    {
+      "path": "src/components/seasonal/ChristmasOrnaments.tsx",
+      "symbol": "CandyCaneAccent",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 8
+    },
+    {
+      "path": "src/components/seasonal/ChristmasOrnaments.tsx",
+      "symbol": "FestiveBellAccent",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 9
+    },
+    {
+      "path": "src/components/ui/EditorialOrnaments.tsx",
+      "symbol": "SectionRuleProps",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 6
+    },
+    {
+      "path": "src/components/ui/EditorialOrnaments.tsx",
+      "symbol": "SectionRule",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 36
+    },
+    {
+      "path": "src/integrations/universities/normalizers/scheduleNormalizer.ts",
+      "symbol": "isLessonCancelled",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 5
+    },
+    {
+      "path": "src/lib/motion.ts",
+      "symbol": "glassPanelVariants",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 27
+    },
+    {
+      "path": "src/lib/motion.ts",
+      "symbol": "sheetVariants",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 41
+    },
+    {
+      "path": "src/lib/motion.ts",
+      "symbol": "scrimVariants",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 16
+    },
+    {
+      "path": "src/lib/motion.ts",
+      "symbol": "expandCollapseVariants",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 31
+    },
+    {
+      "path": "src/lib/motion.ts",
+      "symbol": "amberBeaconVariants",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 22
+    },
+    {
+      "path": "src/services/apiClient.ts",
+      "symbol": "fetchProfileFromBackend",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 6
+    },
+    {
+      "path": "src/utils/schedule.ts",
+      "symbol": "allLessons",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 2
+    },
+    {
+      "path": "src/utils/schedule.ts",
+      "symbol": "getTeacherById",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 5
+    },
+    {
+      "path": "src/utils/schedule.ts",
+      "symbol": "getClassroomById",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 5
+    },
+    {
+      "path": "src/utils/schedule.ts",
+      "symbol": "getLessonById",
+      "baseline": "6cb64a4",
+      "reason": "Independent TS symbol/reference scan + manual repo/dynamic lookup verification: no runtime caller; private internal export; not compatibility alias",
+      "removedLines": 5
+    }
+  ],
+  "retained": [
+    "openViewportDiagnostics dynamic callers",
+    "GoldenStarburst compatibility alias",
+    "ChristmasPineCorner compatibility alias",
+    "releaseTracking test facade",
+    "root favicon SW URL",
+    "cn/clsx/tailwind-merge active callers"
+  ],
+  "associatedImportRemoved": {
+    "path": "src/integrations/universities/normalizers/scheduleNormalizer.ts",
+    "symbol": "ScheduleLesson type import",
+    "reason": "tsc noUnusedLocals after sole helper removal; no signature/contract change"
+  }
+}

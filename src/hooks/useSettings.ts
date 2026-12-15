@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStoredDeviceAuth, readProfileFromBackend, syncProfileToBackend } from '../services/apiClient';
 import { ProfileSyncQueue, profileSignature, type ProfileSyncStatus } from '../services/profileSyncQueue';
 import {
@@ -19,6 +19,37 @@ import { readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 import type { StudentSelection } from '../integrations/universities/types';
 
 const SETTINGS_KEY = 'uni_schedule_settings_v2';
+
+/**
+ * Resets display/filter preferences to defaults while preserving the user's
+ * selected university group, source mode, electives, track, and parallel groups (V5-033).
+ */
+export function buildResetSettings(prev: ResolvedUserSettings): ResolvedUserSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    scheduleSourceMode: prev.scheduleSourceMode,
+    ...(prev.universityProfile ? { universityProfile: prev.universityProfile } : {}),
+    ...(prev.selectedElectives ? { selectedElectives: prev.selectedElectives } : {}),
+    ...(prev.selectedTrack !== undefined ? { selectedTrack: prev.selectedTrack } : {}),
+    ...(prev.selectedParallelGroups ? { selectedParallelGroups: prev.selectedParallelGroups } : {}),
+  };
+}
+
+/**
+ * V5-048: True Replace semantics for Backup Replace import.
+ * Constructs settings cleanly from DEFAULT_SETTINGS + incoming backup payload,
+ * NEVER spreading previous optional fields (universityProfile, selectedElectives,
+ * selectedTrack, selectedParallelGroups).
+ */
+export function buildReplacedSettings(
+  incomingSettings: Partial<UserSettings>
+): ResolvedUserSettings {
+  return normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    ...incomingSettings,
+    seasonal: incomingSettings.seasonal ?? DEFAULT_SETTINGS.seasonal,
+  });
+}
 
 export const DEFAULT_SETTINGS: ResolvedUserSettings = {
   subgroup: 1,
@@ -173,6 +204,7 @@ export function normalizeSettings(raw: unknown): ResolvedUserSettings {
 export interface UseSettingsResult {
   settings: ResolvedUserSettings;
   updateSettings: (newSettings: Partial<UserSettings>) => void;
+  replaceSettings: (incomingSettings: Partial<UserSettings>) => void;
   resetSettings: () => void;
   storageError: StorageErrorCode | null;
   profileSyncStatus: ProfileSyncStatus;
@@ -325,8 +357,18 @@ export const useSettings = (): UseSettingsResult => {
     if (profileSignature(prev) !== profileSignature(next)) queueRef.current?.enqueue(next);
   }, []);
 
+  const replaceSettings = useCallback((incomingSettings: Partial<UserSettings>) => {
+    const prev = settingsRef.current;
+    const next = buildReplacedSettings(incomingSettings);
+    settingsRef.current = next;
+    const saved = writeStorage(SETTINGS_KEY, next);
+    setStorageError(saved.ok ? null : (saved.error ?? 'unknown'));
+    setSettings(next);
+    if (profileSignature(prev) !== profileSignature(next)) queueRef.current?.enqueue(next);
+  }, []);
+
   const resetSettings = useCallback(() => {
-    const next: ResolvedUserSettings = { ...DEFAULT_SETTINGS, scheduleSourceMode: 'builtin' };
+    const next = buildResetSettings(settingsRef.current);
     settingsRef.current = next;
     const saved = writeStorage(SETTINGS_KEY, next);
     setStorageError(saved.ok ? null : (saved.error ?? 'unknown'));
@@ -338,14 +380,15 @@ export const useSettings = (): UseSettingsResult => {
     queueRef.current?.confirmLocalIntent();
   }, []);
 
-  return {
+  return useMemo(() => ({
     settings,
     updateSettings,
+    replaceSettings,
     resetSettings,
     storageError,
     profileSyncStatus,
     profileSyncError,
     confirmProfileOverwrite,
     isHydratingRemoteProfile,
-  };
+  }), [settings, updateSettings, replaceSettings, resetSettings, storageError, profileSyncStatus, profileSyncError, confirmProfileOverwrite, isHydratingRemoteProfile]);
 };

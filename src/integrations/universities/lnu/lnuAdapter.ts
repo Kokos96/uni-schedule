@@ -4,6 +4,7 @@ import {
   resolveVerifiedLnuGroupMetadata,
 } from '../../../data/lnuAcademicCatalog';
 import { addDays, formatIsoDate } from '../../../utils/date';
+import { getKyivIsoDate } from '../../../utils/academicCalendar';
 import type {
   Course,
   Faculty,
@@ -24,6 +25,14 @@ import {
 
 const LNU_TIMETABLE_URL = 'https://dekanat.lnu.edu.ua/cgi-bin/timetable.cgi';
 const DEFAULT_MEMORY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+export const LNU_FETCH_TIMEOUT_MS = 8_000;
+
+function createFetchTimeoutSignal(ms: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  return undefined;
+}
 
 const LNU_DEFAULT_FACULTIES: Faculty[] = [
   { id: '1021', name: 'Педагогічний фаховий коледж Львівського національного університету імені Івана Франка' },
@@ -61,12 +70,6 @@ const LNU_SUBGROUPS: Subgroup[] = [
   { id: '1', label: '1-ша підгрупа', value: 1 },
   { id: '2', label: '2-га підгрупа', value: 2 },
 ];
-
-function formatDdMmYyyy(date: Date): string {
-  const iso = formatIsoDate(date);
-  const [yyyy, mm, dd] = iso.split('-');
-  return `${dd}.${mm}.${yyyy}`;
-}
 
 async function parseApiJson<T>(res: Response, fallbackMessage: string): Promise<T> {
   const contentType = res.headers.get('content-type') ?? '';
@@ -160,8 +163,13 @@ export class LnuAdapter implements UniversityAdapter {
     }
 
     try {
-      const res = await fetch(this.endpointUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(this.endpointUrl, {
+        signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        await res.body?.cancel?.().catch(() => {});
+        throw new Error(`HTTP ${res.status}`);
+      }
       const html = decodeCp1251(await res.arrayBuffer());
       const parsed = parseLnuFacultiesHtml(html);
       if (parsed.length > 0) {
@@ -236,8 +244,11 @@ export class LnuAdapter implements UniversityAdapter {
       Date.now() - this.cachedGroups.fetchedAt < ttlMs;
 
     if (!isMemoryCacheFresh) {
-      const res = await fetch(`${this.endpointUrl}?n=701&lev=142`);
+      const res = await fetch(`${this.endpointUrl}?n=701&lev=142`, {
+        signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
+      });
       if (!res.ok) {
+        await res.body?.cancel?.().catch(() => {});
         throw new Error(`Сервер ЛНУ повернув помилку HTTP ${res.status}`);
       }
       const text = decodeCp1251(await res.arrayBuffer());
@@ -324,15 +335,18 @@ export class LnuAdapter implements UniversityAdapter {
       );
     }
 
-    const today = new Date();
+    // V5-023: Anchor rolling window to Europe/Kyiv date so 00:00-02:59 Kyiv never drifts back 1 UTC day
+    const kyivTodayIso = getKyivIsoDate();
+    const [kyY, kyM, kyD] = kyivTodayIso.split('-').map(Number);
+    const today = new Date(Date.UTC(kyY!, kyM! - 1, kyD!, 12, 0, 0));
     const coveredFrom = isHistoryRange ? options!.from! : formatIsoDate(addDays(today, -3));
     const coveredTo = isHistoryRange ? options!.to! : formatIsoDate(addDays(today, 14));
     const toDdMmYyyy = (iso: string): string => {
       const [yyyy, mm, dd] = iso.split('-');
       return `${dd}.${mm}.${yyyy}`;
     };
-    const sdate = isHistoryRange ? toDdMmYyyy(coveredFrom) : formatDdMmYyyy(addDays(today, -3));
-    const edate = isHistoryRange ? toDdMmYyyy(coveredTo) : formatDdMmYyyy(addDays(today, 14));
+    const sdate = toDdMmYyyy(coveredFrom);
+    const edate = toDdMmYyyy(coveredTo);
 
     const body = encodeCp1251Form({
       n: '700',
@@ -349,9 +363,11 @@ export class LnuAdapter implements UniversityAdapter {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body,
+      signal: createFetchTimeoutSignal(LNU_FETCH_TIMEOUT_MS),
     });
 
     if (!res.ok) {
+      await res.body?.cancel?.().catch(() => {});
       throw new Error(`Сервер ЛНУ повернув помилку HTTP ${res.status}`);
     }
 

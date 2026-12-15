@@ -92,46 +92,6 @@ export const CornerBrackets: React.FC<CornerBracketsProps> = ({
   );
 };
 
-export interface SectionRuleProps {
-  align?: 'center' | 'left';
-  className?: string;
-}
-
-/**
- * Thin 1px structural divider interrupted by a 4px Warm Amber rotated diamond.
- */
-export const SectionRule: React.FC<SectionRuleProps> = ({
-  align = 'center',
-  className,
-}) => (
-  <div
-    aria-hidden="true"
-    className={cn('flex items-center gap-2.5 w-full select-none', className)}
-  >
-    {align === 'center' && (
-      <span className="h-px flex-1 bg-line" />
-    )}
-    <svg
-      width={7}
-      height={7}
-      viewBox="0 0 8 8"
-      fill="none"
-      className="shrink-0"
-    >
-      <rect
-        x="4"
-        y="1.2"
-        width="4"
-        height="4"
-        transform="rotate(45 4 1.2)"
-        fill="var(--accent-amber)"
-        fillOpacity={0.85}
-      />
-    </svg>
-    <span className="h-px flex-1 bg-line" />
-  </div>
-);
-
 export interface IllustrationProps {
   size?: number;
   className?: string;

@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ATTENDANCE_LAST_SYNC_KEY,
+  ATTENDANCE_QUEUE_KEY,
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
+  mergeAttendanceWithRemote,
+  readPendingQueue,
   syncAttendanceWithServer,
   toSyncStatus,
 } from '../services/attendanceSync';
 import { AttendanceRecord, AttendanceStatus } from '../types';
-import { deduplicateAttendanceRecords } from '../utils/backup';
+import { deduplicateAttendanceRecords, resolveAttendanceMerge } from '../utils/backupMerge';
 import { isValidIsoDate } from '../utils/date';
 import { readStorage, StorageErrorCode, writeStorage } from '../utils/storage';
 
@@ -53,6 +57,7 @@ export interface UseAttendanceResult {
   replaceRecords: (nextRecords: readonly AttendanceRecord[]) => void;
   mergeRecords: (incomingRecords: readonly AttendanceRecord[]) => void;
   clearRecords: () => void;
+  clearRecordsLocalOnly: () => void;
   storageError: StorageErrorCode | null;
 }
 
@@ -70,11 +75,20 @@ export const useAttendance = (): UseAttendanceResult => {
     setStorageError(result.ok ? null : (result.error ?? 'unknown'));
   }, [records]);
 
-  const triggerSync = useCallback(() => {
-    void syncAttendanceWithServer(recordsRef.current)
+  const triggerSync = useCallback((explicitSnapshot?: readonly AttendanceRecord[]) => {
+    const snapshot = explicitSnapshot ?? recordsRef.current;
+    void syncAttendanceWithServer(snapshot)
       .then((res) => {
         if (res.synced) {
-          setRecords(res.records);
+          // W1A-09 (V5-041): Merge against LATEST React state (pure updater, StrictMode-safe)
+          // so rapid toggles or backup imports while sync was in flight are never wiped.
+          setRecords((latest) =>
+            mergeAttendanceWithRemote(
+              latest,
+              res.remoteRecords,
+              res.remainingQueue
+            )
+          );
         }
       })
       .catch(() => {
@@ -207,9 +221,10 @@ export const useAttendance = (): UseAttendanceResult => {
           updatedAt: r.updatedAt,
         })),
       ];
+      recordsRef.current = cleanNext;
       setRecords(cleanNext);
       enqueueAttendanceMutations(mutations);
-      triggerSync();
+      triggerSync(cleanNext);
     },
     [triggerSync]
   );
@@ -218,37 +233,52 @@ export const useAttendance = (): UseAttendanceResult => {
     (incomingRecords: readonly AttendanceRecord[]) => {
       const nowIso = new Date().toISOString();
       const prev = recordsRef.current;
-      const cleanIncoming = sanitizeRecords(incomingRecords).map((r) => ({
-        lessonId: r.lessonId,
-        date: r.date,
-        status: r.status,
-        updatedAt: r.updatedAt ?? nowIso,
+      // V5-044: Do NOT stamp nowIso before conflict resolution — preserve undefined updatedAt on legacy v1
+      const cleanIncoming = sanitizeRecords(incomingRecords);
+      const pendingTombstones = new Map<string, string>();
+      for (const item of readPendingQueue()) {
+        if (item.status === null && item.updatedAt) {
+          pendingTombstones.set(`${item.lessonId}::${item.lessonDate}`, item.updatedAt);
+        }
+      }
+      const { merged, changedWinners } = resolveAttendanceMerge(
+        prev,
+        cleanIncoming,
+        nowIso,
+        pendingTombstones
+      );
+      const mutations = changedWinners.map((rec) => ({
+        lessonId: rec.lessonId,
+        lessonDate: rec.date,
+        status: toSyncStatus(rec.status),
+        updatedAt: rec.updatedAt,
       }));
-      const prevMap = new Map(prev.map((r) => [`${r.lessonId}::${r.date}`, r]));
-      const merged = deduplicateAttendanceRecords([...prev, ...cleanIncoming]);
-      const mutations = merged
-        .filter((rec) => {
-          const old = prevMap.get(`${rec.lessonId}::${rec.date}`);
-          return !old || old.status !== rec.status || (rec.updatedAt ?? '') > (old.updatedAt ?? '');
-        })
-        .map((rec) => ({
-          lessonId: rec.lessonId,
-          lessonDate: rec.date,
-          status: toSyncStatus(rec.status),
-          updatedAt: rec.updatedAt ?? nowIso,
-        }));
+      recordsRef.current = merged;
       setRecords(merged);
-      enqueueAttendanceMutations(mutations);
-      triggerSync();
+      if (mutations.length > 0) {
+        enqueueAttendanceMutations(mutations);
+        triggerSync(merged);
+      }
     },
     [triggerSync]
   );
 
   const clearRecords = useCallback(() => {
+    // V5-037: Enqueue delete tombstones for existing records so cleared data does NOT resurrect on reload
+    replaceRecords([]);
+  }, [replaceRecords]);
+
+  // V5-037 (Option C): Device-local clear removes ONLY local records & pending queue
+  // without sending delete tombstones to the server or affecting other devices.
+  const clearRecordsLocalOnly = useCallback(() => {
+    recordsRef.current = [];
     setRecords([]);
+    writeStorage(STORAGE_KEY, []);
+    writeStorage(ATTENDANCE_QUEUE_KEY, []);
+    writeStorage(ATTENDANCE_LAST_SYNC_KEY, null);
   }, []);
 
-  return {
+  return useMemo(() => ({
     records,
     toggleAttendance,
     setAttendance,
@@ -256,6 +286,7 @@ export const useAttendance = (): UseAttendanceResult => {
     replaceRecords,
     mergeRecords,
     clearRecords,
+    clearRecordsLocalOnly,
     storageError,
-  };
+  }), [records, toggleAttendance, setAttendance, getStatus, replaceRecords, mergeRecords, clearRecords, clearRecordsLocalOnly, storageError]);
 };
