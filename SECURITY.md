@@ -25,4 +25,4 @@
 - Обов’язковий fail-closed `TOKEN_PEPPER` (`REQUIRE_TOKEN_PEPPER=true`) для `SHA-256` хешування токенів пристроїв.
 - Ізоляція даних користувачів на рівні SQL (`WHERE user_id = ?`), ліміт `MAX_ACTIVE_DEVICES_PER_USER = 10` та захист від підміни push endpoint.
 - Глобальний D1 rate limiting на всіх мутаціях (`POST`/`PUT`/`DELETE`), admin-маршрутах і `force=1` + fail-closed `503 DATABASE_UNAVAILABLE` при недоступності D1.
-- Детальна документація безпеки: [`docs/v5/SECURITY_DOCUMENTATION.md`](./docs/v5/SECURITY_DOCUMENTATION.md).
+- Детальна документація безпеки: [`docs/v5/INDEPENDENT_SECURITY_REPORT.md`](./docs/v5/INDEPENDENT_SECURITY_REPORT.md).

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Kokos96/uni-schedule/blob/main/SECURITY.md
+    about: Do not disclose security vulnerabilities in public Issues. Follow SECURITY.md instead.
+  - name: Support & Known Limitations
+    url: https://github.com/Kokos96/uni-schedule/blob/main/SUPPORT.md
+    about: Check known platform limitations and direct contact channels before opening an Issue.
