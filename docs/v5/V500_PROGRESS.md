@@ -1,3 +1,12 @@
+# OWNER GATE STOP • 15.12.2026 • FINAL REMEDIATION, LEGAL & RELEASE CANDIDATE (`v5.0.0-rc.1`)
+
+Branch `v5/release-candidate` (from `2f1769d`). Runtime+Tests `0af6e67`, Legal/K96 Labs Docs `d4d4a70`, Independent RC Reviewer fixes `8678c1a`. Final checkpoint SHA is this commit (`git rev-parse HEAD`).
+Completed: V5-001 Option B (archived `4.4.0`/`4.4.0.1` published `2026-12-03`, `5.0.0-rc.1` draft), V5-005 Option A (`ACCEPTED_RISK`), V5-037 Option C (split Device-Local Clear vs Account-Wide Synced Delete `POST /api/account/clear-synced-data` with monotonic tombstones & `ВИДАЛИТИ` guard), V5-063 (`MAX_ACTIVE_DEVICES_PER_USER=10`, atomic `replaceDeviceId`, `DevicesSection.tsx`), `SW v40` cutover (`v40-<sha256>`), `K96 Labs` branding + `AboutLegalSection.tsx`, `LICENSE` (Proprietary / All Rights Reserved), `COPYRIGHT.md`, `PRIVACY.md`, `TERMS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `CHANGELOG.md`.
+Verified: `npm run check:all` PASS (`311/311` FE + `95/95` BE = `406/406` PASS, `155` static-gate files `0` violations, main JS `394.36 kB` raw / `108.49 kB` gzip), `migrationHotfix.test.py` PASS, `npm audit --omit=dev` `0` advisories, `git diff --check` CLEAN. Canonical registry: `62 VERIFIED_FIXED_LOCAL`, `1 ACCEPTED_RISK`, `1 PARTIALLY_FIXED` (`V5-042`).
+Production `v4.4.2` / `SW39` / `a07777d79de0237aa612c121e30f8ec1362fe118` FROZEN. Contingency hotfix `b25c37c96575b677b0d26c6544d71150af0c3436` preserved. STOP at Owner Gate before RC publication & production cutover.
+
+---
+
 # OWNER GATE STOP • 15.12.2026 • FINAL PRE-RELEASE PREPARATION (V5.14 / V5.15 — READY FOR RC GO/NO-GO)
 
 Branch `v5/final-release-preparation`. Runtime unchanged (`0e078fc` + `f4c8705`). Final checkpoint SHA is this commit (`git rev-parse HEAD`).

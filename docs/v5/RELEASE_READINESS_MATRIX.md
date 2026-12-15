@@ -76,3 +76,11 @@ Freeze build hashes, device/OS, profile, API fixture, cache state, motion and ne
   2. **5 Owner Product Decisions** (`OWNER_DECISION_CARDS.md`: `V5-001`, `V5-005`, `V5-037`, `V5-063`, `U59` backfill scope) + **Project License & Privacy Policy publication** (`LEGAL_LICENSING_PRIVACY_REPORT.md`).
   3. **`V5-042` SW Cutover (`v39 → v40`) + Remote GitHub Actions CI run** (executed only at authorized RC freeze).
   4. **Vercel Hobby Non-Commercial Legal Constraint** (confirm non-commercial status).
+
+## Final Remediation, Legal & Release Candidate (`v5/release-candidate`, `v5.0.0-rc.1`, 2026-12-15)
+
+- **Branch / Runtime SHA:** `v5/release-candidate` @ `8678c1a48ad1feff4aa9b8208baade22249dbaa3` (`0af6e67` + `d4d4a70` + `8678c1a`).
+- **Canonical Registry (`docs/v5/defect-registry.json`):** **`62` `VERIFIED_FIXED_LOCAL`**, **`1` `ACCEPTED_RISK`** (`V5-005`), **`1` `PARTIALLY_FIXED`** (`V5-042`), **`0` open P0/P1**; `U59` **`VERIFIED_FIXED_LOCAL`**.
+- **Automated Regression (`8678c1a`):** `npm run check:all` PASS (`311/311` FE + `95/95` BE = `406/406` PASS), `migrationHotfix.test.py` PASS, `npm audit --omit=dev` `0` advisories (root & API), `git diff --check` CLEAN.
+- **Legal, IP & Branding:** Proprietary `LICENSE` (`Copyright © 2026 Костянтин Чорний (K96 Labs). All rights reserved.`), `COPYRIGHT.md`, `PRIVACY.md`, `TERMS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `CHANGELOG.md`, `AboutLegalSection.tsx`.
+- **Production Status:** **`BLOCKED`** — awaiting: (1) isolated staging RC deploy + `OLD → NEW → ROLLBACK` (`SW39 → SW40 → SW41`) & physical iPhone PWA QA (`PHYSICAL_IPHONE_STAGING_CHECKLIST.md`), (2) remote GitHub Actions CI run on `v5/release-candidate`, (3) owner rights confirmation for unverified binary visual assets + optional `K96 Labs` trademark check, (4) explicit owner production cutover Go/No-Go.
