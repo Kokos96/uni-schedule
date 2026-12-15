@@ -1935,27 +1935,103 @@ export async function runNotificationCron(
       auth: string;
     }
 
-    const dueRes = await env.DB.prepare(
-      `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
-              q.payload_json, q.academic_event_id, q.academic_event_date,
-              q.scheduled_at, q.expires_at, q.attempt_count,
-              ps.endpoint, ps.p256dh, ps.auth
-       FROM notification_delivery_queue q
-       JOIN push_subscriptions ps ON ps.id = q.subscription_id
-       JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
-       WHERE q.status = 'pending'
-         AND q.next_retry_at <= ?
-         AND q.expires_at > ?
-         AND ps.fail_count < 10
-       ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
-       LIMIT ?`
-    )
-      .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
-      .all<QueuedDeliveryRow>();
+    const QUEUE_CLAIM_LEASE_MS = 4 * 60 * 1000; // 4 min (< 5-min Cron interval for interrupted-tick recovery)
+    const staleLeaseCutoffIso = new Date(nowUtc.getTime() - QUEUE_CLAIM_LEASE_MS).toISOString();
+    const tickClaimToken = crypto.randomUUID();
+    let supportsClaimLease = true;
 
-    const dueItems = dueRes.results ?? [];
+    const prefTypeFilterSql = `
+         AND (
+           (q.type = 'morning' AND np.morning_enabled = 1)
+           OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
+           OR (q.type = 'before_end' AND np.before_end_enabled = 1)
+           OR (q.type = 'evening' AND np.evening_enabled = 1)
+           OR (q.type = 'friday' AND np.friday_enabled = 1)
+           OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
+           OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
+           OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
+           OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
+           OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
+           OR (q.type = 'release')
+         )`;
+
+    let dueRes: D1Result<QueuedDeliveryRow>;
+    try {
+      dueRes = await env.DB.prepare(
+        `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+                q.payload_json, q.academic_event_id, q.academic_event_date,
+                q.scheduled_at, q.expires_at, q.attempt_count,
+                ps.endpoint, ps.p256dh, ps.auth
+         FROM notification_delivery_queue q
+         JOIN push_subscriptions ps ON ps.id = q.subscription_id
+         JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+         JOIN notification_preferences np ON np.user_id = q.user_id AND np.enabled = 1
+         WHERE q.status = 'pending'
+           AND q.next_retry_at <= ?
+           AND q.expires_at > ?
+           AND ps.fail_count < 10
+           AND (q.claim_token IS NULL OR q.claimed_at <= ?)
+           ${prefTypeFilterSql}
+         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         LIMIT ?`
+      )
+        .bind(nowIsoTick, nowIsoTick, staleLeaseCutoffIso, maxPushSubrequests)
+        .all<QueuedDeliveryRow>();
+    } catch {
+      // Fallback for pre-0015 schemas without claim_token/claimed_at columns
+      supportsClaimLease = false;
+      dueRes = await env.DB.prepare(
+        `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+                q.payload_json, q.academic_event_id, q.academic_event_date,
+                q.scheduled_at, q.expires_at, q.attempt_count,
+                ps.endpoint, ps.p256dh, ps.auth
+         FROM notification_delivery_queue q
+         JOIN push_subscriptions ps ON ps.id = q.subscription_id
+         JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+         JOIN notification_preferences np ON np.user_id = q.user_id AND np.enabled = 1
+         WHERE q.status = 'pending'
+           AND q.next_retry_at <= ?
+           AND q.expires_at > ?
+           AND ps.fail_count < 10
+           ${prefTypeFilterSql}
+         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         LIMIT ?`
+      )
+        .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
+        .all<QueuedDeliveryRow>();
+    }
+
+    let dueItems = dueRes.results ?? [];
+
+    // OMEGA-004: Atomic lease claim so overlapping Cron ticks never double-select the same rows.
+    if (supportsClaimLease && dueItems.length > 0) {
+      const candidateIds = dueItems.map((d) => d.id);
+      await env.DB.prepare(
+        `UPDATE notification_delivery_queue
+         SET claim_token = ?, claimed_at = ?, updated_at = ?
+         WHERE id IN (SELECT value FROM json_each(?))
+           AND status = 'pending'
+           AND (claim_token IS NULL OR claimed_at <= ?)`
+      )
+        .bind(tickClaimToken, nowIsoTick, nowIsoTick, JSON.stringify(candidateIds), staleLeaseCutoffIso)
+        .run();
+
+      const claimedRes = await env.DB.prepare(
+        `SELECT id FROM notification_delivery_queue
+         WHERE claim_token = ? AND status = 'pending'`
+      )
+        .bind(tickClaimToken)
+        .all<{ id: string }>();
+      const claimedSet = new Set((claimedRes.results ?? []).map((r) => r.id));
+      dueItems = dueItems.filter((item) => claimedSet.has(item.id));
+    }
+
+    const deferredClaimIds: string[] = [];
     for (let j = 0; j < dueItems.length; j += MAX_CONCURRENT_DELIVERIES) {
       if (pushSubrequestsUsed >= maxPushSubrequests) {
+        for (let rem = j; rem < dueItems.length; rem += 1) {
+          deferredClaimIds.push(dueItems[rem]!.id);
+        }
         break;
       }
       const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
@@ -1969,7 +2045,9 @@ export async function runNotificationCron(
           } catch {
             stats.failed += 1;
             await env.DB.prepare(
-              `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+              supportsClaimLease
+                ? `UPDATE notification_delivery_queue SET status = 'failed', claim_token = NULL, claimed_at = NULL, last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+                : `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
             )
               .bind(nowIsoTick, item.id)
               .run();
@@ -1989,7 +2067,8 @@ export async function runNotificationCron(
           );
 
           if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
-            return; // Still pending for next Cron tick within expires_at
+            deferredClaimIds.push(item.id);
+            return; // Release claim below so item stays pending for next Cron tick within expires_at
           }
 
           stats.attempted += 1;
@@ -2003,9 +2082,13 @@ export async function runNotificationCron(
             pendingQueueSuccessSubs.push({ subId: item.subscription_id, nowIso: nowIsoTick });
             const stmts: D1PreparedStatement[] = [
               env.DB.prepare(
-                `UPDATE notification_delivery_queue
-                 SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
-                 WHERE id = ?`
+                supportsClaimLease
+                  ? `UPDATE notification_delivery_queue
+                     SET status = 'sent', claim_token = NULL, claimed_at = NULL, attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                     WHERE id = ?`
+                  : `UPDATE notification_delivery_queue
+                     SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                     WHERE id = ?`
               ).bind(nowIsoTick, item.id),
               env.DB.prepare(
                 `INSERT INTO notification_logs (
@@ -2072,9 +2155,13 @@ export async function runNotificationCron(
             if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
               stats.retried = (stats.retried ?? 0) + 1;
               await env.DB.prepare(
-                `UPDATE notification_delivery_queue
-                 SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
-                 WHERE id = ?`
+                supportsClaimLease
+                  ? `UPDATE notification_delivery_queue
+                     SET claim_token = NULL, claimed_at = NULL, attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                     WHERE id = ?`
+                  : `UPDATE notification_delivery_queue
+                     SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                     WHERE id = ?`
               )
                 .bind(nextAttempts, nextRetryIso, sendRes.errorMessage ?? 'Retryable delivery error', nowIsoTick, item.id)
                 .run();
@@ -2082,9 +2169,13 @@ export async function runNotificationCron(
               stats.failed += 1;
               await env.DB.batch([
                 env.DB.prepare(
-                  `UPDATE notification_delivery_queue
-                   SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
-                   WHERE id = ?`
+                  supportsClaimLease
+                    ? `UPDATE notification_delivery_queue
+                       SET status = 'failed', claim_token = NULL, claimed_at = NULL, attempt_count = ?, last_error = ?, updated_at = ?
+                       WHERE id = ?`
+                    : `UPDATE notification_delivery_queue
+                       SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
+                       WHERE id = ?`
                 ).bind(nextAttempts, sendRes.errorMessage ?? 'Retries exhausted', nowIsoTick, item.id),
                 env.DB.prepare(
                   `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
@@ -2151,6 +2242,16 @@ export async function runNotificationCron(
         );
         await env.DB.batch(subStmts);
       }
+    }
+
+    if (supportsClaimLease && deferredClaimIds.length > 0) {
+      await env.DB.prepare(
+        `UPDATE notification_delivery_queue
+         SET claim_token = NULL, claimed_at = NULL, updated_at = ?
+         WHERE claim_token = ? AND id IN (SELECT value FROM json_each(?))`
+      )
+        .bind(nowIsoTick, tickClaimToken, JSON.stringify(deferredClaimIds))
+        .run();
     }
 
     const pendingRow = await env.DB.prepare(
