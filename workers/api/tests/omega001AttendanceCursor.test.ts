@@ -179,8 +179,23 @@ async function postSync(
     body: JSON.stringify(body),
   });
   const res = await handleSyncAttendance(req, auth, env, {});
-  const json = (await res.json()) as Record<string, unknown>;
-  return { status: res.status, ...(json as never) };
+  const json = (await res.json()) as {
+    applied: number;
+    skippedOlder: number;
+    serverTime: string;
+    syncCursor?: number;
+    records: Array<{
+      lessonId: string;
+      lessonDate: string;
+      status: string;
+      updatedAt: string;
+      serverVersion: number;
+      serverUpdatedAt: string;
+      syncSeq?: number;
+      deviceId?: string;
+    }>;
+  };
+  return { status: res.status, ...json };
 }
 
 describe('OMEGA-001: Attendance Sync Monotonic Cursor & Concurrency Regression Suite', () => {
