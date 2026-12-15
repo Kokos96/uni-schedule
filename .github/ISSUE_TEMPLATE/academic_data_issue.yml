@@ -1,0 +1,39 @@
+name: Academic Data Issue
+description: Report missing, outdated, or mismatched timetable or exam session data
+title: "[Academic Data]: "
+labels: ["academic-data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uni Schedule is not an official university service. Please include the official university/faculty portal reference so the discrepancy can be verified.
+  - type: input
+    id: faculty_group
+    attributes:
+      label: Faculty & Group
+      placeholder: "e.g. ФЕКТ (1005) — ФЕП-33с or Іноземні мови (1007) — ІНА-35с"
+    validations:
+      required: true
+  - type: dropdown
+    id: data_type
+    attributes:
+      label: Affected Data Type
+      options:
+        - Weekly / Daily Class Timetable
+        - Winter / Summer Exam & Credit Session
+        - Subgroup / Department / Elective Filtering
+        - Room / Teacher Metadata
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Observed vs Official Data
+      description: Describe what Uni Schedule shows vs what the official university portal states.
+    validations:
+      required: true
+  - type: input
+    id: source_url
+    attributes:
+      label: Official Source URL (Optional)
+      placeholder: "https://dekanat.lnu.edu.ua/... or faculty website link"

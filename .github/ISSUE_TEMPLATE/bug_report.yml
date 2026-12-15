@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a reproducible bug in the Uni Schedule PWA, sync, or API
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue. Please do **not** attach personal sync tokens, private notes, or security exploits (see `SECURITY.md`).
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear summary of what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Uni Schedule on iPhone PWA (v5.0.0)
+        2. Navigate to ...
+        3. Tap ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Environment
+      options:
+        - iOS Safari (Installed PWA)
+        - iOS Safari (Browser Tab)
+        - Android Chrome (Installed PWA / Browser)
+        - Desktop Chrome / Edge / Safari / Firefox
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App Version & Mode
+      placeholder: "e.g. v5.0.0 (Online / Offline)"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or Console Output (Optional)
+      description: Attach redacted screenshots without personal data if helpful.

@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a focused improvement for Uni Schedule
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What student workflow or engineering problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired behavior concisely.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Offline / Free Tier / Mobile Considerations (Optional)
+      description: Any impact on offline usage, iOS PWA gestures, or Cloudflare/Vercel Free Tier limits?
