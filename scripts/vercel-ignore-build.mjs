@@ -29,12 +29,14 @@ export const RUNTIME_AND_BUILD_EXACT_FILES = new Set([
   'scripts/vercel-ignore-build.mjs',
 ]);
 
+/** @param {string} filePath */
 export function isBuildRelevantPath(filePath) {
   const norm = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
   if (RUNTIME_AND_BUILD_EXACT_FILES.has(norm)) return true;
   return RUNTIME_AND_BUILD_PREFIXES.some((prefix) => norm.startsWith(prefix));
 }
 
+/** @param {readonly string[]} changedFiles */
 export function shouldSkipVercelBuild(changedFiles) {
   if (!Array.isArray(changedFiles) || changedFiles.length === 0) {
     // Unknown or empty diff without verified baseline -> fail-open (build)
