@@ -138,10 +138,10 @@ class MockD1Database {
           if (uni) results = [{ id: uni.id }];
         } else if (normalized.startsWith('SELECT id, name, short_name, city, support_status, source_url FROM universities')) {
           results = Array.from(db.universities.values());
-        } else if (normalized.startsWith('SELECT COUNT(*) as total FROM university_groups')) {
+        } else if (normalized.startsWith('SELECT 1 AS present FROM university_groups')) {
           const uniId = bound[0] as string;
-          const total = Array.from(db.university_groups.values()).filter((g) => g.university_id === uniId).length;
-          results = [{ total }];
+          const found = Array.from(db.university_groups.values()).some((g) => g.university_id === uniId);
+          results = found ? [{ present: 1 }] : [];
         } else if (normalized.startsWith('SELECT synced_at, entries_count FROM schedule_sync_logs')) {
           const groupId = bound[0] as string;
           const matches = db.schedule_sync_logs

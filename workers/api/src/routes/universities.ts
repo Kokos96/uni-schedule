@@ -185,12 +185,12 @@ export async function handleGetGroups(
 
   // Track directory sync freshness in schedule_sync_logs separately from per-group schedule caching
   const directoryLogKey = 'lnu:__directory__';
-  const [countRow, dirSyncRow] = await Promise.all([
+  const [firstGroup, dirSyncRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT COUNT(*) as total FROM university_groups WHERE university_id = ?`
+      `SELECT 1 AS present FROM university_groups WHERE university_id = ? LIMIT 1`
     )
       .bind('lnu')
-      .first<{ total: number }>(),
+      .first<{ present: number }>(),
     env.DB.prepare(
       `SELECT synced_at, entries_count
        FROM schedule_sync_logs
@@ -202,9 +202,8 @@ export async function handleGetGroups(
       .first<{ synced_at: string | null; entries_count: number }>(),
   ]);
 
-  const existingTotal = countRow?.total ?? 0;
   const hasFreshDirectory =
-    existingTotal > 0 &&
+    firstGroup !== null &&
     Boolean(dirSyncRow && dirSyncRow.entries_count > 0) &&
     isFreshTimestamp(dirSyncRow?.synced_at ?? null, groupsTtl);
 
@@ -224,7 +223,7 @@ export async function handleGetGroups(
           .bind(crypto.randomUUID(), directoryLogKey, 'Порожній список груп від ЛНУ', now)
           .run();
 
-        if (existingTotal === 0) {
+        if (!firstGroup) {
           return errorResponse(
             'UPSTREAM_UNAVAILABLE',
             'Не вдалося завантажити перелік груп із сервера ЛНУ',
@@ -280,7 +279,7 @@ export async function handleGetGroups(
         .bind(crypto.randomUUID(), directoryLogKey, errMsg, now)
         .run();
 
-      if (existingTotal === 0) {
+      if (!firstGroup) {
         return errorResponse(
           'UPSTREAM_UNAVAILABLE',
           'Не вдалося завантажити перелік груп із сервера ЛНУ',
@@ -291,18 +290,31 @@ export async function handleGetGroups(
     }
   }
 
-  const dbGroups = await env.DB.prepare(
-    `SELECT group_code, group_name, course, faculty_id
+  // Null courses still need the original name-based inference. Keep raw names
+  // for homoglyph search because legacy normalized values may be missing.
+  const groupsQuery = env.DB.prepare(
+    `SELECT group_code, group_name, course
      FROM university_groups
      WHERE university_id = 'lnu'
+     ${courseFilter ? 'AND (course = ? OR course IS NULL)' : ''}
      ORDER BY group_name ASC`
-  ).all<{ group_code: string; group_name: string; course: number | null; faculty_id?: string | null }>();
+  );
+  const dbGroups = await (courseFilter ? groupsQuery.bind(courseFilter) : groupsQuery)
+    .all<{ group_code: string; group_name: string; course: number | null }>();
 
   const includeAll = url.searchParams.get('includeAll') === '1';
   const activeFaculty = !includeAll && facultyFilter && facultyFilter !== '0' ? facultyFilter : null;
   const activeProgram = !includeAll && programFilter ? programFilter : null;
 
-  const filtered = (dbGroups.results ?? [])
+  // Narrow searches before resolving catalog metadata. Keep the unfiltered
+  // path free of an extra array pass.
+  const rows = dbGroups.results ?? [];
+  const matches = query
+    ? rows.filter((row) =>
+        row.group_name.toLowerCase().includes(query) ||
+        normalizeGroupHomoglyphs(row.group_name).includes(queryHomoglyph))
+    : rows;
+  const filtered = matches
     .map((row) => {
       const verified = resolveVerifiedLnuGroupMetadata(row.group_name);
       const effectiveCourse = row.course ?? inferCourseFromGroupName(row.group_name) ?? null;
@@ -327,12 +339,6 @@ export async function handleGetGroups(
       }
       if (courseFilter) {
         if (effectiveCourse !== courseFilter) {
-          return false;
-        }
-      }
-      if (query) {
-        const lowerName = row.group_name.toLowerCase();
-        if (!lowerName.includes(query) && !normalizeGroupHomoglyphs(row.group_name).includes(queryHomoglyph)) {
           return false;
         }
       }
