@@ -32,3 +32,29 @@ test('V5-042 immutable cache identity covers shell, manifest, lazy assets and wo
   put('index.html', '<script src="/assets/missing.js"></script>')
   assert.throws(current, /Missing entry/)
 })
+
+test('QA HTML requests opt out of toolbar injection without relaxing integrity', async () => {
+  const { runInNewContext } = await import('node:vm')
+  const source = readFileSync('public/sw.js', 'utf8')
+  const body = source.slice(source.indexOf('async function fetchAndCacheStrict'), source.indexOf("self.addEventListener('install'"))
+  for (const [origin, url, skip] of [
+    ['https://uni-schedule-staging-qa.vercel.app', '/', true],
+    ['https://uni-schedule-staging-qa.vercel.app', '/index.html', true],
+    ['https://uni-schedule-staging-qa.vercel.app', '/offline.html', true],
+    ['https://uni-schedule-staging-qa.vercel.app', '/assets/app.js', false],
+    ['https://uni-schedule-opal.vercel.app', '/', false],
+  ] as const) {
+    let called = false
+    const task = runInNewContext(body + '\nfetchAndCacheStrict({}, url)', {
+      url, self: { location: { origin } }, BUILD_HASHES: { [url]: 'invalid' },
+      crypto: globalThis.crypto,
+      fetch: async (_: string, options: RequestInit) => {
+        called = true
+        assert.equal(new Headers(options.headers).has('x-vercel-skip-toolbar'), skip)
+        return new Response('unexpected HTML')
+      },
+    })
+    await assert.rejects(task, /failed integrity/)
+    assert.ok(called)
+  }
+})
