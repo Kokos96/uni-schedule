@@ -3,7 +3,7 @@
 > Updated for `v5.1.0` candidate (PROJECT OMEGA Wave D). Local checks do not authorize production deployment; see [docs/ROLLBACK.md](./ROLLBACK.md) for current release and rollback procedures.
 
 ## Toolchain Requirements
-- **Node.js:** `22.23.5` (pinned in `.nvmrc` and `package.json#engines.node`; system Node 18 is unsupported for `node:sqlite` tests)
+- **Node.js:** `v22.x` (`22.23.5` pinned in `.nvmrc` and `package.json#engines.node`; system Node 18 is unsupported for `node:sqlite` tests)
 - **TypeScript:** `5.9.3`, **tsx:** `4.23.15` (reproducible installs via `npm ci` in repo root and `npm --prefix workers/api ci`)
 - **CI Workflow:** `.github/workflows/ci.yml`
 
