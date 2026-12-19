@@ -36,9 +36,6 @@ export const GoldenRadialStarburst: React.FC<OrnamentProps & { animated?: boolea
   </svg>
 );
 
-/** Alias preserved for backward compatibility. */
-export const GoldenStarburst = GoldenRadialStarburst;
-
 /**
  * Reference-accurate Golden 4-Point Header Star Cluster (Section 9)
  * positioned above the upper-right snow island of the Calendar card.
@@ -133,9 +130,6 @@ export const ChristmasPineBranch: React.FC<{ side?: 'left' | 'right'; className?
     <g fill="#D7A551"><circle cx="25" cy="22" r="1.4" /><circle cx="72" cy="34" r="1.2" /></g>
   </svg>
 );
-
-/** Legacy alias kept for compatibility. */
-export const ChristmasPineCorner = ChristmasPineBranch;
 
 /**
  * Layered evergreen Christmas tree with golden top star, snow tips, and subtle ornaments.

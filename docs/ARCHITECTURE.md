@@ -1,5 +1,8 @@
 # Архітектура системи Uni Schedule (v2.1 — Multi-University & Push)
 
+> [!NOTE]
+> **Historical Snapshot (`v2.1`):** Цей документ зберігається як історичний опис ранньої Stage 3 архітектури. Для актуальної архітектури `v5.0.0+` (Academic Calendar, Safe Migration / Backup v3, Durable Push Queue, SW43+ та Rollback) див. [README.md](../README.md), [docs/TESTING.md](./TESTING.md) та [docs/ROLLBACK.md](./ROLLBACK.md).
+
 ## 1. Загальна схема взаємодії
 
 ```text
