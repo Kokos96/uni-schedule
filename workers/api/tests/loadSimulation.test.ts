@@ -152,6 +152,7 @@ describe('workers/api Stage 6 Load Simulation (10, 50, 100, 500 users)', () => {
           VAPID_PUBLIC_KEY: vapid.publicKey,
           VAPID_PRIVATE_KEY: vapid.privateKey,
           VAPID_SUBJECT: vapid.subject,
+          MAX_PUSH_SUBREQUESTS_PER_TICK: String(userCount),
         };
 
         const t0 = performance.now();
