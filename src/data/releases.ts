@@ -31,6 +31,26 @@ export {
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
   {
+    id: 'rel_5_1_0_rc_1',
+    version: '5.1.0-rc.1',
+    title: 'Uni Schedule v5.1.0 RC1 — Reliability and efficiency',
+    ukTitle: 'Стабільніша синхронізація та пошук груп',
+    summary: 'Кандидат у реліз для перевірки на тестовому стенді.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [],
+    improvements: [
+      'Під час пошуку групи список залишається над клавіатурою, навіть коли збігів мало.',
+      'Зменшено кількість повторних звернень до бази під час підготовки нагадувань.',
+    ],
+    fixes: [
+      'Виправлено пропуск відміток відвідуваності під час одночасних змін на різних пристроях.',
+      'Після тривалої роботи офлайн позначки сесії синхронізуються частинами.',
+    ],
+    notificationTitle: 'Uni Schedule v5.1.0 RC1',
+    notificationBody: 'Перевірка пошуку груп і синхронізації між пристроями.',
+  },
+  {
     id: 'rel_5_0_0',
     version: '5.0.0',
     title: 'Uni Schedule v5.0.0 — Final Architecture & Quality Release',

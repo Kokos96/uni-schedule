@@ -5,6 +5,14 @@
 
 ---
 
+## [5.1.0-rc.1] — Staging only
+
+- Attendance sync follows commit order. Offline academic updates use bounded batches.
+- Public requests share in-flight work. Notification scheduling uses bounded queries and queue leases.
+- Searchable sheets follow the visual viewport. Physical iPhone acceptance is pending.
+- SW44 uses a separate content revision. D1 migrations 0014–0016 are required.
+- [Нотатки до кандидата](docs/releases/v5.1.0-rc.1.md)
+
 ## [5.0.0] — 2026-12-15 (Final Architecture & Quality Release — STABLE)
 
 > **Статус:** Стабільний production-реліз (`v5.0.0`, `SW43`). Designed & Engineered by K96 Labs · © 2026 K96 Labs. All rights reserved.
