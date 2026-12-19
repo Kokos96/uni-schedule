@@ -1,3 +1,4 @@
+import { useSheetViewport } from '../../hooks/useSheetViewport';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -70,6 +71,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
   onCloseRef.current = onClose;
 
   const isDesktop = useIsDesktop();
+  const frame = useSheetViewport(open);
   const prefersReducedMotion = useReducedMotion();
 
   const swipe = useBottomSheetSwipe({
@@ -187,6 +189,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
       {open && (
         <motion.div
           exit={{ pointerEvents: 'none' }}
+          ref={frame}
           className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4"
         >
           {/* Scrim */}
@@ -230,6 +233,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
                   ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
                   : { type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }
             }
+            style={{ maxHeight: 'min(100%, var(--sheet-room, 100dvh))' }}
             className={cn('relative z-10 flex w-full justify-center', maxWidthClassName)}
           >
             {/* Dialog / Bottom Sheet Direct-Manipulation Surface */}
@@ -241,7 +245,7 @@ export const ModalDrawer: React.FC<ModalDrawerProps> = ({
               aria-label={!title ? ariaLabel : undefined}
               aria-describedby={description ? descriptionId : undefined}
               tabIndex={-1}
-              style={isDesktop ? undefined : { y: swipe.y }}
+              style={{ y: isDesktop ? undefined : swipe.y, maxHeight: 'min(var(--sheet-room, 100dvh), ' + (isDesktop ? '85dvh' : '90dvh') + ')' }}
               {...swipe.sheetHandlers}
               className={cn(
                 surface === 'solid'

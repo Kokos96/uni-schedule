@@ -58,14 +58,44 @@ interface CachedPublicEntry {
   expiresAtMs: number;
 }
 
+interface InFlightPublicPayload {
+  body: string;
+  status: number;
+  contentType: string;
+  cacheControl: string | null;
+}
+
+interface InFlightPublicEntry {
+  generation: number;
+  promise: Promise<InFlightPublicPayload>;
+}
+
 const PUBLIC_CACHE_MAX_ENTRIES = 128;
 const PUBLIC_CACHE_MAX_TTL_MS = 300_000;
+const PUBLIC_INFLIGHT_MAX_ENTRIES = 64;
 const publicResponseCacheByDb = new WeakMap<D1Database, Map<string, CachedPublicEntry>>();
+const publicCacheGenerationByDb = new WeakMap<D1Database, number>();
+const publicInFlightByDb = new WeakMap<D1Database, Map<string, InFlightPublicEntry>>();
 
-/** Clears the in-isolate public response cache for a given DB binding (useful in tests). */
+function getDbCacheGeneration(db: D1Database): number {
+  return publicCacheGenerationByDb.get(db) ?? 0;
+}
+
+function getDbInFlightMap(db: D1Database): Map<string, InFlightPublicEntry> {
+  let map = publicInFlightByDb.get(db);
+  if (!map) {
+    map = new Map<string, InFlightPublicEntry>();
+    publicInFlightByDb.set(db, map);
+  }
+  return map;
+}
+
+/** Clears the in-isolate public response cache and invalidates in-flight coalescing generation. */
 export function clearPublicResponseCache(db?: D1Database): void {
   if (db) {
     publicResponseCacheByDb.delete(db);
+    publicInFlightByDb.delete(db);
+    publicCacheGenerationByDb.set(db, getDbCacheGeneration(db) + 1);
   }
 }
 
@@ -469,6 +499,101 @@ export default {
         if (cached) {
           dbCache.delete(cacheKey);
         }
+
+        // OMEGA-003: In-isolate singleflight coalescing for identical public GET requests.
+        // Preserves per-request CORS, never coalesces authenticated/admin/force requests,
+        // never caches non-200 responses, and guards against mid-flight cache invalidation.
+        const inFlightMap = getDbInFlightMap(env.DB);
+        const currentGen = getDbCacheGeneration(env.DB);
+        const existingInFlight = inFlightMap.get(cacheKey);
+        if (existingInFlight && existingInFlight.generation === currentGen) {
+          const payload = await existingInFlight.promise;
+          return new Response(payload.body, {
+            status: payload.status,
+            headers: {
+              'Content-Type': payload.contentType,
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'no-referrer',
+              ...(payload.cacheControl ? { 'Cache-Control': payload.cacheControl } : {}),
+              'X-Uni-Cache': 'COALESCE',
+              ...corsHeaders,
+            },
+          });
+        }
+
+        if (inFlightMap.size < PUBLIC_INFLIGHT_MAX_ENTRIES) {
+          const leaderPromise: Promise<InFlightPublicPayload> = (async () => {
+            const leaderRes = await matchedRoute.handler({
+              request,
+              url,
+              env,
+              corsHeaders,
+              params: matchedParams,
+              auth,
+            });
+            const bodyText = await leaderRes.text();
+            const cc = leaderRes.headers.get('Cache-Control');
+            const contentType =
+              leaderRes.headers.get('Content-Type') ?? 'application/json; charset=utf-8';
+
+            if (leaderRes.status === 200 && getDbCacheGeneration(env.DB) === currentGen) {
+              const maxAgeSec = parsePublicMaxAgeSeconds(cc);
+              if (maxAgeSec > 0 && cc) {
+                const skipFreshScheduleWrite =
+                  path === '/api/schedule' && bodyText.includes('"cacheHit":false');
+                if (!skipFreshScheduleWrite) {
+                  const targetCache = getDbPublicCache(env.DB);
+                  if (targetCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+                    const nowMs = Date.now();
+                    for (const [k, v] of targetCache.entries()) {
+                      if (v.expiresAtMs <= nowMs) targetCache.delete(k);
+                    }
+                    if (targetCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
+                      const oldestKey = targetCache.keys().next().value;
+                      if (oldestKey !== undefined) targetCache.delete(oldestKey);
+                    }
+                  }
+                  const ttlMs = Math.min(maxAgeSec * 1000, PUBLIC_CACHE_MAX_TTL_MS);
+                  targetCache.set(cacheKey, {
+                    body: bodyText,
+                    status: leaderRes.status,
+                    contentType,
+                    cacheControl: cc,
+                    expiresAtMs: Date.now() + ttlMs,
+                  });
+                }
+              }
+            }
+
+            return {
+              body: bodyText,
+              status: leaderRes.status,
+              contentType,
+              cacheControl: cc,
+            };
+          })();
+
+          const entry: InFlightPublicEntry = { generation: currentGen, promise: leaderPromise };
+          inFlightMap.set(cacheKey, entry);
+
+          try {
+            const payload = await leaderPromise;
+            return new Response(payload.body, {
+              status: payload.status,
+              headers: {
+                'Content-Type': payload.contentType,
+                'X-Content-Type-Options': 'nosniff',
+                'Referrer-Policy': 'no-referrer',
+                ...(payload.cacheControl ? { 'Cache-Control': payload.cacheControl } : {}),
+                ...corsHeaders,
+              },
+            });
+          } finally {
+            if (inFlightMap.get(cacheKey) === entry) {
+              inFlightMap.delete(cacheKey);
+            }
+          }
+        }
       }
 
       const response = await matchedRoute.handler({
@@ -479,37 +604,6 @@ export default {
         params: matchedParams,
         auth,
       });
-
-      if (cacheKey && response.status === 200) {
-        const cc = response.headers.get('Cache-Control');
-        const maxAgeSec = parsePublicMaxAgeSeconds(cc);
-        if (maxAgeSec > 0 && cc) {
-          const bodyText = await response.clone().text();
-          // For /api/schedule, only cache already-persisted D1 cacheHit responses so first-sync semantics remain intact.
-          const skipFreshScheduleWrite = path === '/api/schedule' && bodyText.includes('"cacheHit":false');
-          if (!skipFreshScheduleWrite) {
-            const dbCache = getDbPublicCache(env.DB);
-            if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
-              const nowMs = Date.now();
-              for (const [k, v] of dbCache.entries()) {
-                if (v.expiresAtMs <= nowMs) dbCache.delete(k);
-              }
-              if (dbCache.size >= PUBLIC_CACHE_MAX_ENTRIES) {
-                const oldestKey = dbCache.keys().next().value;
-                if (oldestKey !== undefined) dbCache.delete(oldestKey);
-              }
-            }
-            const ttlMs = Math.min(maxAgeSec * 1000, PUBLIC_CACHE_MAX_TTL_MS);
-            dbCache.set(cacheKey, {
-              body: bodyText,
-              status: response.status,
-              contentType: response.headers.get('Content-Type') ?? 'application/json; charset=utf-8',
-              cacheControl: cc,
-              expiresAtMs: Date.now() + ttlMs,
-            });
-          }
-        }
-      }
 
       return response;
     } catch (err) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ATTENDANCE_LAST_SYNC_KEY,
+  ATTENDANCE_SYNC_CURSOR_KEY,
   ATTENDANCE_QUEUE_KEY,
   enqueueAttendanceMutation,
   enqueueAttendanceMutations,
@@ -276,6 +277,7 @@ export const useAttendance = (): UseAttendanceResult => {
     writeStorage(STORAGE_KEY, []);
     writeStorage(ATTENDANCE_QUEUE_KEY, []);
     writeStorage(ATTENDANCE_LAST_SYNC_KEY, null);
+    writeStorage(ATTENDANCE_SYNC_CURSOR_KEY, null);
   }, []);
 
   return useMemo(() => ({

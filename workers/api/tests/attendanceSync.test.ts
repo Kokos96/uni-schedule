@@ -21,6 +21,7 @@ class MockAttendanceD1 {
   public user_devices = new Map<string, Record<string, unknown>>();
   public student_profiles = new Map<string, Record<string, unknown>>();
   public attendance_records = new Map<string, Record<string, unknown>>();
+  public attendance_sync_cursors = new Map<string, number>();
   public rate_limit_buckets = new Map<string, { count: number; reset_at: number }>();
 
   public prepare(sql: string): D1PreparedStatement {
@@ -45,12 +46,23 @@ class MockAttendanceD1 {
         } else if (norm.startsWith('SELECT id, user_id, revoked_at FROM user_devices WHERE token_hash = ?')) {
           const d = Array.from(db.user_devices.values()).find((x) => x.token_hash === bound[0]);
           if (d) results = [d];
-        } else if (norm.startsWith('SELECT lesson_id, lesson_date, status, updated_at, server_version, server_updated_at, device_id FROM attendance_records')) {
+        } else if (norm.startsWith('SELECT COALESCE(MAX(last_seq), 0) AS sync_seq')) {
           const userId = bound[0] as string;
+          results = [
+            {
+              sync_seq: db.attendance_sync_cursors.get(userId) ?? 0,
+              server_time: new Date().toISOString(),
+            },
+          ];
+        } else if (norm.startsWith('SELECT lesson_id, lesson_date, status, updated_at, server_version, server_updated_at')) {
+          const userId = bound[0] as string;
+          const hasSinceSeq = norm.includes('sync_seq > ?');
           const hasSince = norm.includes('server_updated_at > ?');
+          const sinceSeq = hasSinceSeq ? Number(bound[1]) : null;
           const since = hasSince ? (bound[1] as string) : null;
           results = Array.from(db.attendance_records.values()).filter((r) => {
             if (r.user_id !== userId) return false;
+            if (sinceSeq !== null && Number(r.sync_seq ?? 0) <= sinceSeq) return false;
             if (since && (r.server_updated_at as string) <= since) return false;
             return true;
           });
@@ -89,6 +101,10 @@ class MockAttendanceD1 {
         } else if (norm.startsWith('INSERT INTO student_profiles')) {
           db.student_profiles.set(bound[0] as string, { user_id: bound[0] });
           changes = 1;
+        } else if (norm.startsWith('INSERT INTO attendance_sync_cursors')) {
+          const userId = bound[0] as string;
+          db.attendance_sync_cursors.set(userId, (db.attendance_sync_cursors.get(userId) ?? 0) + 1);
+          changes = 1;
         } else if (norm.startsWith('INSERT INTO attendance_records')) {
           const [
             user_id,
@@ -96,10 +112,13 @@ class MockAttendanceD1 {
             lesson_date,
             status,
             updated_at,
-            server_updated_at,
+            _cursorUserId1,
             device_id,
+            _cursorUserId2,
             baseVersion,
-          ] = bound as [string, string, string, string, string, string, string, number | null];
+          ] = bound as [string, string, string, string, string, string, string, string, number | null];
+          const server_updated_at = new Date().toISOString();
+          const sync_seq = db.attendance_sync_cursors.get(user_id) ?? 1;
           const pk = `${user_id}::${lesson_id}::${lesson_date}`;
           const existing = db.attendance_records.get(pk);
           if (!existing) {
@@ -111,6 +130,7 @@ class MockAttendanceD1 {
               updated_at,
               server_version: 1,
               server_updated_at,
+              sync_seq,
               device_id,
             });
             changes = 1;
@@ -126,6 +146,7 @@ class MockAttendanceD1 {
               updated_at,
               server_version: (existing.server_version as number) + 1,
               server_updated_at,
+              sync_seq,
               device_id,
             });
             changes = 1;
@@ -138,6 +159,7 @@ class MockAttendanceD1 {
           meta: { duration: 0, changes, last_row_id: 0, served_by: 'mock', rows_read: 0, rows_written: changes, changed_db: changes > 0, size_after: 0 },
         };
       },
+      _sql: sql,
       async raw() {
         return [];
       },
@@ -147,7 +169,10 @@ class MockAttendanceD1 {
 
   public async batch(statements: D1PreparedStatement[]): Promise<D1Result[]> {
     const out: D1Result[] = [];
-    for (const s of statements) out.push(await s.run());
+    for (const s of statements) {
+      const sqlText = ((s as unknown as { _sql?: string })._sql ?? '').trim().toUpperCase();
+      out.push(sqlText.startsWith('SELECT') ? await s.all() : await s.run());
+    }
     return out;
   }
 }

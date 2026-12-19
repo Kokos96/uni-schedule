@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v43';
+const CACHE_VERSION = 'v46';
 const SHELL_CACHE = `rozklad-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `rozklad-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
@@ -19,7 +19,13 @@ const BUILD_PRECACHE_URLS = /* __PRECACHE_MANIFEST__ */ [];
 const BUILD_HASHES = /* __PRECACHE_HASHES__ */ {};
 
 async function fetchAndCacheStrict(cache, url) {
-  const response = await fetch(url, { cache: 'reload' });
+  // Vercel Preview can inject its toolbar into HTML after hashing.
+  // Ask only our QA alias for the original bytes. Keep every integrity check.
+  const previewHtml = self.location.origin === 'https://uni-schedule-staging-qa.vercel.app'
+    && (url === '/' || url.endsWith('.html'));
+  const response = await fetch(url, previewHtml
+    ? { cache: 'reload', headers: { 'x-vercel-skip-toolbar': '1' } }
+    : { cache: 'reload' });
   if (!response || !response.ok) {
     throw new Error(`Precache failed for ${url}: HTTP ${response ? response.status : 'network'}`);
   }

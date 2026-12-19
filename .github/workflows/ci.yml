@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'v5/**']
+    branches: [main, 'v5/**', 'v5.1/**']
 
 permissions:
   contents: read
@@ -15,15 +15,18 @@ concurrency:
 
 jobs:
   quality-gates:
-    name: Typecheck, Static Gate, Tests & Build (Node 22)
+    name: Typecheck, Static Gate, Tests, D1 Matrix & Build (Node 22)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js from .nvmrc
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -35,8 +38,15 @@ jobs:
         working-directory: workers/api
         run: npm ci
 
-      - name: Git whitespace & conflict marker check
-        run: git diff --check
+      - name: Git whitespace & conflict marker check (PR/commit range)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git diff --check "origin/${{ github.base_ref }}...HEAD"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            git diff --check HEAD~1..HEAD
+          else
+            git diff --check
+          fi
 
       - name: Static security & quality gate
         run: npm run lint:static
@@ -55,6 +65,9 @@ jobs:
 
       - name: Backend unit & integration tests
         run: npm run test:api
+
+      - name: Local Wrangler D1 & API integration matrix
+        run: node --test workers/api/tests/localApiMatrix.test.mjs workers/api/tests/localD1ConstraintsAndCron.test.mjs
 
       - name: Production frontend build
         run: npm run build

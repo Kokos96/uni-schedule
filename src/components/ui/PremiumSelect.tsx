@@ -1,3 +1,4 @@
+import { useSheetViewport } from '../../hooks/useSheetViewport';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -6,6 +7,11 @@ import { useAppReducedMotion } from '../../lib/motion';
 import { cn } from '../../utils/cn';
 import { isTopOverlay, popOverlay, pushOverlay } from '../../utils/overlayStack';
 import { useBottomSheetSwipe } from '../../hooks/useBottomSheetSwipe';
+
+function needsSheetLayout(): boolean {
+  return typeof window === 'undefined' || window.innerWidth < 768 ||
+    window.matchMedia('(pointer: coarse)').matches;
+}
 
 export interface PremiumSelectOption {
   value: string;
@@ -61,9 +67,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : true
-  );
+  const [isMobile, setIsMobile] = useState(needsSheetLayout);
   const [popoverRect, setPopoverRect] = useState<{
     top: number;
     left: number;
@@ -72,6 +76,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
     maxHeight: number;
   } | null>(null);
 
+  const frame = useSheetViewport(open && isMobile);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const listboxRef = useRef<HTMLDivElement | null>(null);
@@ -87,7 +92,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onResize = () => setIsMobile(window.innerWidth < 768);
+    const onResize = () => setIsMobile(needsSheetLayout());
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -242,7 +247,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
   const optionsListContent = (
     <>
       {searchable && (
-        <div className="border-b border-line/70 p-2.5">
+        <div className="shrink-0 border-b border-line/70 p-2.5">
           <div className="relative">
             <MagnifyingGlass
               weight="regular"
@@ -257,6 +262,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
+                if (listboxRef.current) listboxRef.current.scrollTop = 0;
                 setHighlightedIndex(0);
               }}
               onKeyDown={(e) => {
@@ -272,12 +278,16 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                 }
               }}
               placeholder={searchPlaceholder}
-              className="w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-8 text-[16px] leading-snug text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none md:text-sm"
+              className={cn('w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-8 text-[16px] leading-snug text-ink placeholder:text-ink-muted focus:border-amber focus:outline-none', !isMobile && 'md:text-sm')}
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onMouseDown={isMobile ? (event) => event.preventDefault() : undefined}
+                onClick={() => {
+                  setQuery('');
+                  searchInputRef.current?.focus({ preventScroll: true });
+                }}
                 aria-label="Очистити пошук"
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-ink-muted hover:text-ink"
               >
@@ -296,7 +306,8 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
         style={!isMobile && popoverRect ? { maxHeight: popoverRect.maxHeight } : undefined}
         className={cn(
           'overflow-y-auto overscroll-contain p-1.5',
-          isMobile ? 'max-h-[54dvh]' : ''
+          isMobile && 'min-h-0 max-h-[54dvh]',
+          isMobile && searchable && 'h-[54dvh]'
         )}
       >
         {loading ? (
@@ -320,6 +331,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                   type="button"
                   role="option"
                   aria-selected={isSelected}
+                  onMouseDown={isMobile ? (event) => event.preventDefault() : undefined}
                   onClick={() => handleSelect(opt.value)}
                   className={cn(
                     'flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors',
@@ -382,6 +394,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
             {open &&
               (isMobile ? (
                 <div
+                  ref={frame}
                   key={`${id}-sheet-root`}
                   className="fixed inset-0 z-[90] flex flex-col justify-end"
                 >
@@ -391,7 +404,7 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                     exit={{ opacity: 0 }}
                     transition={{ duration: reducedMotion ? 0.06 : 0.18 }}
                     onClick={() => setOpen(false)}
-                    className="absolute inset-0"
+                    className="fixed inset-0"
                     aria-hidden="true"
                   >
                     <motion.div
@@ -424,17 +437,17 @@ export const PremiumSelect: React.FC<PremiumSelectProps> = ({
                       aria-label={label}
                       style={{ y: swipe.y }}
                       {...swipe.sheetHandlers}
-                      className="relative w-full rounded-t-[24px] border-t border-line bg-surface-elevated pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.42)]"
+                      className="sheet-select relative flex max-h-[var(--sheet-room,100dvh)] w-full flex-col overflow-hidden rounded-t-[24px] border-t border-line bg-surface-elevated pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.42)]"
                     >
                     <div
                       data-sheet-drag-handle="true"
-                      className="flex touch-none justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing"
+                      className="flex shrink-0 touch-none justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing"
                     >
                       <span className="h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
                     </div>
                     <div
                       data-sheet-drag-handle="true"
-                      className="flex touch-none items-center justify-between gap-3 border-b border-line/70 px-4 pb-3 pt-1"
+                      className="flex shrink-0 touch-none items-center justify-between gap-3 border-b border-line/70 px-4 pb-3 pt-1"
                     >
                       <div className="min-w-0">
                         <h3 className="truncate font-serif text-base font-bold text-ink">

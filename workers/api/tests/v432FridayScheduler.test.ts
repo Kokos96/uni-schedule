@@ -100,7 +100,7 @@ describe('O1 (v4.3.2): Friday scheduler weekRes eligibility & per-group caching'
     // Friday 2026-11-27 10:00 Europe/Kyiv (08:00 UTC) — OUTSIDE 18:00 friday_time window
     await runNotificationCron(env, new Date('2026-11-27T08:00:00.000Z'));
     assert.equal(mock.getCounts().weekQueryCalls, 0, 'Must run 0 weekRes queries outside Friday window');
-    assert.equal(mock.getCounts().dayQueryCalls, 2, 'Day schedule cached once per unique group (2 groups for 10 subs)');
+    assert.equal(mock.getCounts().dayQueryCalls, 1, 'Day schedule batched across both groups (1 query for 10 subs across 2 groups, OMEGA-002)');
   });
 
   it('caches Friday weekRes SQL once per unique group inside the friday_time window (2 queries for 10 subs across 2 groups)', async () => {

@@ -26,6 +26,7 @@ export interface RemoteAttendanceRecord {
 
 export const ATTENDANCE_QUEUE_KEY = 'uni_schedule_attendance_queue_v1';
 export const ATTENDANCE_LAST_SYNC_KEY = 'uni_schedule_attendance_last_sync_v1';
+export const ATTENDANCE_SYNC_CURSOR_KEY = 'uni_schedule_attendance_sync_cursor_v1';
 
 export function toSyncStatus(status: AttendanceStatus | null): SyncAttendanceStatus {
   if (status === 'present') return 'attended';
@@ -258,7 +259,8 @@ let pendingFollowUpRecords: readonly AttendanceRecord[] | null = null;
 let activeSyncGeneration = 0;
 
 export type AttendanceSyncRunner = (
-  localRecords: readonly AttendanceRecord[]
+  localRecords: readonly AttendanceRecord[],
+  apiBaseUrlOverride?: string
 ) => Promise<AttendanceSyncResult>;
 
 let syncRunnerImpl: AttendanceSyncRunner = runAttendanceSync;
@@ -278,7 +280,8 @@ export function __setAttendanceSyncRunnerForTest(runner: AttendanceSyncRunner | 
  * so parallel `runAttendanceSync()` executions are structurally impossible.
  */
 export function syncAttendanceWithServer(
-  localRecords: readonly AttendanceRecord[]
+  localRecords: readonly AttendanceRecord[],
+  apiBaseUrlOverride?: string
 ): Promise<AttendanceSyncResult> {
   if (activeAttendanceSyncPromise) {
     pendingFollowUpRecords = localRecords;
@@ -298,19 +301,20 @@ export function syncAttendanceWithServer(
           }
           const nextRecords = pendingFollowUpRecords ?? localRecords;
           pendingFollowUpRecords = null;
-          return launchSingleFlightSync(nextRecords);
+          return launchSingleFlightSync(nextRecords, apiBaseUrlOverride);
         });
       pendingFollowUpPromise = followUp;
     }
     return pendingFollowUpPromise;
   }
-  return launchSingleFlightSync(localRecords);
+  return launchSingleFlightSync(localRecords, apiBaseUrlOverride);
 }
 
 function launchSingleFlightSync(
-  localRecords: readonly AttendanceRecord[]
+  localRecords: readonly AttendanceRecord[],
+  apiBaseUrlOverride?: string
 ): Promise<AttendanceSyncResult> {
-  const run = syncRunnerImpl(localRecords);
+  const run = syncRunnerImpl(localRecords, apiBaseUrlOverride);
   activeAttendanceSyncPromise = run;
   return run.finally(() => {
     if (activeAttendanceSyncPromise === run) {
@@ -320,9 +324,10 @@ function launchSingleFlightSync(
 }
 
 async function runAttendanceSync(
-  localRecords: readonly AttendanceRecord[]
+  localRecords: readonly AttendanceRecord[],
+  apiBaseUrlOverride?: string
 ): Promise<AttendanceSyncResult> {
-  const apiBaseUrl = getApiBaseUrl();
+  const apiBaseUrl = apiBaseUrlOverride ?? getApiBaseUrl();
   if (!apiBaseUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) {
     return {
       synced: false,
@@ -332,8 +337,30 @@ async function runAttendanceSync(
     };
   }
 
+  const auth = await ensureRegisteredDevice(apiBaseUrl);
   const pendingSnapshot = readPendingQueue();
   let lastSyncAt = readStorage<string | null>(ATTENDANCE_LAST_SYNC_KEY, null);
+  const rawSyncCursor = readStorage<unknown>(ATTENDANCE_SYNC_CURSOR_KEY, null);
+  let lastSyncSeq: number | null = null;
+  if (
+    rawSyncCursor &&
+    typeof rawSyncCursor === 'object' &&
+    'userId' in rawSyncCursor &&
+    'seq' in rawSyncCursor
+  ) {
+    const scoped = rawSyncCursor as { userId?: unknown; seq?: unknown };
+    if (scoped.userId === auth.userId && typeof scoped.seq === 'number' && Number.isInteger(scoped.seq) && scoped.seq >= 0) {
+      lastSyncSeq = scoped.seq;
+    } else if (scoped.userId !== auth.userId) {
+      // Account switched or device re-bound to a different user: force full resync for new account
+      lastSyncAt = null;
+      lastSyncSeq = null;
+      writeStorage(ATTENDANCE_LAST_SYNC_KEY, null);
+      writeStorage(ATTENDANCE_SYNC_CURSOR_KEY, null);
+    }
+  } else if (typeof rawSyncCursor === 'number' && Number.isInteger(rawSyncCursor) && rawSyncCursor >= 0) {
+    lastSyncSeq = rawSyncCursor;
+  }
 
   // If this is the very first sync and user has legacy local records, push them too
   const initialMutations: AttendanceMutation[] =
@@ -364,7 +391,6 @@ async function runAttendanceSync(
   // Always perform at least 1 pull request even when there are 0 outgoing mutations
   const requestBatches: AttendanceMutation[][] = batches.length > 0 ? batches : [[]];
 
-  const auth = await ensureRegisteredDevice(apiBaseUrl);
   const aggregatedRemoteMap = new Map<string, RemoteAttendanceRecord>();
   let anyBatchSucceeded = false;
 
@@ -379,6 +405,7 @@ async function runAttendanceSync(
       body: JSON.stringify({
         mutations: batch,
         lastSyncAt,
+        ...(lastSyncSeq !== null ? { lastSyncSeq } : {}),
       }),
     });
 
@@ -401,6 +428,7 @@ async function runAttendanceSync(
 
     const data = (await res.json()) as {
       serverTime: string;
+      syncCursor?: number;
       records: RemoteAttendanceRecord[];
     };
 
@@ -434,6 +462,14 @@ async function runAttendanceSync(
     writeStorage(ATTENDANCE_QUEUE_KEY, remainingQueue);
     writeStorage(ATTENDANCE_LAST_SYNC_KEY, data.serverTime);
     lastSyncAt = data.serverTime;
+    if (
+      typeof data.syncCursor === 'number' &&
+      Number.isInteger(data.syncCursor) &&
+      data.syncCursor >= 0
+    ) {
+      writeStorage(ATTENDANCE_SYNC_CURSOR_KEY, { userId: auth.userId, seq: data.syncCursor });
+      lastSyncSeq = data.syncCursor;
+    }
   }
 
   const finalRemainingQueue = readPendingQueue();
