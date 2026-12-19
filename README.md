@@ -115,7 +115,7 @@ Compare days side by side with the navigation always in reach.
 
 ### Release checks
 
-On **15 December 2026**, [v5.0.0 CI](https://github.com/Kokos96/uni-schedule/actions/runs/49539972549) passed **406/406 tests** (311 frontend and 95 backend, including SQLite). The [current workflow](.github/workflows/ci.yml) also checks types and builds the app.
+On **19 December 2026**, [v5.1.0 CI](https://github.com/Kokos96/uni-schedule/actions/runs/50541407879) passed **436/436 automated tests** (**318** frontend, **113** backend, and **5** D1 integration tests across **16** D1 migrations, `0001`–`0016`), with **SW46**, **0 detected production dependency vulnerabilities**, and **$0/month** infrastructure cost per the v5.1.0 release report. The [current workflow](.github/workflows/ci.yml) also checks types, static security gates, and the production build.
 
 ## Project history
 
@@ -128,6 +128,7 @@ On **15 December 2026**, [v5.0.0 CI](https://github.com/Kokos96/uni-schedule/act
 | v4.3.x · 2026-11-29 | Academic calendar and winter exams |
 | v4.4.0 · 2026-12-03 | Seasonal themes and winter animation |
 | v5.0.0 · 2026-12-15 | Cache integrity, import recovery and device management |
+| v5.1.0 · 2026-12-19 | Monotonic attendance sync cursor, batched Cron & offline queues, SW46 |
 
 <a name="develop"></a>
 
