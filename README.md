@@ -1,244 +1,171 @@
-<p align="right">
-  <strong>English</strong> · <a href="./README.uk.md">Українська</a>
-</p>
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="public/icons/icon-192.png" alt="Uni Schedule" width="96"></a></p>
 
-<p align="center">
-  <a href="https://uni-schedule-opal.vercel.app">
-    <img src="./docs/assets/github/hero-banner.png" alt="Uni Schedule — Offline-first university companion" width="100%" />
-  </a>
-</p>
+<h1 align="center">Uni Schedule</h1>
 
-<p align="center">
-  <a href="https://uni-schedule-opal.vercel.app"><strong>Live App</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0"><strong>Release v5.0.0</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./docs/v5/DOCUMENTATION_INDEX.md"><strong>Documentation</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./CHANGELOG.md"><strong>Changelog</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./SECURITY.md"><strong>Security</strong></a>
-</p>
+<p align="center"><strong>Your university timetable, exams and attendance, even offline</strong></p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/release-v5.0.0-d99b43?style=flat-square" alt="Release v5.0.0" />
-  <img src="https://img.shields.io/badge/tests-406%2F406%20passing-4a8c6f?style=flat-square" alt="406/406 tests passing" />
-  <img src="https://img.shields.io/badge/service%20worker-SW43-2b3444?style=flat-square" alt="Service Worker SW43" />
-  <img src="https://img.shields.io/badge/license-Proprietary-1f2633?style=flat-square" alt="Proprietary License" />
-</p>
+<p align="center"><a href="https://github.com/Kokos96/uni-schedule/releases/latest"><img src="docs/assets/github/release.svg" alt="Latest release" width="85"></a> <a href="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml"><img src="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main" width="132"></a> <a href="LICENSE"><img src="docs/assets/github/license.svg" alt="Proprietary" width="70"></a></p>
 
-**Uni Schedule** is an offline-first Progressive Web App for university timetables, exam sessions, attendance tracking, lesson notes, and deadlines. Built for daily student workflows where week parities, subgroup splits, department tracks, electives, and unstable campus connections make static timetable tables unreliable.
-
-> **Affiliation Notice:** Uni Schedule is an independent, non-commercial student project and is **not** an official product of Ivan Franko National University of Lviv (LNU). Official university portals (`lnu.edu.ua`, `dekanat.lnu.edu.ua`) remain the primary source of record.
+<p align="center"><strong>English</strong> · <a href="README.uk.md">Українська</a></p>
 
 ---
 
-## Contents
+## Overview
 
-1. [Visual Product Tour](#1-visual-product-tour)
-2. [Architecture](#2-architecture)
-3. [Technology Stack](#3-technology-stack)
-4. [Quality, Security & Verified Metrics](#4-quality-security--verified-metrics)
-5. [Installation & Local Development](#5-installation--local-development)
-6. [Project History](#6-project-history)
-7. [Documentation & Legal](#7-documentation--legal)
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Open Uni Schedule</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Releases</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Docs</a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/issues/new">Report an issue</a></p>
 
----
+**Where’s your next class? Is your subgroup meeting today?** Uni Schedule filters the university timetable for your group, electives and alternating weeks. Once you’ve loaded the schedule online, you can check the saved week on campus without a signal, mark attendance and keep notes beside each class.
 
-## 1. Visual Product Tour
+> Independent, non-commercial student project. Uni Schedule is unaffiliated with Ivan Franko National University of Lviv. Confirm changes on the [official university portal](https://dekanat.lnu.edu.ua/). The app interface is in Ukrainian.
 
-All screenshots below are unframed captures of the real **Uni Schedule `v5.0.0`** interface using synthetic demonstration data (no personal user data). Mobile views are captured in Chromium mobile emulation (`440×956 @ 3x DPR`); desktop views are captured at `1920×1080`.
-
-### 1.1. Daily & Weekly Schedule — Dark, Light & Seasonal Themes
-
-The core timetable supports alternating week parity, exact-date overrides, subgroup/department/elective/parallel-group filtering, quick attendance marking, and per-lesson notes. Students can switch between **Classic Dark**, **Classic Light**, and the optional **Winter Edition** theme:
-
-| Daily Schedule (Classic Dark) | Weekly Grid (Classic Dark) | Daily Schedule (Classic Light) |
-| --- | --- | --- |
-| ![Daily Schedule Dark](./docs/assets/github/screens/01-mobile-day-dark.png) | ![Weekly Schedule Dark](./docs/assets/github/screens/02-mobile-week-dark.png) | ![Daily Schedule Light](./docs/assets/github/screens/03-mobile-day-light.png) |
-
-### 1.2. Winter Theme, Academic Session & Deadlines
-
-The optional **Winter Edition** adapts colors and festive accents without altering timetable readability. The **Academic Calendar** tracks verified exams, credits, retakes, and holidays with cross-faculty isolation, while **Deadlines** keeps personal tasks and priorities locally on the device:
-
-| Winter Edition Theme | Academic Calendar & Winter Session | Deadlines & Priorities |
-| --- | --- | --- |
-| ![Winter Theme](./docs/assets/github/screens/04-mobile-day-winter.png) | ![Academic Calendar Session](./docs/assets/github/screens/05-mobile-session.png) | ![Deadlines View](./docs/assets/github/screens/06-mobile-deadlines.png) |
-
-### 1.3. Attendance Analytics & Directory
-
-**Attendance** calculates monthly and semester attendance rates with a configurable goal calculator (`50%–100%`). **Directory** indexes teachers, classrooms, and faculty session calendars for quick offline lookup:
-
-| Attendance & Goal Calculator | Directory (Teachers & Rooms) |
+| During the semester | What you can do |
 | --- | --- |
-| ![Attendance Analytics](./docs/assets/github/screens/07-mobile-stats.png) | ![Directory View](./docs/assets/github/screens/08-mobile-directory.png) |
+| **Schedule** | Switch from the current class to the whole week and check rooms or instructors. |
+| **Academic calendar** | See upcoming exams and mark completed assessments. |
+| **Attendance** | Track absences by month or semester against a personal goal. |
+| **Deadlines & notes** | Keep class notes with the lesson and review overdue assignments separately. |
+| **Offline use** | Reopen a cached schedule and reconnect to refresh it. |
+| **Device sync** | Link a second device to sync attendance when online. |
+| **Backups** | Export a JSON file and choose whether to merge or replace local data on import. |
+| **Appearance** | Follow the system theme or choose a light, dark or seasonal look. |
 
-### 1.4. Settings, Backup v3 & Device Management
+<a name="install"></a>
 
-**Settings** centralizes profile configuration, appearance, notifications, **Backup JSON v3** (`Merge` / `Replace` + `RecoverySafeMode`), split local vs. account-wide data clearing, linked device management (up to 10 devices), and in-app legal notices:
+## Install the app · PWA
 
-| Settings & Profile | Backup v3, Clear All & Legal |
-| --- | --- |
-| ![Settings View](./docs/assets/github/screens/09-mobile-settings.png) | ![Backup and Clear All](./docs/assets/github/screens/10-mobile-backup-devices.png) |
+[Open the app](https://uni-schedule-opal.vercel.app) or scan the code. Select your university and group while online, then wait for your first timetable to load.
 
-### 1.5. Desktop Workspace (`1920×1080`)
+<p align="left"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/install.png" alt="Scan to open Uni Schedule" width="104"></a> &nbsp; <img src="docs/assets/github/offline.svg" alt="Offline-first PWA" width="110"></p>
 
-On wider screens, Uni Schedule expands into a full-width weekly grid with persistent sidebar navigation, live status summary, and instant light/dark theme switching:
+- **iPhone / iPad** · Safari → Share → Add to Home Screen.
+- **Android** · Chrome → Menu → Install app or Add to Home screen.
+- **Desktop** · In Chrome or Edge, use the install icon in the address bar when available.
 
-**Classic Dark (`1920×1080`)**
+<p align="center"><a href="#tour">Tour</a> · <a href="#engineering">Engineering</a> · <a href="#develop">Development</a> · <a href="#resources">Resources</a></p>
 
-![Desktop Weekly Schedule Dark](./docs/assets/github/screens/11-desktop-week-dark.png)
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Your academic week, even offline." width="100%"></a></p>
 
-**Classic Light (`1920×1080`)**
+<a name="tour"></a>
 
-![Desktop Weekly Schedule Light](./docs/assets/github/screens/12-desktop-week-light.png)
+## A week in Uni Schedule
 
----
+Real v5.0.0 screens with sample data. Select any view to open it at full size.
 
-## 2. Architecture
+### Today and the week ahead
 
-Uni Schedule pairs a static offline-first PWA on **Vercel** with a zero-dependency **Cloudflare Workers** API and **Cloudflare D1** (SQLite 3). Notes and deadlines remain local-only in `localStorage`; pseudonymized profile settings, attendance, session completions, and Web Push subscriptions synchronize across devices.
+Check the room on your way to class, then look for a free afternoon.
 
-![Uni Schedule System Architecture](./docs/assets/github/architecture.svg)
+<p align="center"><a href="docs/assets/github/screens/01-mobile-day-dark.png"><img src="docs/assets/github/screens/01-mobile-day-dark.png" alt="Day in dark mode" width="47%"></a> <a href="docs/assets/github/screens/02-mobile-week-dark.png"><img src="docs/assets/github/screens/02-mobile-week-dark.png" alt="Weekly grid" width="47%"></a><br><em>Day in dark mode &nbsp;·&nbsp; Weekly grid</em></p>
+
+### The same day in a different light
+
+Compare the light theme with the optional winter palette.
+
+<p align="center"><a href="docs/assets/github/screens/03-mobile-day-light.png"><img src="docs/assets/github/screens/03-mobile-day-light.png" alt="Light" width="47%"></a> <a href="docs/assets/github/screens/04-mobile-day-winter.png"><img src="docs/assets/github/screens/04-mobile-day-winter.png" alt="Winter" width="47%"></a><br><em>Light &nbsp;·&nbsp; Winter</em></p>
+
+### From classes to exams
+
+Review the exam period, check open tasks and see how often you attended.
+
+<p align="center"><a href="docs/assets/github/screens/05-mobile-session.png"><img src="docs/assets/github/screens/05-mobile-session.png" alt="Exam calendar" width="31%"></a> <a href="docs/assets/github/screens/06-mobile-deadlines.png"><img src="docs/assets/github/screens/06-mobile-deadlines.png" alt="Deadlines" width="31%"></a> <a href="docs/assets/github/screens/07-mobile-stats.png"><img src="docs/assets/github/screens/07-mobile-stats.png" alt="Attendance" width="31%"></a><br><em>Exam calendar &nbsp;·&nbsp; Deadlines &nbsp;·&nbsp; Attendance</em></p>
+
+### Find and manage
+
+Look up an instructor, switch groups or make a backup before changing phones.
+
+<p align="center"><a href="docs/assets/github/screens/08-mobile-directory.png"><img src="docs/assets/github/screens/08-mobile-directory.png" alt="Directory" width="31%"></a> <a href="docs/assets/github/screens/09-mobile-settings.png"><img src="docs/assets/github/screens/09-mobile-settings.png" alt="Settings" width="31%"></a> <a href="docs/assets/github/screens/10-mobile-backup-devices.png"><img src="docs/assets/github/screens/10-mobile-backup-devices.png" alt="Backup and devices" width="31%"></a><br><em>Directory &nbsp;·&nbsp; Settings &nbsp;·&nbsp; Backup and devices</em></p>
+
+### Desktop
+
+Compare days side by side with the navigation always in reach.
+
+<a href="docs/assets/github/screens/11-desktop-week-dark.png"><img src="docs/assets/github/screens/11-desktop-week-dark.png" alt="Weekly schedule · Dark" width="100%"></a>
 
 <details>
-<summary><strong>Interactive Mermaid Architecture Diagram</strong></summary>
+<summary>Weekly schedule · Light</summary>
 
-```mermaid
-flowchart LR
-  subgraph Client["Client (Browser / iOS & Android PWA)"]
-    UI["React 18 + TS SPA"]
-    SW["Service Worker SW43\n(SHA-256 Precache + Tab Leases)"]
-    LS["localStorage & Backup v3\n(Notes, Deadlines, Scoped Cache v2)"]
-    UI <--> SW
-    UI <--> LS
-  end
-
-  subgraph Hosting["Static Edge (Vercel Hobby)"]
-    CDN["Static SPA + Strict CSP\n(SHA-256 scripts, HSTS, DENY)"]
-  end
-
-  subgraph EdgeAPI["Serverless API (Cloudflare Workers)"]
-    API["uni-schedule-api\n(Zero 3P Runtime Deps)"]
-    CACHE["In-Isolate Public Cache\n+ Hybrid Rate Limiter"]
-    CRON["Cron Trigger (*/5 * * * *)\n40 Subrequest Cap"]
-    API <--> CACHE
-  end
-
-  subgraph Data["Persistence & External"]
-    D1[("Cloudflare D1\nSQLite 3 · 13 Migrations")]
-    LNU["LNU Timetable Portal\n& Offline .doc Importer"]
-    PUSH["Web Push Providers\n(APNs · FCM · Autopush)"]
-  end
-
-  SW -->|"HTTPS"| CDN
-  UI <-->|"REST JSON (Bearer Token)"| API
-  API <--> D1
-  API --> LNU
-  CRON <--> D1
-  CRON -->|"VAPID"| PUSH
-```
+<a href="docs/assets/github/screens/12-desktop-week-light.png"><img src="docs/assets/github/screens/12-desktop-week-light.png" alt="Weekly schedule · Light" width="100%"></a>
 
 </details>
 
----
+<a name="engineering"></a>
 
-## 3. Technology Stack
+## Engineering decisions
 
-<p>
-  <img src="https://img.shields.io/badge/React-18.3-20232a?style=flat-square&logo=react&logoColor=61dafb" alt="React 18.3" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-1f2a3c?style=flat-square&logo=typescript&logoColor=3178c6" alt="TypeScript 5.9" />
-  <img src="https://img.shields.io/badge/Vite-8.4-1f2433?style=flat-square&logo=vite&logoColor=bd34fe" alt="Vite 8.4" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-16222c?style=flat-square&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS 3.4" />
-  <img src="https://img.shields.io/badge/Framer_Motion-11-1d1e26?style=flat-square&logo=framer&logoColor=ffffff" alt="Framer Motion 11" />
-  <img src="https://img.shields.io/badge/Cloudflare_Workers-Edge_API-241d17?style=flat-square&logo=cloudflareworkers&logoColor=f38020" alt="Cloudflare Workers" />
-  <img src="https://img.shields.io/badge/Cloudflare_D1-SQLite_3-1d242e?style=flat-square&logo=sqlite&logoColor=4ea9e8" alt="Cloudflare D1 SQLite 3" />
-  <img src="https://img.shields.io/badge/Vercel-Hobby_Edge-111111?style=flat-square&logo=vercel&logoColor=ffffff" alt="Vercel" />
-  <img src="https://img.shields.io/badge/Node.js-22.23.5-1b261e?style=flat-square&logo=nodedotjs&logoColor=5fa04e" alt="Node.js 22.23.5" />
-  <img src="https://img.shields.io/badge/GitHub_Actions-CI-1b2029?style=flat-square&logo=githubactions&logoColor=2088ff" alt="GitHub Actions" />
-</p>
+**What travels between devices?** Attendance and completed assessments sync through the API. Notes, deadlines and appearance settings stay in the browser. Export a backup before changing devices or clearing site data.
 
-- **Frontend:** React 18, TypeScript 5.9, Vite 8 (Rolldown), Tailwind CSS, Framer Motion, Phosphor Icons, custom Service Worker (`SW43`) with `SHA-256` precache verification and live-tab asset leases.
-- **Backend & Storage:** Cloudflare Workers (zero third-party runtime npm dependencies), Cloudflare D1 (SQLite 3, 13 additive migrations `0001`–`0013`, Time Travel recovery), VAPID Web Push.
-- **Verification:** Native `node:test` + `tsx`, Real SQLite 3 D1 harness, static security/quality gate (`155` files), and GitHub Actions CI.
+<a href="docs/assets/github/architecture.svg"><img src="docs/assets/github/architecture.svg" alt="Vercel serves the PWA. The Worker API connects it to D1 and scheduled Web Push." width="100%"></a>
 
----
+- [**Offline updates**](public/sw.js) · The service worker checks precached files against SHA-256 hashes. Separate cache revisions keep old tabs from losing modules during an update.
+- [**Academic data**](src/integrations/universities/lnu) · The LNU adapter translates timetable data into classes the app can filter. Validated calendar imports supply exam dates.
+- [**Serverless API**](workers/api/src/index.ts) · Workers cache public responses to reduce repeated database reads under free-tier limits. [D1 migrations](workers/api/migrations) track schema changes.
+- [**Reminders**](workers/api/src/push/scheduler.ts) · Scheduled jobs check for due reminders and send Web Push to subscribed devices even when the app is closed.
+- **Recovery** · An import journal keeps a snapshot during restore. If recovery stalls, a dedicated screen lets you retry before normal writes resume.
 
-## 4. Quality, Security & Verified Metrics
+### Technology
 
-Verified on release **`v5.0.0`** (`7f3434b8`, `2026-12-15`):
+| Layer | Purpose |
+| --- | --- |
+| <img src="docs/assets/github/marks/react.svg" alt="React" width="18"> <img src="docs/assets/github/marks/typescript.svg" alt="TypeScript" width="18"> Frontend | React and TypeScript for views, Tailwind CSS for layout and Framer Motion for transitions. |
+| <img src="docs/assets/github/marks/cloudflare.svg" alt="cloudflare" width="18"> Backend | Cloudflare Workers handle API requests and scheduled jobs. |
+| <img src="docs/assets/github/marks/sqlite.svg" alt="sqlite" width="18"> Database | Cloudflare D1 stores synced records in SQLite tables. |
+| <img src="docs/assets/github/marks/vercel.svg" alt="vercel" width="18"> Hosting | Vercel serves the app shell and static assets. |
+| <img src="docs/assets/github/marks/githubactions.svg" alt="githubactions" width="18"> Testing | GitHub Actions runs Node tests, SQLite checks and the production build. |
+| <img src="docs/assets/github/marks/vite.svg" alt="vite" width="18"> Tooling | Vite builds the frontend. Wrangler runs the Worker locally. |
 
-| Metric | Verified Value | Reference |
-| --- | --- | --- |
-| **Automated Tests** | **`406 / 406` PASS** (`311` frontend + `95` backend/SQLite) | [CI Run #49539972549](https://github.com/Kokos96/uni-schedule/actions/runs/49539972549) |
-| **Audit Findings** | **`63 / 64` verified** + **`1` accepted risk** (`V5-005`) | [`docs/v5/defect-registry.json`](./docs/v5/defect-registry.json) |
-| **D1 Migrations** | **`13`** additive migrations (`0001`–`0013`), `8.50 MB` DB | [`workers/api/migrations/`](./workers/api/migrations) |
-| **Academic Events** | **`3,657`** total (**`+423`** validated U59 import) | [`docs/v5/ACADEMIC_COVERAGE_MATRIX.md`](./docs/v5/ACADEMIC_COVERAGE_MATRIX.md) |
-| **Entry JS Bundle** | **`108.49 kB` gzip** (`394.33 kB` raw) | [`docs/v5/BUNDLE_ANALYSIS.md`](./docs/v5/BUNDLE_ANALYSIS.md) |
-| **Production Advisories** | **`0`** (`npm audit --omit=dev`, root & `workers/api`) | Lockfile audit |
-| **Infrastructure Cost** | **`$0 / month`** at release (Cloudflare Free + Vercel Hobby) | [`docs/v5/FREE_TIER_CAPACITY_REPORT.md`](./docs/v5/FREE_TIER_CAPACITY_REPORT.md) |
+### Release checks
 
-- **Security controls:** Strict `Content-Security-Policy` with `SHA-256` script hashes (`0` `'unsafe-inline'`), HSTS preload, `X-Frame-Options: DENY`, fail-closed `TOKEN_PEPPER`, `WHERE user_id = ?` SQL isolation, atomic 10-device cap, and monotonic LWW tombstones for account-wide clearing.
-- **Release & rollback hygiene:** Service Worker upgrade/rollback lifecycle was physically verified on iPhone staging (`SW39 → SW40 → SW41 → SW42`); production `SW43` was verified via automated tests, Remote CI, and live HTTP/API/SW smoke checks. Emergency rollback uses a compatible rollback artifact with a fresh SW revision (`SW44+`) — never raw historical `SW39`.
-- **Capacity & residual risk note:** Free Tier capacity numbers are an analytical model rather than a provider SLA. Warm-start frontend performance regression (`V5-005`) is explicitly tracked as `ACCEPTED_RISK`.
+On **19 December 2026**, [v5.1.0 CI](https://github.com/Kokos96/uni-schedule/actions/runs/50541407879) passed **436/436 automated tests** (**318** frontend, **113** backend, and **5** D1 integration tests across **16** D1 migrations, `0001`–`0016`), with **SW46**, **0 detected production dependency vulnerabilities**, and **$0/month** infrastructure cost per the v5.1.0 release report. The [current workflow](.github/workflows/ci.yml) also checks types, static security gates, and the production build.
 
----
+## Project history
 
-## 5. Installation & Local Development
+| Milestone | What changed |
+| --- | --- |
+| v1 · 2026-09-03 | Group filters and monthly attendance |
+| v2 · 2026-11-13 | Graphite Glass, the desktop grid and offline PWA |
+| v3 · 2026-11-19 | Workers, D1 and attendance sync |
+| v4 · 2026-11-25 | University timetables and academic profiles |
+| v4.3.x · 2026-11-29 | Academic calendar and winter exams |
+| v4.4.0 · 2026-12-03 | Seasonal themes and winter animation |
+| v5.0.0 · 2026-12-15 | Cache integrity, import recovery and device management |
+| v5.1.0 · 2026-12-19 | Monotonic attendance sync cursor, batched Cron & offline queues, SW46 |
 
-### Install as a PWA
-Open **[https://uni-schedule-opal.vercel.app](https://uni-schedule-opal.vercel.app)**:
-- **iOS (Safari):** Tap **Share** (`↑`) → **Add to Home Screen**.
-- **Android (Chrome):** Menu (`⋮`) → **Install app**.
-- **Desktop (Chrome / Edge):** Click the **Install** icon in the address bar.
+<a name="develop"></a>
 
-### Local Setup
-Requires **Node.js `22.23.5`** (see [`.nvmrc`](./.nvmrc)):
+## Local development
 
-```bash
+For [authorized contributors](CONTRIBUTING.md). Use [Node.js 22.23.5](.nvmrc) and npm from the repository root.
+
+~~~bash
 npm ci
 npm --prefix workers/api ci
+~~~
 
-# Full verification (typechecks, static gate, 406 tests, production build)
-npm run check:all
+**Terminal 1** · For API features, configure local development secrets in an untracked `workers/api/.dev.vars` file. Use a development-only `TOKEN_PEPPER` and a local D1 database.
 
-# Local dev servers
-npm run dev
+~~~bash
+npm --prefix workers/api run db:migrate:local
 npm --prefix workers/api run dev
-```
+~~~
+
+**Terminal 2** · Set `VITE_API_BASE_URL` in `.env.local` to the local origin printed by Wrangler. Start the frontend and open the URL Vite prints.
+
+~~~bash
+npm run dev
+~~~
+
+Run `npm run check:all` for type checks, static checks, tests and a production build. Use `npm run build` to build the frontend separately.
+
+<a name="resources"></a>
+
+## Documentation and support
+
+[Documentation](docs/v5/DOCUMENTATION_INDEX.md) · [Architecture](#engineering) · [Testing](docs/TESTING.md) · [Known issues](docs/KNOWN_ISSUES.md)
+
+[Changelog](CHANGELOG.md) · [Releases](https://github.com/Kokos96/uni-schedule/releases) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md)
+
+[Privacy](PRIVACY.md) · [Terms](TERMS.md) · [Proprietary license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Icons](docs/assets/github/marks/README.md)
 
 ---
 
-## 6. Project History
-
-- **`2026-12-15` · `v5.0.0` (Final Architecture & Quality Release):** Security hardening (CSP SHA-256, fail-closed `TOKEN_PEPPER`), Free Tier optimization (`$0/mo`), migrations `0012`/`0013`, `+423` academic events, Backup v3 + `RecoverySafeMode`, split local/account Clear All, 10-device management, `SW43`, legal & documentation suite.
-- **`2026-12-07` · `v4.4.2` (Final Winter Polish):** Native direct-manipulation bottom-sheet swipe gestures and adaptive winter splash (`SW39`).
-- **`2026-12-05` · `v4.4.1`:** Schedule stability fixes and winter theme refinements (`SW36`).
-- **`2026-12-03` · `v4.4.0` / `v4.4.0.1`:** Christmas Signature Edition seasonal theme engine and stabilization hotfix.
-- **`2026-11-29` · `v4.3.x`:** Academic Calendar & Winter Session (`0011`), release communication catalog (`0010`), electives & parallel groups.
-- **`2026-11-25` · `v4.0.0` (`16a1199`):** Native mobile experience, live university timetable integration, and academic profiles.
-- **`2026-11-19` · `v3.0.0` (`61f4cac`):** Cloudflare Workers + D1 serverless backend, multi-device attendance sync, and Web Push foundation.
-- **`2026-11-13` · `v2.0.0` (Graphite Glass Redesign, `81943de`):** Graphite Glass design system, responsive desktop `WeekGrid` + `SidebarNav`, deadlines, directory, stats charts, offline PWA Service Worker, backup portability, and initial domain test suite.
-- **`2026-09-03` · `v1` (Initial Foundation, `92639bd`):** First React + TypeScript student schedule app with department and elective filtering, date picker, campus room addresses, and monthly attendance statistics.
-
----
-
-## 7. Documentation & Legal
-
-| Technical Documentation | Governance & Legal |
-| --- | --- |
-| [Documentation Index](./docs/v5/DOCUMENTATION_INDEX.md) | [License (Proprietary)](./LICENSE) |
-| [Final Production Release Plan](./docs/v5/FINAL_PRODUCTION_RELEASE_PLAN.md) | [Copyright & Authorship](./COPYRIGHT.md) |
-| [Free Tier Capacity Report](./docs/v5/FREE_TIER_CAPACITY_REPORT.md) | [Privacy Policy (Ukrainian)](./PRIVACY.md) |
-| [Independent Security Report](./docs/v5/INDEPENDENT_SECURITY_REPORT.md) | [Terms of Use (Ukrainian)](./TERMS.md) |
-| [Known Issues & Limitations](./docs/KNOWN_ISSUES.md) | [Third-Party Notices](./THIRD_PARTY_NOTICES.md) |
-| [Testing Guide](./docs/TESTING.md) | [Contributing](./CONTRIBUTING.md) · [Security Policy](./SECURITY.md) · [Support](./SUPPORT.md) |
-
----
-
-<p align="center">
-  <img src="./docs/assets/github/k96-labs-wordmark.svg" alt="K96 Labs" height="22" /><br /><br />
-  <strong>Designed &amp; Engineered by K96 Labs</strong><br />
-  © 2026 K96 Labs. All rights reserved.<br />
-  <sub>K96 Labs is a personal author brand of an independent developer (Костянтин Чорний / Kokos96), not a registered legal entity.</sub>
-</p>
+<p align="center"><a href="https://github.com/Kokos96"><img src="docs/assets/github/k96-labs-wordmark.svg" alt="K96 Labs" width="204"></a><br>Designed &amp; Engineered by K96 Labs · <a href="https://github.com/Kokos96">@Kokos96</a><br><a href="COPYRIGHT.md">© 2026 K96 Labs. All rights reserved.</a></p>

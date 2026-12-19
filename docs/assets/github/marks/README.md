@@ -1,0 +1,1 @@
+Monochrome paths from [Simple Icons v14](https://github.com/simple-icons/simple-icons/tree/14.15.0/icons), [CC0](https://github.com/simple-icons/simple-icons/blob/14.15.0/LICENSE.md). Brand names and trademarks belong to their respective owners. Used for identification only. [Brand guidance](https://simpleicons.org/disclaimer/).
