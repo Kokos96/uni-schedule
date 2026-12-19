@@ -29,6 +29,12 @@ async function fetchAndCacheStrict(cache, url) {
   if (!response || !response.ok) {
     throw new Error(`Precache failed for ${url}: HTTP ${response ? response.status : 'network'}`);
   }
+  await validateBytes(response, url);
+  await cache.put(url, response);
+  return response;
+}
+
+async function validateBytes(response, url) {
   const expected = BUILD_HASHES[url];
   if (!expected || response.redirected || response.status !== 200) {
     throw new Error('Precache failed for ' + url);
@@ -37,8 +43,32 @@ async function fetchAndCacheStrict(cache, url) {
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const actual = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
   if (actual !== expected) throw new Error('Precache failed integrity for ' + url);
-  await cache.put(url, response);
-  return response;
+}
+
+// The hash covers the body, but module loading also depends on the MIME type.
+async function validCached(response, path) {
+  if (!response) return false;
+  const mime = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (path.endsWith('.js') && !/^(application|text)\/(javascript|ecmascript)$/.test(mime)) return false;
+  if (path.endsWith('.css') && mime !== 'text/css') return false;
+  if ((path === '/' || path.endsWith('.html')) && mime !== 'text/html') return false;
+  try {
+    await validateBytes(response, path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Only the boot graph linked by trusted HTML is hashed on a readiness probe.
+async function bootReady(shell, assets) {
+  if (!BUILD_HASHES['/index.html']) return true;
+  const index = await shell.match('/index.html');
+  if (!(await validCached(index, '/index.html'))) return false;
+  const linked = [...(await index.text()).matchAll(/(?:src|href)=["'](\/assets\/[^"'?#]+\.(?:js|css))["']/g)];
+  return (await Promise.all(linked.map(async ([, path]) =>
+    validCached(await assets.match(path, { ignoreVary: true }), path)
+  ))).every(Boolean);
 }
 
 self.addEventListener('install', (event) => {
@@ -129,7 +159,7 @@ self.addEventListener('message', (event) => {
   if (event.data.type === 'CHECK_OFFLINE_READY') {
     const port = event.ports && event.ports[0];
     if (!port) return;
-    (async () => {
+    const probe = (async () => {
       try {
         const shellCache = await caches.open(SHELL_CACHE);
         const assetCache = await caches.open(ASSET_CACHE);
@@ -154,7 +184,7 @@ self.addEventListener('message', (event) => {
             : expectedList.filter((u) => cachedPathnames.has(u)).length;
         const assetsOk = expectedAssets === 0 ? true : cachedAssets >= expectedAssets;
         port.postMessage({
-          ready: hasIndex && assetsOk,
+          ready: hasIndex && assetsOk && await bootReady(shellCache, assetCache),
           version: CACHE_VERSION,
           cachedAssets,
           expectedAssets,
@@ -163,6 +193,7 @@ self.addEventListener('message', (event) => {
         port.postMessage({ ready: false, version: CACHE_VERSION, cachedAssets: 0, expectedAssets: 0 });
       }
     })();
+    event.waitUntil?.(probe);
   }
 });
 
@@ -188,11 +219,11 @@ async function handleNavigation(request, event) {
   const shellCache = await caches.open(SHELL_CACHE);
   const cachedFallback = async () => {
     const exactMatch = await shellCache.match(request);
-    if (exactMatch) return exactMatch;
+    if (exactMatch && await validCached(exactMatch, '/index.html')) return exactMatch;
     const indexMatch = await shellCache.match('/index.html');
-    if (indexMatch) return indexMatch;
+    if (await validCached(indexMatch, '/index.html')) return indexMatch;
     const rootMatch = await shellCache.match('/');
-    if (rootMatch) return rootMatch;
+    if (await validCached(rootMatch, '/')) return rootMatch;
     const offlineFallback = await shellCache.match(OFFLINE_URL);
     if (offlineFallback) return offlineFallback;
     return new Response('Offline', {
@@ -229,6 +260,18 @@ async function cacheFirst(request, cacheName) {
     ? (await cache.match(request, { ignoreVary: true })) ||
       (await cache.match(url.pathname, { ignoreVary: true }))
     : await cache.match(request);
+  if (isSameOriginStaticAsset && BUILD_HASHES[url.pathname] && /\.(js|css)$/.test(url.pathname)) {
+    // Never serve an invalid module or replace it with bytes from another release.
+    if (await validCached(cached, url.pathname)) return cached;
+    const repaired = await fetch(url.pathname, { cache: 'reload' });
+    if (!(await validCached(repaired, url.pathname))) return Response.error();
+    try {
+      await cache.put(url.pathname, repaired.clone());
+    } catch {
+      // Storage pressure must not prevent a verified online launch.
+    }
+    return repaired;
+  }
   if (cached) {
     return cached;
   }
