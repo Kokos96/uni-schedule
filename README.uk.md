@@ -1,10 +1,18 @@
-<p align="center"><a href="README.md">English</a> · <strong>Українська</strong></p>
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="public/icons/icon-192.png" alt="Uni Schedule" width="96"></a></p>
 
-<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Навчальний тиждень навіть без інтернету" width="100%"></a></p>
+<h1 align="center">Uni Schedule</h1>
 
-<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Відкрити застосунок</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Релізи</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Довідка</a> · <a href="https://github.com/Kokos96/uni-schedule/issues/new">Звіт про помилку</a></p>
+<p align="center"><strong>Розклад пар, сесія та відвідуваність навіть без інтернету</strong></p>
 
 <p align="center"><a href="https://github.com/Kokos96/uni-schedule/releases/latest"><img src="docs/assets/github/release.svg" alt="Останній реліз" width="85"></a> <a href="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml"><img src="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI для main" width="132"></a> <a href="LICENSE"><img src="docs/assets/github/license.svg" alt="Пропрієтарна ліцензія" width="70"></a></p>
+
+<p align="center"><a href="README.md">English</a> · <strong>Українська</strong></p>
+
+---
+
+## Огляд
+
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Відкрити застосунок</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Релізи</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Довідка</a> · <a href="https://github.com/Kokos96/uni-schedule/issues/new">Звіт про помилку</a></p>
 
 **Де наступна пара? Чи є сьогодні заняття у вашої підгрупи?** Uni Schedule добирає заняття за групою, вибірковими дисциплінами та чергуванням тижнів. Завантажте розклад онлайн один раз, щоб навіть без зв’язку переглядати збережений тиждень, позначати присутність і записувати нотатки до пар.
 
@@ -34,6 +42,8 @@
 - **Комп’ютер** · У Chrome або Edge натисніть значок встановлення в адресному рядку, якщо він доступний.
 
 <p align="center"><a href="#tour">Огляд</a> · <a href="#engineering">Архітектура</a> · <a href="#develop">Розробка</a> · <a href="#resources">Матеріали</a></p>
+
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Навчальний тиждень навіть без інтернету" width="100%"></a></p>
 
 <a name="tour"></a>
 

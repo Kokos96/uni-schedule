@@ -1,10 +1,18 @@
-<p align="center"><strong>English</strong> · <a href="README.uk.md">Українська</a></p>
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="public/icons/icon-192.png" alt="Uni Schedule" width="96"></a></p>
 
-<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Your academic week, even offline." width="100%"></a></p>
+<h1 align="center">Uni Schedule</h1>
 
-<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Open Uni Schedule</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Releases</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Docs</a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/issues/new">Report an issue</a></p>
+<p align="center"><strong>Your university timetable, exams and attendance, even offline</strong></p>
 
 <p align="center"><a href="https://github.com/Kokos96/uni-schedule/releases/latest"><img src="docs/assets/github/release.svg" alt="Latest release" width="85"></a> <a href="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml"><img src="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main" width="132"></a> <a href="LICENSE"><img src="docs/assets/github/license.svg" alt="Proprietary" width="70"></a></p>
+
+<p align="center"><strong>English</strong> · <a href="README.uk.md">Українська</a></p>
+
+---
+
+## Overview
+
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Open Uni Schedule</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Releases</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Docs</a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/issues/new">Report an issue</a></p>
 
 **Where’s your next class? Is your subgroup meeting today?** Uni Schedule filters the university timetable for your group, electives and alternating weeks. Once you’ve loaded the schedule online, you can check the saved week on campus without a signal, mark attendance and keep notes beside each class.
 
@@ -34,6 +42,8 @@
 - **Desktop** · In Chrome or Edge, use the install icon in the address bar when available.
 
 <p align="center"><a href="#tour">Tour</a> · <a href="#engineering">Engineering</a> · <a href="#develop">Development</a> · <a href="#resources">Resources</a></p>
+
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Your academic week, even offline." width="100%"></a></p>
 
 <a name="tour"></a>
 
