@@ -1,244 +1,160 @@
-<p align="right">
-  <a href="./README.md">English</a> · <strong>Українська</strong>
-</p>
+<p align="center"><a href="README.md">English</a> · <strong>Українська</strong></p>
 
-<p align="center">
-  <a href="https://uni-schedule-opal.vercel.app">
-    <img src="./docs/assets/github/hero-banner.png" alt="Uni Schedule — Офлайн-орієнтований університетський застосунок" width="100%" />
-  </a>
-</p>
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/hero-banner.png" alt="Uni Schedule — Навчальний тиждень навіть без інтернету" width="100%"></a></p>
 
-<p align="center">
-  <a href="https://uni-schedule-opal.vercel.app"><strong>Відкрити застосунок</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Kokos96/uni-schedule/releases/tag/v5.0.0"><strong>Реліз v5.0.0</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./docs/v5/DOCUMENTATION_INDEX.md"><strong>Документація</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./CHANGELOG.md"><strong>Історія змін</strong></a>
-  &nbsp;·&nbsp;
-  <a href="./SECURITY.md"><strong>Безпека</strong></a>
-</p>
+<p align="center"><a href="https://uni-schedule-opal.vercel.app"><strong>Відкрити застосунок</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Kokos96/uni-schedule/releases">Релізи</a> &nbsp;·&nbsp; <a href="docs/v5/DOCUMENTATION_INDEX.md">Довідка</a> · <a href="https://github.com/Kokos96/uni-schedule/issues/new">Звіт про помилку</a></p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/release-v5.0.0-d99b43?style=flat-square" alt="Реліз v5.0.0" />
-  <img src="https://img.shields.io/badge/tests-406%2F406%20passing-4a8c6f?style=flat-square" alt="406/406 тестів пройдено" />
-  <img src="https://img.shields.io/badge/service%20worker-SW43-2b3444?style=flat-square" alt="Service Worker SW43" />
-  <img src="https://img.shields.io/badge/license-Proprietary-1f2633?style=flat-square" alt="Пропрієтарна ліцензія" />
-</p>
+<p align="center"><a href="https://github.com/Kokos96/uni-schedule/releases/latest"><img src="docs/assets/github/release.svg" alt="Останній реліз" width="85"></a> <a href="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml"><img src="https://github.com/Kokos96/uni-schedule/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI для main" width="132"></a> <a href="LICENSE"><img src="docs/assets/github/license.svg" alt="Пропрієтарна ліцензія" width="70"></a></p>
 
-**Uni Schedule** — офлайн-орієнтований PWA-застосунок для університетського розкладу, зимової сесії, обліку відвідуваності, нотаток до пар та дедлайнів. Створений для щоденного навчання в умовах змінного чисельника/знаменника, підгруп, кафедр, вибіркових дисциплін і нестабільного зв’язку в аудиторіях.
+**Де наступна пара? Чи є сьогодні заняття у вашої підгрупи?** Uni Schedule добирає заняття за групою, вибірковими дисциплінами та чергуванням тижнів. Завантажте розклад онлайн один раз, щоб навіть без зв’язку переглядати збережений тиждень, позначати присутність і записувати нотатки до пар.
 
-> **Дисклеймер:** Uni Schedule — незалежний некомерційний студентський проєкт. Застосунок **не є офіційним продуктом** Львівського національного університету імені Івана Франка (ЛНУ). Офіційним джерелом розкладу та графіків сесії залишається портал університету (`lnu.edu.ua`, `dekanat.lnu.edu.ua`).
+> Незалежний некомерційний студентський проєкт. Uni Schedule не є офіційним продуктом Львівського національного університету імені Івана Франка. Зміни звіряйте на [порталі університету](https://dekanat.lnu.edu.ua/).
 
----
-
-## Зміст
-
-1. [Візуальний тур по екранах застосунку](#1-візуальний-тур-по-екранах-застосунку)
-2. [Архітектура](#2-архітектура)
-3. [Технологічний стек](#3-технологічний-стек)
-4. [Якість, безпека та підтверджені метрики](#4-якість-безпека-та-підтверджені-метрики)
-5. [Встановлення та локальна розробка](#5-встановлення-та-локальна-розробка)
-6. [Історія розвитку](#6-історія-розвитку)
-7. [Документація та юридичні документи](#7-документація-та-юридичні-документи)
-
----
-
-## 1. Візуальний тур по екранах застосунку
-
-Нижче наведено окремі реальні скриншоти інтерфейсу **Uni Schedule `v5.0.0`** без рамок пристроїв із синтетичними демонстраційними даними (без персональних даних користувачів). Мобільні екрани знято у Chromium mobile emulation (`440×956 @ 3x DPR`); десктопні екрани — у роздільності `1920×1080`.
-
-### 1.1. Денний і тижневий розклад — темна та світла теми
-
-Основний розклад підтримує парність тижнів, точні дати, фільтрацію за підгрупами, кафедрами, вибірковими й паралельними групами, швидке відмічання відвідуваності та нотатки до кожної пари. Доступні **стандартна темна**, **світла** та опційна **зимова** теми:
-
-| Денний розклад (Темна тема) | Тижневий розклад (Темна тема) | Денний розклад (Світла тема) |
-| --- | --- | --- |
-| ![Денний розклад темна тема](./docs/assets/github/screens/01-mobile-day-dark.png) | ![Тижневий розклад темна тема](./docs/assets/github/screens/02-mobile-week-dark.png) | ![Денний розклад світла тема](./docs/assets/github/screens/03-mobile-day-light.png) |
-
-### 1.2. Зимова тема, академічний календар і дедлайни
-
-Опційна **зимова тема** додає сезонні акценти без втрати читабельності розкладу. **Академічний календар** відображає підтверджені заліки, іспити, перескладання й канікули з міжфакультетською ізоляцією, а розділ **Дедлайни** зберігає особисті завдання та пріоритети локально на пристрої:
-
-| Зимова тема оформлення | Академічний календар і сесія | Дедлайни та пріоритети |
-| --- | --- | --- |
-| ![Зимова тема](./docs/assets/github/screens/04-mobile-day-winter.png) | ![Академічний календар і сесія](./docs/assets/github/screens/05-mobile-session.png) | ![Дедлайни](./docs/assets/github/screens/06-mobile-deadlines.png) |
-
-### 1.3. Статистика відвідуваності та довідник
-
-**Статистика** обчислює місячний і семестровий відсоток відвідуваності з калькулятором цілі (`50%–100%`). **Довідник** об’єднує викладачів, аудиторії та календар сесії для швидкого офлайн-пошуку:
-
-| Відвідуваність та калькулятор цілі | Довідник (викладачі й аудиторії) |
+| Упродовж семестру | Що можна зробити |
 | --- | --- |
-| ![Статистика відвідуваності](./docs/assets/github/screens/07-mobile-stats.png) | ![Довідник](./docs/assets/github/screens/08-mobile-directory.png) |
+| **Розклад** | Перейдіть від поточної пари до всього тижня, знайдіть аудиторію чи викладача. |
+| **Календар** | Переглядайте майбутні іспити й позначайте отримані заліки. |
+| **Відвідуваність** | Порівнюйте результат за місяць або семестр із власною ціллю. |
+| **Дедлайни й нотатки** | Зберігайте записи біля пари й окремо переглядайте прострочені завдання. |
+| **Офлайн** | Відкривайте збережений розклад і оновлюйте його після підключення. |
+| **Синхронізація** | Під’єднайте інший пристрій, щоб синхронізувати відвідуваність через інтернет. |
+| **Резервні копії** | Експортуйте JSON і під час імпорту об’єднайте дані або замініть локальні. |
+| **Оформлення** | Виберіть системну, світлу, темну чи сезонну тему. |
 
-### 1.4. Налаштування, Backup v3 і керування пристроями
+<a name="install"></a>
 
-**Налаштування** містять профіль, оформлення, сповіщення, **Backup JSON v3** (`Merge` / `Replace` + `RecoverySafeMode`), розділене локальне й акаунтне очищення, керування пристроями (до 10 активних) та юридичну інформацію:
+## Встановлення · PWA
 
-| Налаштування та профіль | Backup v3, Clear All та правова інформація |
-| --- | --- |
-| ![Налаштування](./docs/assets/github/screens/09-mobile-settings.png) | ![Backup та очищення](./docs/assets/github/screens/10-mobile-backup-devices.png) |
+[Відкрийте застосунок](https://uni-schedule-opal.vercel.app) або відскануйте код. Поки є інтернет, виберіть університет і групу та дочекайтеся завантаження розкладу.
 
-### 1.5. Desktop-інтерфейс (`1920×1080`)
+<p align="left"><a href="https://uni-schedule-opal.vercel.app"><img src="docs/assets/github/install.png" alt="QR-код застосунку Uni Schedule" width="104"></a> &nbsp; <img src="docs/assets/github/offline.svg" alt="Offline-first PWA" width="110"></p>
 
-На широких екранах застосунок розгортається у повноекранну тижневу сітку з боковою навігацією, статусом активної пари та миттєвим перемиканням тем:
+- **iPhone / iPad** · Safari → Поділитися → На початковий екран.
+- **Android** · Chrome → Меню → Установити додаток або Додати на головний екран.
+- **Комп’ютер** · У Chrome або Edge натисніть значок встановлення в адресному рядку, якщо він доступний.
 
-**Стандартна темна тема (`1920×1080`)**
+<p align="center"><a href="#tour">Огляд</a> · <a href="#engineering">Архітектура</a> · <a href="#develop">Розробка</a> · <a href="#resources">Матеріали</a></p>
 
-![Desktop тижневий розклад темна тема](./docs/assets/github/screens/11-desktop-week-dark.png)
+<a name="tour"></a>
 
-**Світла тема (`1920×1080`)**
+## Тиждень в Uni Schedule
 
-![Desktop тижневий розклад світла тема](./docs/assets/github/screens/12-desktop-week-light.png)
+Екрани v5.0.0 з демонстраційними даними. Натисніть на зображення, щоб відкрити його в повному розмірі.
 
----
+### Сьогодні й до кінця тижня
 
-## 2. Архітектура
+Дорогою на пару уточніть аудиторію, а в сітці тижня знайдіть вільний час.
 
-Uni Schedule поєднує статичний офлайн-перший PWA на **Vercel** із serverless API на **Cloudflare Workers** (0 сторонніх runtime npm-залежностей) та **Cloudflare D1** (SQLite 3). Нотатки та дедлайни зберігаються виключно локально в `localStorage`; псевдонімізований профіль, відвідуваність, відмітки сесії та Web Push-підписки синхронізуються між пристроями.
+<p align="center"><a href="docs/assets/github/screens/01-mobile-day-dark.png"><img src="docs/assets/github/screens/01-mobile-day-dark.png" alt="День у темній темі" width="47%"></a> <a href="docs/assets/github/screens/02-mobile-week-dark.png"><img src="docs/assets/github/screens/02-mobile-week-dark.png" alt="Сітка тижня" width="47%"></a><br><em>День у темній темі &nbsp;·&nbsp; Сітка тижня</em></p>
 
-![Системна архітектура Uni Schedule](./docs/assets/github/architecture.svg)
+### Той самий день в іншій темі
+
+Порівняйте світле оформлення із зимовою палітрою.
+
+<p align="center"><a href="docs/assets/github/screens/03-mobile-day-light.png"><img src="docs/assets/github/screens/03-mobile-day-light.png" alt="Світла тема" width="47%"></a> <a href="docs/assets/github/screens/04-mobile-day-winter.png"><img src="docs/assets/github/screens/04-mobile-day-winter.png" alt="Зимова тема" width="47%"></a><br><em>Світла тема &nbsp;·&nbsp; Зимова тема</em></p>
+
+### Від пар до іспитів
+
+Звірте дати сесії, перегляньте завдання та підсумки відвідування.
+
+<p align="center"><a href="docs/assets/github/screens/05-mobile-session.png"><img src="docs/assets/github/screens/05-mobile-session.png" alt="Сесія" width="31%"></a> <a href="docs/assets/github/screens/06-mobile-deadlines.png"><img src="docs/assets/github/screens/06-mobile-deadlines.png" alt="Дедлайни" width="31%"></a> <a href="docs/assets/github/screens/07-mobile-stats.png"><img src="docs/assets/github/screens/07-mobile-stats.png" alt="Відвідуваність" width="31%"></a><br><em>Сесія &nbsp;·&nbsp; Дедлайни &nbsp;·&nbsp; Відвідуваність</em></p>
+
+### Довідник і керування
+
+Знайдіть викладача, змініть групу або збережіть копію перед переходом на новий телефон.
+
+<p align="center"><a href="docs/assets/github/screens/08-mobile-directory.png"><img src="docs/assets/github/screens/08-mobile-directory.png" alt="Довідник" width="31%"></a> <a href="docs/assets/github/screens/09-mobile-settings.png"><img src="docs/assets/github/screens/09-mobile-settings.png" alt="Налаштування" width="31%"></a> <a href="docs/assets/github/screens/10-mobile-backup-devices.png"><img src="docs/assets/github/screens/10-mobile-backup-devices.png" alt="Копії та пристрої" width="31%"></a><br><em>Довідник &nbsp;·&nbsp; Налаштування &nbsp;·&nbsp; Копії та пристрої</em></p>
+
+### На комп’ютері
+
+Порівнюйте дні поруч, а між розділами переходьте з бічної панелі.
+
+<a href="docs/assets/github/screens/11-desktop-week-dark.png"><img src="docs/assets/github/screens/11-desktop-week-dark.png" alt="Тижневий розклад · Темна тема" width="100%"></a>
 
 <details>
-<summary><strong>Інтерактивна діаграма Mermaid</strong></summary>
+<summary>Тижневий розклад · Світла тема</summary>
 
-```mermaid
-flowchart LR
-  subgraph Client["Клієнт (Браузер / iOS та Android PWA)"]
-    UI["React 18 + TS SPA"]
-    SW["Service Worker SW43\n(SHA-256 Precache + Оренда чанків)"]
-    LS["localStorage та Backup v3\n(Нотатки, Дедлайни, Scoped-кеш v2)"]
-    UI <--> SW
-    UI <--> LS
-  end
-
-  subgraph Hosting["Статичний Edge (Vercel Hobby)"]
-    CDN["Статичний SPA + Суворий CSP\n(SHA-256 скрипти, HSTS, DENY)"]
-  end
-
-  subgraph EdgeAPI["Serverless API (Cloudflare Workers)"]
-    API["uni-schedule-api\n(0 сторонніх runtime-залежностей)"]
-    CACHE["In-Isolate Публічний кеш\n+ Гібридний Rate Limiter"]
-    CRON["Cron Trigger (*/5 * * * *)\nЛіміт 40 підзапитів"]
-    API <--> CACHE
-  end
-
-  subgraph Data["Зберігання та зовнішні джерела"]
-    D1[("Cloudflare D1\nSQLite 3 · 13 міграцій")]
-    LNU["Портал розкладу ЛНУ\nта офлайн .doc імпортер"]
-    PUSH["Провайдери Web Push\n(APNs · FCM · Autopush)"]
-  end
-
-  SW -->|"HTTPS"| CDN
-  UI <-->|"REST JSON (Bearer Token)"| API
-  API <--> D1
-  API --> LNU
-  CRON <--> D1
-  CRON -->|"VAPID"| PUSH
-```
+<a href="docs/assets/github/screens/12-desktop-week-light.png"><img src="docs/assets/github/screens/12-desktop-week-light.png" alt="Тижневий розклад · Світла тема" width="100%"></a>
 
 </details>
 
----
+<a name="engineering"></a>
 
-## 3. Технологічний стек
+## Інженерні рішення
 
-<p>
-  <img src="https://img.shields.io/badge/React-18.3-20232a?style=flat-square&logo=react&logoColor=61dafb" alt="React 18.3" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-1f2a3c?style=flat-square&logo=typescript&logoColor=3178c6" alt="TypeScript 5.9" />
-  <img src="https://img.shields.io/badge/Vite-8.4-1f2433?style=flat-square&logo=vite&logoColor=bd34fe" alt="Vite 8.4" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-16222c?style=flat-square&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS 3.4" />
-  <img src="https://img.shields.io/badge/Framer_Motion-11-1d1e26?style=flat-square&logo=framer&logoColor=ffffff" alt="Framer Motion 11" />
-  <img src="https://img.shields.io/badge/Cloudflare_Workers-Edge_API-241d17?style=flat-square&logo=cloudflareworkers&logoColor=f38020" alt="Cloudflare Workers" />
-  <img src="https://img.shields.io/badge/Cloudflare_D1-SQLite_3-1d242e?style=flat-square&logo=sqlite&logoColor=4ea9e8" alt="Cloudflare D1 SQLite 3" />
-  <img src="https://img.shields.io/badge/Vercel-Hobby_Edge-111111?style=flat-square&logo=vercel&logoColor=ffffff" alt="Vercel" />
-  <img src="https://img.shields.io/badge/Node.js-22.23.5-1b261e?style=flat-square&logo=nodedotjs&logoColor=5fa04e" alt="Node.js 22.23.5" />
-  <img src="https://img.shields.io/badge/GitHub_Actions-CI-1b2029?style=flat-square&logo=githubactions&logoColor=2088ff" alt="GitHub Actions" />
-</p>
+**Що переходить на інший пристрій?** Через API синхронізуються відвідуваність і позначки про складені заліки та іспити. Нотатки, дедлайни й оформлення залишаються в браузері. Перед зміною пристрою або очищенням даних сайту експортуйте резервну копію.
 
-- **Frontend:** React 18, TypeScript 5.9, Vite 8 (Rolldown), Tailwind CSS, Framer Motion, Phosphor Icons, кастомний Service Worker (`SW43`) із `SHA-256` перевіркою precache та орендою чанків активних вкладок.
-- **Backend і БД:** Cloudflare Workers (нуль сторонніх runtime npm-залежностей), Cloudflare D1 (SQLite 3, 13 адитивних міграцій `0001`–`0013`, Time Travel recovery), VAPID Web Push.
-- **Верифікація:** `node:test` + `tsx`, Real SQLite 3 D1 harness, static security/quality gate (`155` файлів), GitHub Actions CI.
+<a href="docs/assets/github/architecture.svg"><img src="docs/assets/github/architecture.svg" alt="Vercel роздає PWA. Через Worker застосунок працює з D1 і плановими Web Push." width="100%"></a>
 
----
+- [**Офлайн-оновлення**](public/sw.js) · Service Worker перевіряє файли за хешами SHA-256. Окремі версії кешу зберігають доступ до модулів для вже відкритих вкладок.
+- [**Навчальні дані**](src/integrations/universities/lnu) · Адаптер ЛНУ перетворює університетський розклад на заняття, які можна фільтрувати. Дати сесії надходять із перевірених календарів.
+- [**Безсерверний API**](workers/api/src/index.ts) · Workers кешують публічні відповіді, щоб економити читання в межах безкоштовного тарифу. [Міграції D1](workers/api/migrations) фіксують зміни схеми.
+- [**Нагадування**](workers/api/src/push/scheduler.ts) · Планові завдання перевіряють час нагадувань і надсилають Web Push на підписані пристрої навіть із закритим застосунком.
+- **Відновлення** · Під час імпорту журнал зберігає попередній стан. Якщо відновлення перерветься, окремий екран дасть змогу повторити його перед поверненням до розкладу.
 
-## 4. Якість, безпека та підтверджені метрики
+### Технології
 
-Підтверджено на релізі **`v5.0.0`** (`7f3434b8`, `2026-12-15`):
+| Рівень | Призначення |
+| --- | --- |
+| <img src="docs/assets/github/marks/react.svg" alt="React" width="18"> <img src="docs/assets/github/marks/typescript.svg" alt="TypeScript" width="18"> Інтерфейс | React і TypeScript для екранів, Tailwind CSS для верстки, Framer Motion для переходів. |
+| <img src="docs/assets/github/marks/cloudflare.svg" alt="cloudflare" width="18"> Сервер | Cloudflare Workers обробляє запити API та планові завдання. |
+| <img src="docs/assets/github/marks/sqlite.svg" alt="sqlite" width="18"> База даних | Cloudflare D1 зберігає синхронізовані записи в таблицях SQLite. |
+| <img src="docs/assets/github/marks/vercel.svg" alt="vercel" width="18"> Хостинг | Vercel роздає оболонку застосунку й статичні файли. |
+| <img src="docs/assets/github/marks/githubactions.svg" alt="githubactions" width="18"> Перевірки | GitHub Actions запускає тести Node, перевірки SQLite і збірку для публікації. |
+| <img src="docs/assets/github/marks/vite.svg" alt="vite" width="18"> Розробка | Vite збирає інтерфейс. Wrangler запускає Worker локально. |
 
-| Показник | Підтверджене значення | Джерело |
-| --- | --- | --- |
-| **Автоматизовані тести** | **`406 / 406` PASS** (`311` frontend + `95` backend/SQLite) | [CI Run #49539972549](https://github.com/Kokos96/uni-schedule/actions/runs/49539972549) |
-| **Результати аудиту** | **`63 / 64` виправлено** + **`1` прийнятий ризик** (`V5-005`) | [`docs/v5/defect-registry.json`](./docs/v5/defect-registry.json) |
-| **Міграції D1** | **`13`** адитивних міграцій (`0001`–`0013`), БД `8.50 MB` | [`workers/api/migrations/`](./workers/api/migrations) |
-| **Академічні події** | **`3,657`** загалом (**`+423`** імпортовано в `v5.0.0`) | [`docs/v5/ACADEMIC_COVERAGE_MATRIX.md`](./docs/v5/ACADEMIC_COVERAGE_MATRIX.md) |
-| **Розмір entry JS** | **`108.49 kB` gzip** (`394.33 kB` raw) | [`docs/v5/BUNDLE_ANALYSIS.md`](./docs/v5/BUNDLE_ANALYSIS.md) |
-| **Вразливості залежностей** | **`0`** (`npm audit --omit=dev`, root & `workers/api`) | Аудит lockfiles |
-| **Вартість інфраструктури** | **`$0 / місяць`** на момент релізу (Cloudflare Free + Vercel Hobby) | [`docs/v5/FREE_TIER_CAPACITY_REPORT.md`](./docs/v5/FREE_TIER_CAPACITY_REPORT.md) |
+### Перевірка релізу
 
-- **Безпека:** суворий `Content-Security-Policy` із `SHA-256` хешами скриптів (`0` `'unsafe-inline'`), HSTS preload, `X-Frame-Options: DENY`, fail-closed `TOKEN_PEPPER`, SQL-ізоляція `WHERE user_id = ?`, атомарний ліміт 10 пристроїв та монотонні LWW tombstones при акаунтному очищенні.
-- **Релізи й Rollback:** життєвий цикл оновлення й відкату Service Worker фізично перевірено на iPhone на staging (`SW39 → SW40 → SW41 → SW42`); production `SW43` перевірено автотестами, Remote CI та live HTTP/API/SW smoke-перевірками. Аварійний rollback виконується лише через сумісний артефакт із новою ревізією SW (`SW44+`) — без прямого повернення на сирий `SW39`.
-- **Примітка щодо квот і ризиків:** оцінка місткості Free Tier є аналітичною моделлю, а не SLA провайдерів. Залишковий ризик warm-start продуктивності (`V5-005`) зафіксовано як `ACCEPTED_RISK`.
+**15 грудня 2026 року** під час [перевірки v5.0.0](https://github.com/Kokos96/uni-schedule/actions/runs/49539972549) пройшли **406 із 406 тестів** (311 для інтерфейсу й 95 для серверної частини, включно з SQLite). [Поточний процес CI](.github/workflows/ci.yml) також перевіряє типи та збирає застосунок.
 
----
+## Історія проєкту
 
-## 5. Встановлення та локальна розробка
+| Етап | Що змінилося |
+| --- | --- |
+| v1 · 03.09.2026 | Фільтри груп і місячна статистика відвідуваності |
+| v2 · 13.11.2026 | Graphite Glass, тижнева сітка для комп’ютера й офлайн-режим |
+| v3 · 19.11.2026 | Workers, D1 і синхронізація відвідуваності |
+| v4 · 25.11.2026 | Університетські розклади й навчальні профілі |
+| v4.3.x · 29.11.2026 | Академічний календар і зимова сесія |
+| v4.4.0 · 03.12.2026 | Сезонні теми й зимова анімація |
+| v5.0.0 · 15.12.2026 | Цілісність кешу, відновлення імпорту й керування пристроями |
 
-### Встановлення як PWA
-Відкрийте **[https://uni-schedule-opal.vercel.app](https://uni-schedule-opal.vercel.app)**:
-- **iOS (Safari):** «Поділитися» (`↑`) → **«На початковий екран»**.
-- **Android (Chrome):** Меню (`⋮`) → **«Встановити застосунок»**.
-- **Desktop (Chrome / Edge):** Іконка встановлення в адресному рядку.
+<a name="develop"></a>
 
-### Локальний запуск
-Потрібен **Node.js `22.23.5`** (див. [`.nvmrc`](./.nvmrc)):
+## Локальна розробка
 
-```bash
+Для [розробників із дозволом автора](CONTRIBUTING.md). Використовуйте [Node.js 22.23.5](.nvmrc) і npm. Команди виконуйте з кореня репозиторію.
+
+~~~bash
 npm ci
 npm --prefix workers/api ci
+~~~
 
-# Повна локальна перевірка (typechecks, static gate, 406 тестів, production build)
-npm run check:all
+**Термінал 1** · Для роботи з API задайте локальні секрети у файлі `workers/api/.dev.vars` поза Git. Використовуйте окремий `TOKEN_PEPPER` для розробки й локальну базу D1.
 
-# Локальний запуск
-npm run dev
+~~~bash
+npm --prefix workers/api run db:migrate:local
 npm --prefix workers/api run dev
-```
+~~~
+
+**Термінал 2** · У `.env.local` задайте для `VITE_API_BASE_URL` локальну адресу, яку показує Wrangler. Запустіть інтерфейс і відкрийте адресу з виводу Vite.
+
+~~~bash
+npm run dev
+~~~
+
+Команда `npm run check:all` запускає перевірку типів, статичні перевірки, тести та збірку. Для окремої збірки інтерфейсу виконайте `npm run build`.
+
+<a name="resources"></a>
+
+## Документація та підтримка
+
+[Документація](docs/v5/DOCUMENTATION_INDEX.md) · [Архітектура](#engineering) · [Тестування](docs/TESTING.md) · [Відомі проблеми](docs/KNOWN_ISSUES.md)
+
+[Історія змін](CHANGELOG.md) · [Релізи](https://github.com/Kokos96/uni-schedule/releases) · [Участь у розробці](CONTRIBUTING.md) · [Підтримка](SUPPORT.md) · [Безпека](SECURITY.md)
+
+[Приватність](PRIVACY.md) · [Умови](TERMS.md) · [Пропрієтарна ліцензія](LICENSE) · [Сторонні компоненти](THIRD_PARTY_NOTICES.md) · [Іконки](docs/assets/github/marks/README.md)
 
 ---
 
-## 6. Історія розвитку
-
-- **`2026-12-15` · `v5.0.0` (Final Architecture & Quality Release):** посилення безпеки (CSP SHA-256, fail-closed `TOKEN_PEPPER`), оптимізація Free Tier (`$0/міс`), міграції `0012`/`0013`, `+423` академічні події, Backup v3 + `RecoverySafeMode`, розділений Clear All, керування 10 пристроями, `SW43`, юридичний пакет і документація.
-- **`2026-12-07` · `v4.4.2` (Final Winter Polish):** нативні direct-manipulation жести нижніх панелей та адаптивний зимовий splash (`SW39`).
-- **`2026-12-05` · `v4.4.1`:** покращення стабільності розкладу та зимової теми (`SW36`).
-- **`2026-12-03` · `v4.4.0` / `v4.4.0.1`:** Christmas Signature Edition — сезонний рушій оформлення та стабілізаційний hotfix.
-- **`2026-11-29` · `v4.3.x`:** Академічний календар і зимова сесія (`0011`), каталог релізів (`0010`), вибіркові та паралельні групи.
-- **`2026-11-25` · `v4.0.0` (`16a1199`):** Нативний мобільний досвід, жива інтеграція університетського розкладу та академічні профілі.
-- **`2026-11-19` · `v3.0.0` (`61f4cac`):** Serverless бекенд на Cloudflare Workers + D1, міжпристрійний синк відвідуваності та база Web Push.
-- **`2026-11-13` · `v2.0.0` (Graphite Glass Redesign, `81943de`):** Дизайн-система Graphite Glass, адаптивна десктопна сітка `WeekGrid` + `SidebarNav`, дедлайни, довідник, графіки статистики, офлайн PWA Service Worker, переносимий backup і перші доменні тести.
-- **`2026-09-03` · `v1` (Початкова версія, `92639bd`):** Перший React + TypeScript застосунок розкладу з фільтрами кафедр і вибіркових дисциплін, вибором дати, адресами аудиторій і місячною статистикою відвідуваності.
-
----
-
-## 7. Документація та юридичні документи
-
-| Технічна документація | Правила та юридичні документи |
-| --- | --- |
-| [Індекс документації](./docs/v5/DOCUMENTATION_INDEX.md) | [Ліцензія (Proprietary)](./LICENSE) |
-| [План production-релізу](./docs/v5/FINAL_PRODUCTION_RELEASE_PLAN.md) | [Авторські права та бренд K96 Labs](./COPYRIGHT.md) |
-| [Звіт місткості Free Tier](./docs/v5/FREE_TIER_CAPACITY_REPORT.md) | [Політика конфіденційності](./PRIVACY.md) |
-| [Незалежний аудит безпеки](./docs/v5/INDEPENDENT_SECURITY_REPORT.md) | [Умови користування](./TERMS.md) |
-| [Відомі обмеження](./docs/KNOWN_ISSUES.md) | [Ліцензії сторонніх компонентів](./THIRD_PARTY_NOTICES.md) |
-| [Керівництво з тестування](./docs/TESTING.md) | [Участь у розробці](./CONTRIBUTING.md) · [Безпека](./SECURITY.md) · [Підтримка](./SUPPORT.md) |
-
----
-
-<p align="center">
-  <img src="./docs/assets/github/k96-labs-wordmark.svg" alt="K96 Labs" height="22" /><br /><br />
-  <strong>Designed &amp; Engineered by K96 Labs</strong><br />
-  © 2026 K96 Labs. All rights reserved.<br />
-  <sub>K96 Labs — персональний авторський бренд незалежного розробника (Костянтин Чорний / Kokos96), а не зареєстрована юридична особа.</sub>
-</p>
+<p align="center"><a href="https://github.com/Kokos96"><img src="docs/assets/github/k96-labs-wordmark.svg" alt="K96 Labs" width="204"></a><br>Designed &amp; Engineered by K96 Labs · <a href="https://github.com/Kokos96">@Kokos96</a><br><a href="COPYRIGHT.md">© 2026 K96 Labs. All rights reserved.</a></p>
