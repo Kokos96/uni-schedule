@@ -1064,7 +1064,7 @@ export async function runNotificationCron(
 
   const parsedBudget = Number(env.MAX_PUSH_SUBREQUESTS_PER_TICK);
   const maxPushSubrequests =
-    Number.isFinite(parsedBudget) && parsedBudget > 0 ? Math.floor(parsedBudget) : 900;
+    Number.isSafeInteger(parsedBudget) && parsedBudget > 0 ? parsedBudget : 6;
   let pushSubrequestsUsed = 0;
   const tryReserveSubrequest = (): boolean => {
     if (pushSubrequestsUsed >= maxPushSubrequests) {
@@ -1514,6 +1514,45 @@ export async function runNotificationCron(
     status?: string;
   }>>>();
 
+  // Lazy per-tick cohorts: start a read only once someone actually needs a summary.
+  // Keep dates and users partitioned, including profiles in different timezones.
+  const summaryBatches = new Map<string, Promise<Map<string, UserAttendanceEntry[]>>>();
+  const summaryEntries = async (userId: string, from: string, to: string) => {
+    const key = from + '/' + to;
+    let batch = summaryBatches.get(key);
+    if (!batch) {
+      batch = (async () => {
+        const ids = new Set<string>();
+        const weekly = from !== to;
+        for (const row of rows) {
+          if ((weekly ? row.friday_enabled : row.evening_enabled) !== 1) continue;
+          const local = getCachedLocal(row.timezone);
+          const time = hhmmToMinutes(weekly ? row.friday_time : row.evening_time);
+          if (local.isoDate === to && time !== null && isTimeInCronWindow(local.minutesOfDay, time)) {
+            ids.add(row.user_id);
+          }
+        }
+        const users = [...ids];
+        const grouped = new Map<string, UserAttendanceEntry[]>();
+        for (let i = 0; i < users.length; i += MAX_SQL_BATCH_KEYS) {
+          const result = await env.DB.prepare(
+            `SELECT user_id, lesson_id, lesson_date, status FROM attendance_records
+             WHERE user_id IN (SELECT value FROM json_each(?)) AND lesson_date BETWEEN ? AND ?`
+          ).bind(JSON.stringify(users.slice(i, i + MAX_SQL_BATCH_KEYS)), from, to)
+            .all<UserAttendanceEntry & { user_id: string }>();
+          for (const entry of result.results ?? []) {
+            const group = grouped.get(entry.user_id);
+            if (group) group.push(entry);
+            else grouped.set(entry.user_id, [entry]);
+          }
+        }
+        return grouped;
+      })();
+      summaryBatches.set(key, batch);
+    }
+    return (await batch).get(userId) ?? [];
+  };
+
   const processSubscription = async (
     row: ActiveSubscriptionRow,
     batchProfileMap: Map<string, { source_mode?: string; revision?: number }>,
@@ -1647,16 +1686,9 @@ export async function runNotificationCron(
         eveningMin !== null &&
         isTimeInCronWindow(local.minutesOfDay, eveningMin)
       ) {
-        const attRes = await env.DB.prepare(
-          `SELECT lesson_id, lesson_date, status
-           FROM attendance_records
-           WHERE user_id = ? AND lesson_date = ?`
-        )
-          .bind(row.user_id, local.isoDate)
-          .all<UserAttendanceEntry>();
         todaySummary = computeSummaryCounts(
           myTodayLessons,
-          attRes.results ?? [],
+          await summaryEntries(row.user_id, local.isoDate, local.isoDate),
           local.isoDate
         );
       }
@@ -1664,16 +1696,9 @@ export async function runNotificationCron(
       let weekSummary: AttendanceSummaryCounts | undefined;
       if (inFridayWindow && weekLessons.length > 0) {
         const mondayIso = addDaysToIso(local.isoDate, -4);
-        const weekAttRes = await env.DB.prepare(
-          `SELECT lesson_id, lesson_date, status
-           FROM attendance_records
-           WHERE user_id = ? AND lesson_date BETWEEN ? AND ?`
-        )
-          .bind(row.user_id, mondayIso, local.isoDate)
-          .all<UserAttendanceEntry>();
         weekSummary = computeSummaryCounts(
           weekLessons,
-          weekAttRes.results ?? [],
+          await summaryEntries(row.user_id, mondayIso, local.isoDate),
           local.isoDate,
           mondayIso
         );
@@ -2075,7 +2100,7 @@ export async function runNotificationCron(
         break;
       }
       const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
-      const pendingQueueSuccessSubs: Array<{ subId: string; nowIso: string }> = [];
+      const pendingQueueSuccessSubs = new Set<string>();
 
       await Promise.allSettled(
         chunk.map(async (item) => {
@@ -2119,7 +2144,7 @@ export async function runNotificationCron(
 
           if (sendRes.ok) {
             stats.sent += 1;
-            pendingQueueSuccessSubs.push({ subId: item.subscription_id, nowIso: nowIsoTick });
+            pendingQueueSuccessSubs.add(item.subscription_id);
             const stmts: D1PreparedStatement[] = [
               env.DB.prepare(
                 supportsClaimLease
@@ -2274,13 +2299,14 @@ export async function runNotificationCron(
         })
       );
 
-      if (pendingQueueSuccessSubs.length > 0) {
-        const subStmts = pendingQueueSuccessSubs.map(({ subId, nowIso }) =>
-          env.DB.prepare(
-            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0 WHERE id = ?`
-          ).bind(nowIso, subId)
-        );
-        await env.DB.batch(subStmts);
+      // Only coalesce the final subscription bookkeeping, never the durable
+      // per-item acknowledgement. A delivery never waits on sibling fetches to commit.
+      if (pendingQueueSuccessSubs.size > 0) {
+        const ids = [...pendingQueueSuccessSubs];
+        await env.DB.prepare(
+          `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0
+           WHERE id IN (SELECT value FROM json_each(?))`
+        ).bind(nowIsoTick, JSON.stringify(ids)).run();
       }
     }
 

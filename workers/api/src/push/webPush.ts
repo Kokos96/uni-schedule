@@ -100,6 +100,9 @@ async function hkdfExpand(
 
 const vapidSigningKeyCache = new Map<string, Promise<CryptoKey>>();
 const vapidJwtCache = new Map<string, { jwt: string; expSeconds: number }>();
+// Share only within one caller's config object. Cron constructs it per invocation,
+// so overlapping Workers requests never wait on another request's pending work.
+const pendingSignatures = new WeakMap<VapidConfig, Map<string, Promise<string>>>();
 
 /** Resets in-memory VAPID key/JWT caches (useful in unit tests). */
 export function clearVapidCaches(): void {
@@ -155,8 +158,32 @@ export async function createVapidJwt(
     return cachedJwt.jwt;
   }
 
-  const signingKey = await getOrImportVapidSigningKey(vapid);
+  let pending = pendingSignatures.get(vapid);
+  if (!pending) {
+    pending = new Map();
+    pendingSignatures.set(vapid, pending);
+  }
   const expSeconds = nowSeconds + 12 * 3600;
+  const key = JSON.stringify([jwtCacheKey, expSeconds]);
+  const existing = pending.get(key);
+  if (existing) return existing;
+
+  const signing = signVapidJwt(origin, vapid, expSeconds, jwtCacheKey);
+  pending.set(key, signing);
+  try {
+    return await signing;
+  } finally {
+    pending.delete(key);
+  }
+}
+
+async function signVapidJwt(
+  origin: string,
+  vapid: VapidConfig,
+  expSeconds: number,
+  jwtCacheKey: string
+): Promise<string> {
+  const signingKey = await getOrImportVapidSigningKey(vapid);
   const encoder = new TextEncoder();
   const headerB64 = bytesToBase64Url(
     encoder.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))

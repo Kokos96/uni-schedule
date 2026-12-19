@@ -8,9 +8,9 @@ REQUIRE_TOKEN_PEPPER = "true"
 ALLOWED_ORIGINS = "https://uni-schedule-opal.vercel.app"
 SCHEDULE_CACHE_TTL_SECONDS = "21600"
 GROUPS_CACHE_TTL_SECONDS = "86400"
-# Free Tier safety guard: Workers Free caps external subrequests at 50/invocation (40 push + 10 headroom).
-# Raise to 900 only after upgrading to Workers Paid.
-MAX_PUSH_SUBREQUESTS_PER_TICK = "40"
+# Six attempts bound the tested 1000 subscriptions across 100 groups to 45 SQL statements.
+# Five-minute cadence. Re-evaluate CPU, D1 and delivery windows before increasing.
+MAX_PUSH_SUBREQUESTS_PER_TICK = "6"
 
 [triggers]
 crons = ["*/5 * * * *"]
@@ -30,7 +30,7 @@ REQUIRE_TOKEN_PEPPER = "true"
 ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:4173,https://uni-schedule-opal.vercel.app,https://uni-schedule-q8jgokrhv-kokos96.vercel.app,https://uni-schedule-8nonw25a3-kokos96.vercel.app,https://uni-schedule-staging-qa.vercel.app"
 SCHEDULE_CACHE_TTL_SECONDS = "21600"
 GROUPS_CACHE_TTL_SECONDS = "86400"
-MAX_PUSH_SUBREQUESTS_PER_TICK = "40"
+MAX_PUSH_SUBREQUESTS_PER_TICK = "6"
 
 # O2 (v4.3.2): Disabled idle staging Cron (`*/5 * * * *` burned ~288 req/day + ~20k D1 reads/day).
 # Manual staging cron testing remains available via `wrangler dev --test-scheduled` + `/__scheduled`.
