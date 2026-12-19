@@ -10,7 +10,10 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Skip only known non-frontend paths. New build inputs must default to build. */
+/**
+ * Skip only known non-frontend paths. New build inputs must default to build.
+ * @param {unknown} filePath
+ */
 export function isBuildRelevantPath(filePath) {
   if (typeof filePath !== 'string' || /[\\\r\n]/.test(filePath)) return true;
   const name = filePath.replace(/^\.\//, '');
