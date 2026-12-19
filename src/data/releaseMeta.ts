@@ -3,7 +3,7 @@
  * Keeps the initial startup bundle free of historical release notes (~23 kB minified).
  */
 
-export const INSTALLED_APP_VERSION = '5.1.0-rc.1';
+export const INSTALLED_APP_VERSION = '5.1.0';
 
 export type ReleasePublicationStatus = 'draft' | 'published';
 

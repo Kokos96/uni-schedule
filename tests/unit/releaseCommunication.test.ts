@@ -46,7 +46,7 @@ test('Canonical release catalog hides draft v5.0.0-rc.1, includes archived 4.4.0
     );
   }
   const latest = getLatestPublishedRelease();
-  assert.equal(latest?.version, '5.0.0');
+  assert.equal(latest?.version, '5.1.0');
   assert.equal(getReleaseByVersion('4.4.0', { includeDraft: false })?.publishedAt, '2026-12-03');
   assert.equal(getReleaseByVersion('4.4.0.1', { includeDraft: false })?.publishedAt, '2026-12-03');
   assert.equal(getReleaseByVersion('5.0.0-rc.1', { includeDraft: false }), null);
