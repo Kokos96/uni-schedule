@@ -67,9 +67,9 @@ test('W5B3-C (V5-054): shouldDeferReleaseDeepLink prevents swallowing cold-start
   );
 });
 
-test('W5B3-C / V5-001 Option B: archived 4.4.0/4.4.0.1 are published (2026-12-03), 5.0.0-rc.1 is hidden draft, and 4.4.2 is latest published', () => {
+test('W5B3-C / V5-001 Option B: archived 4.4.0/4.4.0.1 are published (2026-12-03), 5.0.0-rc.1 is hidden draft, and 5.1.0 is latest published', () => {
   const published = getPublishedReleases();
-  assert.equal(getLatestPublishedRelease()?.version, '5.0.0');
+  assert.equal(getLatestPublishedRelease()?.version, '5.1.0');
   assert.equal(published.some((r) => r.version === '4.4.0'), true);
   assert.equal(published.some((r) => r.version === '4.4.0.1'), true);
   assert.equal(getReleaseByVersion('4.4.0', { includeDraft: false })?.publishedAt, '2026-12-03');

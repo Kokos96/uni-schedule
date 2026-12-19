@@ -1,4 +1,5 @@
-import { academicScope } from '../utils/academicScope';
+import { academicScope, knownFaculty } from '../utils/academicScope';
+import { normalizeGroupHomoglyphs } from '../../../../src/integrations/universities/lnu/lnuParser';
 import { resolveDepartmentsForLesson } from '../../../../src/data/academicProgramRegistry';
 import {
   computeParallelDimensionKey,
@@ -704,6 +705,7 @@ export interface CronRunStats {
 const MAX_SUBSCRIPTIONS_PER_TICK = 25;
 const MAX_CONCURRENT_DELIVERIES = 10;
 const MAX_QUEUE_DELIVERY_ATTEMPTS = 3;
+const durableQueueSupportByDb = new WeakMap<D1Database, boolean>();
 
 /**
  * Maximum acceptable delivery lateness (in minutes) before a queued notification
@@ -1072,15 +1074,20 @@ export async function runNotificationCron(
     return true;
   };
 
-  // Detect whether migration 0013 durable delivery queue table is available
-  let hasDurableQueue = false;
-  try {
-    const tableCheck = await env.DB.prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
-    ).first<{ name?: string }>();
-    hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
-  } catch {
-    hasDurableQueue = false;
+  // OMEGA-007: Cache durable queue table presence per DB binding (once true, avoids 288 sqlite_master scans/day)
+  let hasDurableQueue = durableQueueSupportByDb.get(env.DB) ?? false;
+  if (!hasDurableQueue) {
+    try {
+      const tableCheck = await env.DB.prepare(
+        `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
+      ).first<{ name?: string }>();
+      hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
+      if (hasDurableQueue) {
+        durableQueueSupportByDb.set(env.DB, true);
+      }
+    } catch {
+      hasDurableQueue = false;
+    }
   }
 
   const nowIsoTick = nowUtc.toISOString();
@@ -1145,6 +1152,351 @@ export async function runNotificationCron(
   const canonicalGroupCache = new Map<string, Promise<string>>();
   const dayScheduleCache = new Map<string, Promise<ScheduledLessonRow[]>>();
   const academicEventsCache = new Map<string, Promise<ScheduledAcademicEventRow[]>>();
+
+  // OMEGA-002 (A2): Cache getLocalDateTimeParts per unique timezone so Intl.DateTimeFormat
+  // is invoked once per timezone (e.g. 1x for Europe/Kyiv) instead of 2x per subscriber.
+  const localByTimezone = new Map<string, ReturnType<typeof getLocalDateTimeParts>>();
+  const getCachedLocal = (timezone: string): ReturnType<typeof getLocalDateTimeParts> => {
+    const key = timezone || 'Europe/Kyiv';
+    let cached = localByTimezone.get(key);
+    if (!cached) {
+      cached = getLocalDateTimeParts(nowUtc, key);
+      localByTimezone.set(key, cached);
+    }
+    return cached;
+  };
+
+  // OMEGA-002 (A1): Collect durable queue inserts across all subscribers and flush in bulk
+  // via json_each(?) (1 SQL statement per 100 items instead of 100 separate batch/INSERT calls).
+  interface PendingEnqueueItem {
+    id: string;
+    dedupKey: string;
+    userId: string;
+    deviceId: string;
+    subId: string;
+    type: string;
+    payloadJson: string;
+    academicEventId: string | null;
+    academicEventDate: string | null;
+    expiresAt: string;
+  }
+  const pendingEnqueueItems: PendingEnqueueItem[] = [];
+
+  // OMEGA-002: Prefetch group directory, academic scope owners, academic events, and daily
+  // schedule entries in batched json_each(?) queries instead of N+1 per-group loops.
+  const MAX_SQL_BATCH_KEYS = 200;
+  if (rows.length > 0) {
+    const rawGroupInfos = new Map<
+      string,
+      { universityId: string; rawGroup: string; stripped: string; fallbackKey: string; norm: string }
+    >();
+    const rowLocals = new Map<string, ReturnType<typeof getLocalDateTimeParts>>();
+    const allTodayDates = new Set<string>();
+    const allAcadDates = new Set<string>();
+    const allWeekdays = new Set<number>();
+
+    for (const row of rows) {
+      const local = getCachedLocal(row.timezone);
+      rowLocals.set(row.sub_id, local);
+      allTodayDates.add(local.isoDate);
+      allAcadDates.add(local.isoDate);
+      allAcadDates.add(addDaysToIso(local.isoDate, 1));
+      allWeekdays.add(local.weekday);
+
+      const rawKey = `${row.university_id}:${row.group_id}`;
+      if (!rawGroupInfos.has(rawKey)) {
+        const trimmed = row.group_id.trim();
+        const stripped = trimmed.startsWith(`${row.university_id}:`)
+          ? trimmed.slice(row.university_id.length + 1).trim()
+          : trimmed;
+        rawGroupInfos.set(rawKey, {
+          universityId: row.university_id,
+          rawGroup: row.group_id,
+          stripped,
+          fallbackKey: `${row.university_id}:${stripped}`,
+          norm: normalizeGroupHomoglyphs(stripped),
+        });
+      }
+    }
+
+    // 1. Batched university_groups lookup (OMEGA-007: PK id IN first to use sqlite_autoindex_university_groups_1,
+    // falling back to indexed (university_id, group_name_norm) ONLY for unmatched homoglyph labels — eliminates full SCAN university_groups!)
+    const dirById = new Map<string, { university_id: string; id: string; group_name: string; faculty_id: string | null }>();
+    const dirByUniNorm = new Map<string, Array<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>>();
+    const infoList = Array.from(rawGroupInfos.values()).filter((g) => g.stripped && !g.stripped.startsWith('__'));
+    let dirBatchOk = true;
+    for (let i = 0; i < infoList.length; i += MAX_SQL_BATCH_KEYS) {
+      const slice = infoList.slice(i, i + MAX_SQL_BATCH_KEYS);
+      const ids = Array.from(new Set(slice.map((g) => g.fallbackKey)));
+      try {
+        const dirRes = await env.DB.prepare(
+          `SELECT university_id, id, group_name, faculty_id
+           FROM university_groups
+           WHERE id IN (SELECT value FROM json_each(?))`
+        )
+          .bind(JSON.stringify(ids))
+          .all<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>();
+        for (const gRow of dirRes.results ?? []) {
+          dirById.set(gRow.id, gRow);
+          const nKey = `${gRow.university_id}|${normalizeGroupHomoglyphs(gRow.group_name)}`;
+          const list = dirByUniNorm.get(nKey) ?? [];
+          if (!list.some((x) => x.id === gRow.id)) list.push(gRow);
+          dirByUniNorm.set(nKey, list);
+        }
+        // Only query by (university_id, group_name_norm) for groups NOT found by exact PK id
+        const unmatchedItems = slice.filter((g) => !dirById.has(g.fallbackKey));
+        const unmatchedUnis = Array.from(new Set(unmatchedItems.map((g) => g.universityId)));
+        const unmatchedNorms = Array.from(new Set(unmatchedItems.map((g) => g.norm)));
+        if (unmatchedUnis.length > 0 && unmatchedNorms.length > 0) {
+          const normRes = await env.DB.prepare(
+            `SELECT university_id, id, group_name, faculty_id
+             FROM university_groups
+             WHERE university_id IN (SELECT value FROM json_each(?))
+               AND group_name_norm IN (SELECT value FROM json_each(?))`
+          )
+            .bind(JSON.stringify(unmatchedUnis), JSON.stringify(unmatchedNorms))
+            .all<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>();
+          for (const gRow of normRes.results ?? []) {
+            dirById.set(gRow.id, gRow);
+            const nKey = `${gRow.university_id}|${normalizeGroupHomoglyphs(gRow.group_name)}`;
+            const list = dirByUniNorm.get(nKey) ?? [];
+            if (!list.some((x) => x.id === gRow.id)) list.push(gRow);
+            dirByUniNorm.set(nKey, list);
+          }
+        }
+      } catch {
+        dirBatchOk = false;
+        break;
+      }
+    }
+
+    if (dirBatchOk) {
+      const resolvedGroupKeyByRaw = new Map<string, string>();
+      const lnuCandidatesForScope = new Map<
+        string,
+        { universityId: string; groupId: string; groupFacultyId: string | null }
+      >();
+
+      for (const [rawKey, info] of rawGroupInfos.entries()) {
+        if (!info.stripped || info.stripped.startsWith('__')) {
+          resolvedGroupKeyByRaw.set(rawKey, info.fallbackKey);
+          canonicalGroupCache.set(rawKey, Promise.resolve(info.fallbackKey));
+          continue;
+        }
+        const exact = dirById.get(info.fallbackKey);
+        const normMatches = dirByUniNorm.get(`${info.universityId}|${info.norm}`) ?? [];
+        let canonical = info.fallbackKey;
+        if (exact) {
+          canonical = exact.id;
+        } else if (normMatches.length === 1 && normMatches[0]) {
+          canonical = normMatches[0].id;
+        }
+        resolvedGroupKeyByRaw.set(rawKey, canonical);
+        canonicalGroupCache.set(rawKey, Promise.resolve(canonical));
+
+        // Exact academicScope directory check (matches academicScope.ts lines 11-23)
+        const label = info.rawGroup.trim().replace(/^lnu:/, '').trim();
+        if (info.universityId === 'lnu' && label && !label.startsWith('__') && !/[|:]/.test(label)) {
+          const scopeMatches = new Map<string, { university_id: string; id: string; group_name: string; faculty_id: string | null }>();
+          if (exact && exact.university_id === 'lnu') scopeMatches.set(exact.id, exact);
+          for (const m of normMatches) scopeMatches.set(m.id, m);
+          const matchedList = Array.from(scopeMatches.values());
+          if (
+            matchedList.length === 1 &&
+            matchedList[0] &&
+            normalizeGroupHomoglyphs(matchedList[0].group_name) === info.norm
+          ) {
+            lnuCandidatesForScope.set(rawKey, {
+              universityId: 'lnu',
+              groupId: matchedList[0].id,
+              groupFacultyId: matchedList[0].faculty_id ?? null,
+            });
+          }
+        }
+      }
+
+      // 2. Batched academic_events ownership check (replaces per-group academicScope owner query)
+      const ownersByUniGroup = new Map<string, Array<string | null>>();
+      const scopeUniIds = Array.from(new Set(Array.from(lnuCandidatesForScope.values()).map((c) => c.universityId)));
+      const scopeGroupIds = Array.from(new Set(Array.from(lnuCandidatesForScope.values()).map((c) => c.groupId)));
+      let ownerBatchOk = true;
+      for (let i = 0; i < scopeGroupIds.length; i += MAX_SQL_BATCH_KEYS) {
+        const slice = scopeGroupIds.slice(i, i + MAX_SQL_BATCH_KEYS);
+        try {
+          const ownRes = await env.DB.prepare(
+            `SELECT DISTINCT university_id, group_id, faculty_id
+             FROM academic_events INDEXED BY idx_academic_events_group_date
+             WHERE university_id IN (SELECT value FROM json_each(?))
+               AND scope_type = 'group'
+               AND confirmation_status != 'cancelled'
+               AND group_id IN (SELECT value FROM json_each(?))`
+          )
+            .bind(JSON.stringify(scopeUniIds), JSON.stringify(slice))
+            .all<{ university_id: string; group_id: string; faculty_id: string | null }>();
+          for (const o of ownRes.results ?? []) {
+            const k = `${o.university_id}|${o.group_id}`;
+            const arr = ownersByUniGroup.get(k) ?? [];
+            arr.push(o.faculty_id ?? null);
+            ownersByUniGroup.set(k, arr);
+          }
+        } catch {
+          ownerBatchOk = false;
+          break;
+        }
+      }
+
+      // 3. Resolve valid academic scopes and batch-fetch confirmed academic_events for today & tomorrow
+      if (ownerBatchOk) {
+        const validScopedKeys = new Map<string, { universityId: string; groupId: string; facultyId: string; isoDate: string; tomorrowIso: string }>();
+        for (const row of rows) {
+          const local = rowLocals.get(row.sub_id)!;
+          const academicKey = JSON.stringify([row.university_id, row.faculty_id, row.group_id, local.isoDate]);
+          if (academicEventsCache.has(academicKey)) continue;
+
+          const faculty = row.faculty_id ?? null;
+          if (faculty && !knownFaculty(faculty)) {
+            academicEventsCache.set(academicKey, Promise.resolve([]));
+            continue;
+          }
+          const rawKey = `${row.university_id}:${row.group_id}`;
+          const cand = lnuCandidatesForScope.get(rawKey);
+          if (!cand) {
+            academicEventsCache.set(academicKey, Promise.resolve([]));
+            continue;
+          }
+          const owners = ownersByUniGroup.get(`${cand.universityId}|${cand.groupId}`) ?? [];
+          if (owners.length > 1) {
+            academicEventsCache.set(academicKey, Promise.resolve([]));
+            continue;
+          }
+          const sourceFaculty = owners.length === 1 ? owners[0] : undefined;
+          const owner = cand.groupFacultyId || sourceFaculty;
+          if (
+            !owner ||
+            !knownFaculty(owner) ||
+            (sourceFaculty !== undefined && sourceFaculty !== owner) ||
+            (faculty && owner !== faculty)
+          ) {
+            academicEventsCache.set(academicKey, Promise.resolve([]));
+            continue;
+          }
+          validScopedKeys.set(academicKey, {
+            universityId: cand.universityId,
+            groupId: cand.groupId,
+            facultyId: owner,
+            isoDate: local.isoDate,
+            tomorrowIso: addDaysToIso(local.isoDate, 1),
+          });
+        }
+
+        const validAcadUniIds = Array.from(new Set(Array.from(validScopedKeys.values()).map((v) => v.universityId)));
+        const validAcadGroupIds = Array.from(new Set(Array.from(validScopedKeys.values()).map((v) => v.groupId)));
+        const acadDateArr = Array.from(allAcadDates);
+        const acadByTuple = new Map<string, ScheduledAcademicEventRow[]>();
+        let acadBatchOk = true;
+        for (let i = 0; i < validAcadGroupIds.length; i += MAX_SQL_BATCH_KEYS) {
+          const slice = validAcadGroupIds.slice(i, i + MAX_SQL_BATCH_KEYS);
+          try {
+            const evRes = await env.DB.prepare(
+              `SELECT university_id, faculty_id, group_id, id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
+               FROM academic_events INDEXED BY idx_academic_events_group_date
+               WHERE university_id IN (SELECT value FROM json_each(?))
+                 AND scope_type = 'group'
+                 AND confirmation_status = 'confirmed'
+                 AND group_id IN (SELECT value FROM json_each(?))
+                 AND event_date IN (SELECT value FROM json_each(?))`
+            )
+              .bind(JSON.stringify(validAcadUniIds), JSON.stringify(slice), JSON.stringify(acadDateArr))
+              .all<ScheduledAcademicEventRow & { university_id: string; faculty_id: string; group_id: string }>();
+            for (const ev of evRes.results ?? []) {
+              const tKey = `${ev.university_id}|${ev.faculty_id}|${ev.group_id}|${ev.event_date}`;
+              const list = acadByTuple.get(tKey) ?? [];
+              list.push({
+                id: ev.id,
+                event_type: ev.event_type,
+                subject: ev.subject,
+                event_date: ev.event_date,
+                start_time: ev.start_time,
+                teacher: ev.teacher,
+                classroom: ev.classroom,
+                confirmation_status: ev.confirmation_status,
+              });
+              acadByTuple.set(tKey, list);
+            }
+          } catch {
+            acadBatchOk = false;
+            break;
+          }
+        }
+        if (acadBatchOk) {
+          for (const [academicKey, meta] of validScopedKeys.entries()) {
+            const todayEv = acadByTuple.get(`${meta.universityId}|${meta.facultyId}|${meta.groupId}|${meta.isoDate}`) ?? [];
+            const tomEv = acadByTuple.get(`${meta.universityId}|${meta.facultyId}|${meta.groupId}|${meta.tomorrowIso}`) ?? [];
+            academicEventsCache.set(academicKey, Promise.resolve([...todayEv, ...tomEv]));
+          }
+        }
+      }
+
+      // 4. Batched schedule_entries lookup for all active groups within coverage
+      const neededDayKeys = new Map<string, { groupKey: string; isoDate: string; weekday: number }>();
+      for (const row of rows) {
+        const local = rowLocals.get(row.sub_id)!;
+        const outsideLessonCoverage =
+          row.schedule_source_type === 'dated' &&
+          ((row.covered_from && local.isoDate < row.covered_from) ||
+            (row.covered_to && local.isoDate > row.covered_to));
+        if (outsideLessonCoverage) continue;
+        const rawKey = `${row.university_id}:${row.group_id}`;
+        const groupKey = resolvedGroupKeyByRaw.get(rawKey) ?? rawKey;
+        const dayCacheKey = `${groupKey}:${local.isoDate}`;
+        if (!neededDayKeys.has(dayCacheKey)) {
+          neededDayKeys.set(dayCacheKey, { groupKey, isoDate: local.isoDate, weekday: local.weekday });
+        }
+      }
+
+      const schedGroupIds = Array.from(new Set(Array.from(neededDayKeys.values()).map((v) => v.groupKey)));
+      const todayDateArr = Array.from(allTodayDates);
+      const weekdayArr = Array.from(allWeekdays);
+      const schedByGroup = new Map<string, ScheduledLessonRow[]>();
+      let schedBatchOk = true;
+      for (let i = 0; i < schedGroupIds.length; i += MAX_SQL_BATCH_KEYS) {
+        const slice = schedGroupIds.slice(i, i + MAX_SQL_BATCH_KEYS);
+        try {
+          const sRes = await env.DB.prepare(
+            `SELECT group_id, lesson_id, lesson_date, day_of_week, pair_number, start_time, end_time,
+                    subject, lesson_type, teacher, room, building, subgroup, is_elective, elective_key, track_number, week_type, group_label, status
+             FROM schedule_entries
+             WHERE group_id IN (SELECT value FROM json_each(?))
+               AND (
+                 lesson_date IN (SELECT value FROM json_each(?))
+                 OR (lesson_date IS NULL AND day_of_week IN (SELECT value FROM json_each(?)))
+               )`
+          )
+            .bind(JSON.stringify(slice), JSON.stringify(todayDateArr), JSON.stringify(weekdayArr))
+            .all<ScheduledLessonRow & { group_id: string }>();
+          for (const entry of sRes.results ?? []) {
+            const list = schedByGroup.get(entry.group_id) ?? [];
+            list.push(entry);
+            schedByGroup.set(entry.group_id, list);
+          }
+        } catch {
+          schedBatchOk = false;
+          break;
+        }
+      }
+      if (schedBatchOk) {
+        for (const [dayCacheKey, meta] of neededDayKeys.entries()) {
+          const allForGroup = schedByGroup.get(meta.groupKey) ?? [];
+          const matched = allForGroup.filter(
+            (e) =>
+              e.lesson_date === meta.isoDate ||
+              (e.lesson_date === null && e.day_of_week === meta.weekday)
+          );
+          dayScheduleCache.set(dayCacheKey, Promise.resolve(matched));
+        }
+      }
+    }
+  }
   const fridayWeekScheduleCache = new Map<string, Promise<Array<{
     lesson_id: string;
     lesson_date: string | null;
@@ -1168,7 +1520,7 @@ export async function runNotificationCron(
     pendingSuccessSubIds: Array<{ subId: string; nowIso: string }>
   ) => {
     try {
-      const local = getLocalDateTimeParts(nowUtc, row.timezone);
+      const local = getCachedLocal(row.timezone);
       const todayParity = getWeekParityFromIso(local.isoDate);
       const rawGroupKey = `${row.university_id}:${row.group_id}`;
       let groupKeyPromise = canonicalGroupCache.get(rawGroupKey);
@@ -1369,55 +1721,25 @@ export async function runNotificationCron(
       stats.eligible = (stats.eligible ?? 0) + candidates.length;
 
       if (hasDurableQueue) {
-        const enqueueStmts: D1PreparedStatement[] = [];
         for (const candidate of candidates) {
           if (alreadyPendingKeys.has(candidate.dedupKey)) {
             continue;
           }
+          alreadyPendingKeys.add(candidate.dedupKey);
           const maxLateMin = getMaxLatenessMinutesForType(candidate.type);
           const expiresAtIso = new Date(nowUtc.getTime() + maxLateMin * 60_000).toISOString();
-          enqueueStmts.push(
-            env.DB.prepare(
-              `INSERT OR IGNORE INTO notification_delivery_queue (
-                 id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
-                 academic_event_id, academic_event_date, scheduled_at, expires_at,
-                 status, attempt_count, next_retry_at, created_at, updated_at
-               )
-               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?
-               WHERE NOT EXISTS (
-                 SELECT 1 FROM notification_logs
-                 WHERE dedup_key = ? AND status = 'sent'
-               )`
-            ).bind(
-              crypto.randomUUID(),
-              candidate.dedupKey,
-              row.user_id,
-              row.device_id,
-              row.sub_id,
-              candidate.type,
-              JSON.stringify(candidate.payload),
-              candidate.academicMeta?.eventId ?? null,
-              candidate.academicMeta?.eventDate ?? null,
-              nowIsoTick,
-              expiresAtIso,
-              nowIsoTick,
-              nowIsoTick,
-              nowIsoTick,
-              candidate.dedupKey
-            )
-          );
-        }
-        if (enqueueStmts.length > 0) {
-          const batchResults =
-            typeof env.DB.batch === 'function'
-              ? await env.DB.batch(enqueueStmts)
-              : await Promise.all(enqueueStmts.map((s) => s.run()));
-          for (const res of batchResults) {
-            const changed = (res as { meta?: { changes?: number } })?.meta?.changes ?? 0;
-            if (changed === 0) {
-              stats.deduplicated += 1;
-            }
-          }
+          pendingEnqueueItems.push({
+            id: crypto.randomUUID(),
+            dedupKey: candidate.dedupKey,
+            userId: row.user_id,
+            deviceId: row.device_id,
+            subId: row.sub_id,
+            type: candidate.type,
+            payloadJson: JSON.stringify(candidate.payload),
+            academicEventId: candidate.academicMeta?.eventId ?? null,
+            academicEventDate: candidate.academicMeta?.eventDate ?? null,
+            expiresAt: expiresAtIso,
+          });
         }
         return;
       }
@@ -1529,35 +1851,37 @@ export async function runNotificationCron(
     }
   };
 
+  // OMEGA-002: Prefetch fresh student_profiles revisions in bounded chunks of 250 unique user_ids
+  // instead of querying every 25 subscribers (reduces 1,000 subscribers from 40 queries to 4).
+  const tickProfileMap = new Map<string, { source_mode?: string; revision?: number }>();
+  const allUniqueUserIds = Array.from(new Set(rows.map((r) => r.user_id)));
+  for (let u = 0; u < allUniqueUserIds.length; u += 250) {
+    const userSlice = allUniqueUserIds.slice(u, u + 250);
+    const profRes = await env.DB.prepare(
+      `SELECT user_id, source_mode, revision
+       FROM student_profiles
+       WHERE user_id IN (SELECT value FROM json_each(?))`
+    )
+      .bind(JSON.stringify(userSlice))
+      .all<{ user_id: string; source_mode?: string; revision?: number }>()
+      .catch(() => ({ results: [] as Array<{ user_id: string; source_mode?: string; revision?: number }> }));
+    for (const p of profRes.results ?? []) {
+      tickProfileMap.set(p.user_id, { source_mode: p.source_mode, revision: p.revision });
+    }
+  }
+
   for (let i = 0; i < rows.length; i += MAX_SUBSCRIPTIONS_PER_TICK) {
     if (!hasDurableQueue && pushSubrequestsUsed >= maxPushSubrequests) {
       stats.deferredByBudget = (stats.deferredByBudget ?? 0) + (rows.length - i);
       break;
     }
     const batch = rows.slice(i, i + MAX_SUBSCRIPTIONS_PER_TICK);
-    // V5-026: 1 batched profile revision query per 25-subscriber batch (instead of 25 separate queries)
-    const batchProfileMap = new Map<string, { source_mode?: string; revision?: number }>();
-    const uniqueUserIds = Array.from(new Set(batch.map((r) => r.user_id)));
-    if (uniqueUserIds.length > 0) {
-      const profRes = await env.DB.prepare(
-        `SELECT user_id, source_mode, revision
-         FROM student_profiles
-         WHERE user_id IN (SELECT value FROM json_each(?))`
-      )
-        .bind(JSON.stringify(uniqueUserIds))
-        .all<{ user_id: string; source_mode?: string; revision?: number }>()
-        .catch(() => ({ results: [] as Array<{ user_id: string; source_mode?: string; revision?: number }> }));
-      for (const p of profRes.results ?? []) {
-        batchProfileMap.set(p.user_id, { source_mode: p.source_mode, revision: p.revision });
-      }
-    }
-
     const pendingSuccessSubIds: Array<{ subId: string; nowIso: string }> = [];
     for (let j = 0; j < batch.length; j += MAX_CONCURRENT_DELIVERIES) {
       await Promise.allSettled(
         batch
           .slice(j, j + MAX_CONCURRENT_DELIVERIES)
-          .map((row) => processSubscription(row, batchProfileMap, pendingSuccessSubIds))
+          .map((row) => processSubscription(row, tickProfileMap, pendingSuccessSubIds))
       );
     }
 
@@ -1578,8 +1902,52 @@ export async function runNotificationCron(
     }
   }
 
-  // Phase 2 (V5-026): Drain durable pending delivery queue fairly within synchronous subrequest budget
-  if (hasDurableQueue) {
+  // OMEGA-002 (A1): Bulk-flush collected durable queue items in chunks of 100 via json_each(?)
+  // (1 SQL statement per 100 items instead of 100 individual INSERT/batch calls).
+  if (hasDurableQueue && pendingEnqueueItems.length > 0) {
+    for (let e = 0; e < pendingEnqueueItems.length; e += 100) {
+      const chunk = pendingEnqueueItems.slice(e, e + 100);
+      const res = await env.DB.prepare(
+        `INSERT OR IGNORE INTO notification_delivery_queue (
+           id, dedup_key, user_id, device_id, subscription_id, type, payload_json,
+           academic_event_id, academic_event_date, scheduled_at, expires_at,
+           status, attempt_count, next_retry_at, created_at, updated_at
+         )
+         SELECT
+           json_extract(j.value, '$.id'),
+           json_extract(j.value, '$.dedupKey'),
+           json_extract(j.value, '$.userId'),
+           json_extract(j.value, '$.deviceId'),
+           json_extract(j.value, '$.subId'),
+           json_extract(j.value, '$.type'),
+           json_extract(j.value, '$.payloadJson'),
+           json_extract(j.value, '$.academicEventId'),
+           json_extract(j.value, '$.academicEventDate'),
+           ?,
+           json_extract(j.value, '$.expiresAt'),
+           'pending',
+           0,
+           ?,
+           ?,
+           ?
+         FROM json_each(?) AS j
+         WHERE NOT EXISTS (
+           SELECT 1 FROM notification_logs nl
+           WHERE nl.dedup_key = json_extract(j.value, '$.dedupKey') AND nl.status = 'sent'
+         )`
+      )
+        .bind(nowIsoTick, nowIsoTick, nowIsoTick, nowIsoTick, JSON.stringify(chunk))
+        .run();
+      const inserted = res.meta?.changes ?? 0;
+      if (inserted < chunk.length) {
+        stats.deduplicated += chunk.length - inserted;
+      }
+    }
+  }
+
+  // Phase 2 (V5-026 + OMEGA-007): Drain durable pending delivery queue fairly within synchronous subrequest budget.
+  // Fast-exit when queue had 0 pending items at tick start AND 0 new items were enqueued this tick.
+  if (hasDurableQueue && (alreadyPendingKeys.size > 0 || pendingEnqueueItems.length > 0)) {
     interface QueuedDeliveryRow {
       id: string;
       dedup_key: string;
@@ -1598,27 +1966,112 @@ export async function runNotificationCron(
       auth: string;
     }
 
-    const dueRes = await env.DB.prepare(
-      `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
-              q.payload_json, q.academic_event_id, q.academic_event_date,
-              q.scheduled_at, q.expires_at, q.attempt_count,
-              ps.endpoint, ps.p256dh, ps.auth
-       FROM notification_delivery_queue q
-       JOIN push_subscriptions ps ON ps.id = q.subscription_id
-       JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
-       WHERE q.status = 'pending'
-         AND q.next_retry_at <= ?
-         AND q.expires_at > ?
-         AND ps.fail_count < 10
-       ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
-       LIMIT ?`
-    )
-      .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
-      .all<QueuedDeliveryRow>();
+    const QUEUE_CLAIM_LEASE_MS = 4 * 60 * 1000; // 4 min (< 5-min Cron interval for interrupted-tick recovery)
+    const staleLeaseCutoffIso = new Date(nowUtc.getTime() - QUEUE_CLAIM_LEASE_MS).toISOString();
+    const tickClaimToken = crypto.randomUUID();
+    let supportsClaimLease = true;
 
-    const dueItems = dueRes.results ?? [];
+    let dueRes: D1Result<QueuedDeliveryRow>;
+    try {
+      dueRes = await env.DB.prepare(
+        `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+                q.payload_json, q.academic_event_id, q.academic_event_date,
+                q.scheduled_at, q.expires_at, q.attempt_count,
+                ps.endpoint, ps.p256dh, ps.auth
+         FROM notification_delivery_queue q
+         JOIN push_subscriptions ps ON ps.id = q.subscription_id
+         JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+         JOIN notification_preferences np ON np.user_id = q.user_id AND np.enabled = 1
+         WHERE q.status = 'pending'
+           AND q.next_retry_at <= ?
+           AND q.expires_at > ?
+           AND ps.fail_count < 10
+           AND (q.claim_token IS NULL OR q.claimed_at <= ?)
+           AND (
+             (q.type = 'morning' AND np.morning_enabled = 1)
+             OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
+             OR (q.type = 'before_end' AND np.before_end_enabled = 1)
+             OR (q.type = 'evening' AND np.evening_enabled = 1)
+             OR (q.type = 'friday' AND np.friday_enabled = 1)
+             OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
+             OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
+             OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
+             OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
+             OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
+             OR (q.type = 'release')
+           )
+         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         LIMIT ?`
+      )
+        .bind(nowIsoTick, nowIsoTick, staleLeaseCutoffIso, maxPushSubrequests)
+        .all<QueuedDeliveryRow>();
+    } catch {
+      // Fallback for pre-0015 schemas without claim_token/claimed_at columns
+      supportsClaimLease = false;
+      dueRes = await env.DB.prepare(
+        `SELECT q.id, q.dedup_key, q.user_id, q.device_id, q.subscription_id, q.type,
+                q.payload_json, q.academic_event_id, q.academic_event_date,
+                q.scheduled_at, q.expires_at, q.attempt_count,
+                ps.endpoint, ps.p256dh, ps.auth
+         FROM notification_delivery_queue q
+         JOIN push_subscriptions ps ON ps.id = q.subscription_id
+         JOIN user_devices ud ON ud.id = ps.device_id AND ud.revoked_at IS NULL
+         JOIN notification_preferences np ON np.user_id = q.user_id AND np.enabled = 1
+         WHERE q.status = 'pending'
+           AND q.next_retry_at <= ?
+           AND q.expires_at > ?
+           AND ps.fail_count < 10
+           AND (
+             (q.type = 'morning' AND np.morning_enabled = 1)
+             OR (q.type = 'before_lesson' AND np.before_lesson_enabled = 1)
+             OR (q.type = 'before_end' AND np.before_end_enabled = 1)
+             OR (q.type = 'evening' AND np.evening_enabled = 1)
+             OR (q.type = 'friday' AND np.friday_enabled = 1)
+             OR (q.type = 'exam_24h' AND COALESCE(np.exam_24h_enabled, 1) = 1)
+             OR (q.type = 'exam_1h' AND COALESCE(np.exam_1h_enabled, 1) = 1)
+             OR (q.type = 'credit_eve' AND COALESCE(np.credit_eve_enabled, 1) = 1)
+             OR (q.type = 'consultation' AND COALESCE(np.consultation_enabled, 1) = 1)
+             OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
+             OR (q.type = 'release')
+           )
+         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         LIMIT ?`
+      )
+        .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
+        .all<QueuedDeliveryRow>();
+    }
+
+    let dueItems = dueRes.results ?? [];
+
+    // OMEGA-004: Atomic lease claim so overlapping Cron ticks never double-select the same rows.
+    if (supportsClaimLease && dueItems.length > 0) {
+      const candidateIds = dueItems.map((d) => d.id);
+      await env.DB.prepare(
+        `UPDATE notification_delivery_queue
+         SET claim_token = ?, claimed_at = ?, updated_at = ?
+         WHERE id IN (SELECT value FROM json_each(?))
+           AND status = 'pending'
+           AND (claim_token IS NULL OR claimed_at <= ?)`
+      )
+        .bind(tickClaimToken, nowIsoTick, nowIsoTick, JSON.stringify(candidateIds), staleLeaseCutoffIso)
+        .run();
+
+      const claimedRes = await env.DB.prepare(
+        `SELECT id FROM notification_delivery_queue
+         WHERE claim_token = ? AND status = 'pending'`
+      )
+        .bind(tickClaimToken)
+        .all<{ id: string }>();
+      const claimedSet = new Set((claimedRes.results ?? []).map((r) => r.id));
+      dueItems = dueItems.filter((item) => claimedSet.has(item.id));
+    }
+
+    const deferredClaimIds: string[] = [];
     for (let j = 0; j < dueItems.length; j += MAX_CONCURRENT_DELIVERIES) {
       if (pushSubrequestsUsed >= maxPushSubrequests) {
+        for (let rem = j; rem < dueItems.length; rem += 1) {
+          deferredClaimIds.push(dueItems[rem]!.id);
+        }
         break;
       }
       const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
@@ -1632,7 +2085,9 @@ export async function runNotificationCron(
           } catch {
             stats.failed += 1;
             await env.DB.prepare(
-              `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+              supportsClaimLease
+                ? `UPDATE notification_delivery_queue SET status = 'failed', claim_token = NULL, claimed_at = NULL, last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
+                : `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
             )
               .bind(nowIsoTick, item.id)
               .run();
@@ -1652,7 +2107,8 @@ export async function runNotificationCron(
           );
 
           if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
-            return; // Still pending for next Cron tick within expires_at
+            deferredClaimIds.push(item.id);
+            return; // Release claim below so item stays pending for next Cron tick within expires_at
           }
 
           stats.attempted += 1;
@@ -1666,9 +2122,13 @@ export async function runNotificationCron(
             pendingQueueSuccessSubs.push({ subId: item.subscription_id, nowIso: nowIsoTick });
             const stmts: D1PreparedStatement[] = [
               env.DB.prepare(
-                `UPDATE notification_delivery_queue
-                 SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
-                 WHERE id = ?`
+                supportsClaimLease
+                  ? `UPDATE notification_delivery_queue
+                     SET status = 'sent', claim_token = NULL, claimed_at = NULL, attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                     WHERE id = ?`
+                  : `UPDATE notification_delivery_queue
+                     SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                     WHERE id = ?`
               ).bind(nowIsoTick, item.id),
               env.DB.prepare(
                 `INSERT INTO notification_logs (
@@ -1735,9 +2195,13 @@ export async function runNotificationCron(
             if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
               stats.retried = (stats.retried ?? 0) + 1;
               await env.DB.prepare(
-                `UPDATE notification_delivery_queue
-                 SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
-                 WHERE id = ?`
+                supportsClaimLease
+                  ? `UPDATE notification_delivery_queue
+                     SET claim_token = NULL, claimed_at = NULL, attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                     WHERE id = ?`
+                  : `UPDATE notification_delivery_queue
+                     SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
+                     WHERE id = ?`
               )
                 .bind(nextAttempts, nextRetryIso, sendRes.errorMessage ?? 'Retryable delivery error', nowIsoTick, item.id)
                 .run();
@@ -1745,9 +2209,13 @@ export async function runNotificationCron(
               stats.failed += 1;
               await env.DB.batch([
                 env.DB.prepare(
-                  `UPDATE notification_delivery_queue
-                   SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
-                   WHERE id = ?`
+                  supportsClaimLease
+                    ? `UPDATE notification_delivery_queue
+                       SET status = 'failed', claim_token = NULL, claimed_at = NULL, attempt_count = ?, last_error = ?, updated_at = ?
+                       WHERE id = ?`
+                    : `UPDATE notification_delivery_queue
+                       SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
+                       WHERE id = ?`
                 ).bind(nextAttempts, sendRes.errorMessage ?? 'Retries exhausted', nowIsoTick, item.id),
                 env.DB.prepare(
                   `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
@@ -1814,6 +2282,16 @@ export async function runNotificationCron(
         );
         await env.DB.batch(subStmts);
       }
+    }
+
+    if (supportsClaimLease && deferredClaimIds.length > 0) {
+      await env.DB.prepare(
+        `UPDATE notification_delivery_queue
+         SET claim_token = NULL, claimed_at = NULL, updated_at = ?
+         WHERE claim_token = ? AND id IN (SELECT value FROM json_each(?))`
+      )
+        .bind(nowIsoTick, tickClaimToken, JSON.stringify(deferredClaimIds))
+        .run();
     }
 
     const pendingRow = await env.DB.prepare(

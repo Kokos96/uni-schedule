@@ -1,3 +1,6 @@
+> [!WARNING]
+> **HISTORICAL / SUPERSEDED (OMEGA-006):** Цей документ описує до-релізний план переходу `SW39 → SW40 → SW41` до виходу `v5.0.0` (`SW43`) і збережений лише як історичний артефакт. Для актуальної процедури відкату (`SW44+`, без прямого повернення на `SW39`) використовуйте канонічний документ [docs/ROLLBACK.md](../ROLLBACK.md).
+
 # UNI SCHEDULE v5.0.0 — SERVICE WORKER RELEASE SAFETY & ROLLBACK PLAN (`SW_RELEASE_SAFETY_PLAN.md`)
 
 - **Date:** `2026-12-15`

@@ -732,3 +732,17 @@ html[data-season="christmas"] [data-testid="golden-header-star-cluster"] {
 .seasonal-snowfall-canvas { height: 100%; height: 100dvh; }
 
 .sidebar-seasonal-garland svg { height: 28px; }
+
+/* Preserve the drag handle and search controls when very little height remains. */
+[data-sheet-compact] .sheet-select {
+  padding-bottom: 0;
+}
+[data-sheet-compact] .sheet-select > [data-sheet-drag-handle] {
+  padding-block: 2px;
+}
+[data-sheet-compact] .sheet-select h3 + p {
+  display: none;
+}
+[data-sheet-compact] .sheet-select > .shrink-0:not([data-sheet-drag-handle]) {
+  padding-block: 4px;
+}

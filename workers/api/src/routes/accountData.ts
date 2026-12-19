@@ -39,16 +39,21 @@ export async function handleClearSyncedAccountData(
 
   const now = new Date().toISOString();
 
-  const [attendanceRes, completionsRes] = await env.DB.batch([
+  const [, attendanceRes, completionsRes] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO attendance_sync_cursors (user_id, last_seq) VALUES (?, 1)
+       ON CONFLICT(user_id) DO UPDATE SET last_seq = attendance_sync_cursors.last_seq + 1`
+    ).bind(auth.userId),
     env.DB.prepare(
       `UPDATE attendance_records
        SET status = 'unmarked',
            updated_at = ?,
-           server_updated_at = ?,
+           server_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+           sync_seq = (SELECT last_seq FROM attendance_sync_cursors WHERE user_id = ?),
            server_version = COALESCE(server_version, 1) + 1,
            device_id = ?
        WHERE user_id = ?`
-    ).bind(now, now, auth.deviceId, auth.userId),
+    ).bind(now, auth.userId, auth.deviceId, auth.userId),
     env.DB.prepare(
       `UPDATE academic_event_completions
        SET completed = 0,
