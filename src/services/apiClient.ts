@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from './apiBaseUrl';
+export { getApiBaseUrl };
 import type { ResolvedUserSettings, ScheduleSourceMode } from '../types';
 import { readStorage, writeStorage } from '../utils/storage';
 
@@ -8,19 +10,6 @@ export interface StoredDeviceAuth {
   userId: string;
   deviceId: string;
   syncToken: string;
-}
-
-export function getApiBaseUrl(): string | null {
-  try {
-    const raw = (import.meta as { env?: Record<string, unknown> }).env
-      ?.VITE_API_BASE_URL;
-    if (typeof raw === 'string' && raw.trim().length > 0) {
-      return raw.trim().replace(/\/+$/, '');
-    }
-  } catch {
-    // Non-Vite test environment
-  }
-  return null;
 }
 
 export function getStoredDeviceAuth(): StoredDeviceAuth | null {

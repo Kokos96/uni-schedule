@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from '../../../services/apiClient';
+import { getApiBaseUrl } from '../../../services/apiBaseUrl';
 import {
   getVerifiedLnuPrograms,
   resolveVerifiedLnuGroupMetadata,

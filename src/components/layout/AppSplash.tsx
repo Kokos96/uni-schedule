@@ -1,3 +1,4 @@
+import type { LaunchPhase } from './launchPhase';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
 import { useAppReducedMotion } from '../../lib/motion';
@@ -11,7 +12,7 @@ import {
   getWeekDates,
 } from '../../utils/date';
 
-export type LaunchPhase = 'sunrise' | 'date' | 'calendar' | 'reveal' | 'settle' | 'done';
+export type { LaunchPhase };
 
 let hasCompletedColdSplash = false;
 

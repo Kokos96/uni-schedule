@@ -42,7 +42,7 @@ import {
   ChristmasTreeAccent,
   GoldenRadialStarburst,
 } from './ChristmasOrnaments';
-import type { LaunchPhase } from '../layout/AppSplash';
+import type { LaunchPhase } from '../layout/launchPhase';
 
 export interface ChristmasMagicSplashProps {
   phase: LaunchPhase;
