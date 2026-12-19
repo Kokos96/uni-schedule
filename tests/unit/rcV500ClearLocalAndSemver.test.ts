@@ -32,7 +32,7 @@ test('V5-037 Option C: useAttendance exposes clearRecordsLocalOnly without enque
   assert.ok(fnMatch[0].includes('writeStorage(ATTENDANCE_QUEUE_KEY, [])'), 'Local-only clear must drop pending local queue');
 });
 
-test('SW cutover: public/sw.js uses fresh CACHE_VERSION v46 isolated from production v43', () => {
+test('SW cutover: public/sw.js uses fresh CACHE_VERSION v48 isolated from production v46', () => {
   const sw = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const CACHE_VERSION = 'v46';/);
+  assert.match(sw, /const CACHE_VERSION = 'v48';/);
 });

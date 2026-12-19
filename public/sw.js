@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v46';
+const CACHE_VERSION = 'v48';
 const SHELL_CACHE = `rozklad-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `rozklad-assets-${CACHE_VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
@@ -81,11 +81,26 @@ self.addEventListener('install', (event) => {
       const shellCache = await caches.open(SHELL_CACHE);
       const assetCache = await caches.open(ASSET_CACHE);
 
+      // Reuse immutable, same-origin assets only after checking the NEW digest.
+      const oldNames = (await caches.keys()).filter(name =>
+        name.startsWith('rozklad-assets-') && name !== ASSET_CACHE
+      );
+      const previous = oldNames.length ? await caches.open(oldNames[oldNames.length - 1]) : null;
+
       // Atomic strict precache: if ANY critical shell file or Vite JS/CSS chunk fails,
       // reject install so the previous working Service Worker stays active and intact.
       await Promise.all(CRITICAL_SHELL_URLS.map((url) => fetchAndCacheStrict(shellCache, url)));
       if (Array.isArray(BUILD_PRECACHE_URLS) && BUILD_PRECACHE_URLS.length > 0) {
-        await Promise.all(BUILD_PRECACHE_URLS.map((url) => fetchAndCacheStrict(assetCache, url)));
+        await Promise.all(BUILD_PRECACHE_URLS.map(async url => {
+          if (previous && url.startsWith('/assets/') && BUILD_HASHES[url]) {
+            const hit = await previous.match(url, { ignoreVary: true }).catch(() => null);
+            if (await validCached(hit, url)) {
+              await assetCache.put(url, hit);
+              return;
+            }
+          }
+          await fetchAndCacheStrict(assetCache, url);
+        }));
       }
 
       // Optional icons do not abort installation if temporarily unavailable
