@@ -10,30 +10,12 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const RUNTIME_AND_BUILD_PREFIXES = [
-  'src/',
-  'public/',
-];
-
-export const RUNTIME_AND_BUILD_EXACT_FILES = new Set([
-  'index.html',
-  'package.json',
-  'package-lock.json',
-  'vite.config.ts',
-  'vercel.json',
-  'tailwind.config.js',
-  'postcss.config.js',
-  'tsconfig.json',
-  '.nvmrc',
-  'scripts/packageWorker.ts',
-  'scripts/vercel-ignore-build.mjs',
-]);
-
-/** @param {string} filePath */
+/** Skip only known non-frontend paths. New build inputs must default to build. */
 export function isBuildRelevantPath(filePath) {
-  const norm = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
-  if (RUNTIME_AND_BUILD_EXACT_FILES.has(norm)) return true;
-  return RUNTIME_AND_BUILD_PREFIXES.some((prefix) => norm.startsWith(prefix));
+  if (typeof filePath !== 'string' || /[\\\r\n]/.test(filePath)) return true;
+  const name = filePath.replace(/^\.\//, '');
+  if (!name || name.split('/').some(part => !part || part === '..' || part === '.')) return true;
+  return !/^(?:docs\/|workers\/api\/(?:src|migrations)\/|(?:README(?:\.uk)?|CHANGELOG)\.md$)/.test(name);
 }
 
 /** @param {readonly string[]} changedFiles */
@@ -54,7 +36,7 @@ export function evaluateGitRangeForVercelBuild({
   const trimmedPrev = previousSha.trim();
   // On Vercel, an empty VERCEL_GIT_PREVIOUS_SHA (first branch deploy or manual redeploy)
   // must fail-open to build so multi-commit pushes are never truncated to HEAD^.
-  if (!trimmedPrev && isVercelEnv) {
+  if ((!trimmedPrev && isVercelEnv) || (trimmedPrev && !/^[a-f0-9]{40}$/i.test(trimmedPrev))) {
     return { skip: false, baseRef: '', changedFiles: null };
   }
   const baseRef = trimmedPrev || `${currentRef}^`;
@@ -62,17 +44,16 @@ export function evaluateGitRangeForVercelBuild({
     // Verify both base and head commits exist locally (handles shallow clones safely)
     execFileSync('git', ['cat-file', '-e', `${baseRef}^{commit}`], { cwd, stdio: 'ignore' });
     execFileSync('git', ['cat-file', '-e', `${currentRef}^{commit}`], { cwd, stdio: 'ignore' });
-    const diffOut = execFileSync('git', ['diff', '--name-only', `${baseRef}..${currentRef}`], {
+    const diffOut = execFileSync('git', ['diff', '--name-only', '-z', '--no-renames', `${baseRef}..${currentRef}`], {
       cwd,
       encoding: 'utf8',
     });
     const changedFiles = diffOut
-      .split(/\r?\n/)
-      .map((l) => l.trim())
+      .split('\0')
       .filter(Boolean);
     if (changedFiles.length === 0) {
-      // Identical tree (e.g. empty commit) -> safe to skip
-      return { skip: true, baseRef, changedFiles };
+      // Empty commits may intentionally trigger a rebuild.
+      return { skip: false, baseRef, changedFiles };
     }
     return { skip: shouldSkipVercelBuild(changedFiles), baseRef, changedFiles };
   } catch {

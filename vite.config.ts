@@ -28,11 +28,14 @@ function themeBootstrapPlugin(): Plugin {
  * into `dist/sw.js` so cold offline start and never-opened tabs work 100% offline.
  */
 function swPrecacheManifestPlugin(): Plugin {
+  let distDir: string
   return {
     name: 'uni-schedule-sw-precache',
     apply: 'build',
+    configResolved(config) {
+      distDir = path.resolve(config.root, config.build.outDir)
+    },
     closeBundle() {
-      const distDir = path.resolve(process.cwd(), 'dist')
       // Keep unused seasonal icon experiments out of the published build.
       for (const icon of ['christmas-icon-192.png', 'christmas-icon-512.png', 'christmas-icon-maskable-512.png', 'christmas-apple-touch-icon.png']) {
         fs.rmSync(path.join(distDir, 'icons', icon), { force: true })
