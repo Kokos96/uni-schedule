@@ -97,14 +97,12 @@ describe('Wave E Security & CI Supply-Chain Hardening', () => {
       ALLOWED_ORIGINS: 'https://uni-schedule-opal.vercel.app,https://uni-schedule-staging.vercel.app',
       TOKEN_PEPPER: 'test-pepper-wave-e',
     } as unknown as Env;
-    const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
-
     // 1. Concurrent public GETs from two different allowlisted origins + one disallowed origin
     const url = 'https://api.example.test/api/academic/calendar?universityId=lnu&facultyId=1005&groupId=wavee-test';
     const [r1, r2, r3] = await Promise.all([
-      worker.fetch(new Request(url, { headers: { Origin: 'https://uni-schedule-opal.vercel.app' } }), env, ctx),
-      worker.fetch(new Request(url, { headers: { Origin: 'https://uni-schedule-staging.vercel.app' } }), env, ctx),
-      worker.fetch(new Request(url, { headers: { Origin: 'https://evil.example.com' } }), env, ctx),
+      worker.fetch(new Request(url, { headers: { Origin: 'https://uni-schedule-opal.vercel.app' } }), env),
+      worker.fetch(new Request(url, { headers: { Origin: 'https://uni-schedule-staging.vercel.app' } }), env),
+      worker.fetch(new Request(url, { headers: { Origin: 'https://evil.example.com' } }), env),
     ]);
 
     assert.equal(r1.headers.get('Access-Control-Allow-Origin'), 'https://uni-schedule-opal.vercel.app');
@@ -119,8 +117,7 @@ describe('Wave E Security & CI Supply-Chain Hardening', () => {
           Authorization: 'Bearer invalid-token-wave-e',
         },
       }),
-      env,
-      ctx
+      env
     );
     assert.equal(priv.status, 401);
     assert.notEqual(priv.headers.get('X-Uni-Cache'), 'HIT');
