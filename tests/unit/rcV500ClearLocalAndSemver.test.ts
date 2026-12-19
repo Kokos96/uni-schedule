@@ -4,8 +4,8 @@ import { INSTALLED_APP_VERSION } from '../../src/data/releaseMeta';
 import { compareSemver, getReleaseByVersion } from '../../src/data/releases';
 import { readFileSync } from 'node:fs';
 
-test('RC versioning: INSTALLED_APP_VERSION is 5.1.0 and SemVer orders 4.4.2 < 5.0.0-rc.1 < 5.0.0', () => {
-  assert.equal(INSTALLED_APP_VERSION, '5.1.0');
+test('RC versioning: INSTALLED_APP_VERSION is 5.2.0-rc.1 and SemVer orders 4.4.2 < 5.0.0-rc.1 < 5.0.0', () => {
+  assert.equal(INSTALLED_APP_VERSION, '5.2.0-rc.1');
   assert.ok(compareSemver(INSTALLED_APP_VERSION, '5.0.0') > 0);
   assert.ok(compareSemver('5.0.0-rc.1', '4.4.2') > 0);
   assert.ok(compareSemver('5.0.0', '5.0.0-rc.1') > 0);

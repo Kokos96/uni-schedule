@@ -31,6 +31,23 @@ export {
  */
 export const RELEASES_CATALOG: readonly ReleaseEntry[] = [
   {
+    id: 'rel_5_2_0_rc_1',
+    version: '5.2.0-rc.1',
+    title: 'Uni Schedule 5.2.0 RC1',
+    ukTitle: 'Надійніший офлайн-запуск',
+    summary: 'Тестова збірка для перевірки оновлень і відновлення кешу.',
+    publishedAt: null,
+    publicationStatus: 'draft',
+    features: [],
+    improvements: [
+      'Застосунок повторно використовує перевірені файли під час оновлення.',
+      'Оптимізовано пошук груп і підготовку нагадувань.',
+    ],
+    fixes: ['Якщо файл запуску пошкоджено, можна повторити запуск після підключення до мережі.'],
+    notificationTitle: 'Uni Schedule 5.2.0 RC1',
+    notificationBody: 'Перевірка офлайн-запуску.',
+  },
+  {
     id: 'rel_5_1_0',
     version: '5.1.0',
     title: 'Uni Schedule v5.1.0 — Reliability and efficiency',

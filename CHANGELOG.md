@@ -5,6 +5,12 @@
 
 ---
 
+## [5.2.0-rc.1] — Staging candidate
+
+- Validate boot resources, retry failed offline launches and reuse verified cached assets.
+- Reduce group lookup work and batch notification bookkeeping.
+- [Нотатки до кандидата](docs/releases/v5.2.0-rc.1.md)
+
 ## [5.1.0] — Release preparation
 
 - Attendance sync follows commit order. Offline academic updates use bounded batches.
