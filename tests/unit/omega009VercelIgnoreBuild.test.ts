@@ -46,5 +46,12 @@ describe('OMEGA-009: Vercel Ignored Build Step Decision Matrix', () => {
       currentRef: 'HEAD',
     });
     assert.equal(missingBase.skip, false, 'Unresolvable VERCEL_GIT_PREVIOUS_SHA must fail-open to build');
+
+    const missingPrevOnVercel = evaluateGitRangeForVercelBuild({
+      previousSha: '',
+      currentRef: 'HEAD',
+      isVercelEnv: true,
+    });
+    assert.equal(missingPrevOnVercel.skip, false, 'Empty VERCEL_GIT_PREVIOUS_SHA on Vercel must fail-open to build');
   });
 });

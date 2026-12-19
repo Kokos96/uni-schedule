@@ -49,8 +49,15 @@ export function evaluateGitRangeForVercelBuild({
   cwd = process.cwd(),
   previousSha = process.env.VERCEL_GIT_PREVIOUS_SHA || '',
   currentRef = 'HEAD',
+  isVercelEnv = Boolean(process.env.VERCEL),
 } = {}) {
-  const baseRef = previousSha.trim() || `${currentRef}^`;
+  const trimmedPrev = previousSha.trim();
+  // On Vercel, an empty VERCEL_GIT_PREVIOUS_SHA (first branch deploy or manual redeploy)
+  // must fail-open to build so multi-commit pushes are never truncated to HEAD^.
+  if (!trimmedPrev && isVercelEnv) {
+    return { skip: false, baseRef: '', changedFiles: null };
+  }
+  const baseRef = trimmedPrev || `${currentRef}^`;
   try {
     // Verify both base and head commits exist locally (handles shallow clones safely)
     execFileSync('git', ['cat-file', '-e', `${baseRef}^{commit}`], { cwd, stdio: 'ignore' });

@@ -1244,20 +1244,17 @@ export async function runNotificationCron(
           dirByUniNorm.set(nKey, list);
         }
         // Only query by (university_id, group_name_norm) for groups NOT found by exact PK id
-        const unmatchedLnuNorms = Array.from(
-          new Set(
-            slice
-              .filter((g) => g.universityId === 'lnu' && !dirById.has(g.fallbackKey))
-              .map((g) => g.norm)
-          )
-        );
-        if (unmatchedLnuNorms.length > 0) {
+        const unmatchedItems = slice.filter((g) => !dirById.has(g.fallbackKey));
+        const unmatchedUnis = Array.from(new Set(unmatchedItems.map((g) => g.universityId)));
+        const unmatchedNorms = Array.from(new Set(unmatchedItems.map((g) => g.norm)));
+        if (unmatchedUnis.length > 0 && unmatchedNorms.length > 0) {
           const normRes = await env.DB.prepare(
             `SELECT university_id, id, group_name, faculty_id
              FROM university_groups
-             WHERE university_id = 'lnu' AND group_name_norm IN (SELECT value FROM json_each(?))`
+             WHERE university_id IN (SELECT value FROM json_each(?))
+               AND group_name_norm IN (SELECT value FROM json_each(?))`
           )
-            .bind(JSON.stringify(unmatchedLnuNorms))
+            .bind(JSON.stringify(unmatchedUnis), JSON.stringify(unmatchedNorms))
             .all<{ university_id: string; id: string; group_name: string; faculty_id: string | null }>();
           for (const gRow of normRes.results ?? []) {
             dirById.set(gRow.id, gRow);
@@ -1320,6 +1317,7 @@ export async function runNotificationCron(
 
       // 2. Batched academic_events ownership check (replaces per-group academicScope owner query)
       const ownersByUniGroup = new Map<string, Array<string | null>>();
+      const scopeUniIds = Array.from(new Set(Array.from(lnuCandidatesForScope.values()).map((c) => c.universityId)));
       const scopeGroupIds = Array.from(new Set(Array.from(lnuCandidatesForScope.values()).map((c) => c.groupId)));
       let ownerBatchOk = true;
       for (let i = 0; i < scopeGroupIds.length; i += MAX_SQL_BATCH_KEYS) {
@@ -1328,12 +1326,12 @@ export async function runNotificationCron(
           const ownRes = await env.DB.prepare(
             `SELECT DISTINCT university_id, group_id, faculty_id
              FROM academic_events INDEXED BY idx_academic_events_group_date
-             WHERE university_id = 'lnu'
+             WHERE university_id IN (SELECT value FROM json_each(?))
                AND scope_type = 'group'
                AND confirmation_status != 'cancelled'
                AND group_id IN (SELECT value FROM json_each(?))`
           )
-            .bind(JSON.stringify(slice))
+            .bind(JSON.stringify(scopeUniIds), JSON.stringify(slice))
             .all<{ university_id: string; group_id: string; faculty_id: string | null }>();
           for (const o of ownRes.results ?? []) {
             const k = `${o.university_id}|${o.group_id}`;
@@ -1391,6 +1389,7 @@ export async function runNotificationCron(
           });
         }
 
+        const validAcadUniIds = Array.from(new Set(Array.from(validScopedKeys.values()).map((v) => v.universityId)));
         const validAcadGroupIds = Array.from(new Set(Array.from(validScopedKeys.values()).map((v) => v.groupId)));
         const acadDateArr = Array.from(allAcadDates);
         const acadByTuple = new Map<string, ScheduledAcademicEventRow[]>();
@@ -1401,13 +1400,13 @@ export async function runNotificationCron(
             const evRes = await env.DB.prepare(
               `SELECT university_id, faculty_id, group_id, id, event_type, subject, event_date, start_time, teacher, classroom, confirmation_status
                FROM academic_events INDEXED BY idx_academic_events_group_date
-               WHERE university_id = 'lnu'
+               WHERE university_id IN (SELECT value FROM json_each(?))
                  AND scope_type = 'group'
                  AND confirmation_status = 'confirmed'
                  AND group_id IN (SELECT value FROM json_each(?))
                  AND event_date IN (SELECT value FROM json_each(?))`
             )
-              .bind(JSON.stringify(slice), JSON.stringify(acadDateArr))
+              .bind(JSON.stringify(validAcadUniIds), JSON.stringify(slice), JSON.stringify(acadDateArr))
               .all<ScheduledAcademicEventRow & { university_id: string; faculty_id: string; group_id: string }>();
             for (const ev of evRes.results ?? []) {
               const tKey = `${ev.university_id}|${ev.faculty_id}|${ev.group_id}|${ev.event_date}`;
