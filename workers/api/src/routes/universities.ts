@@ -292,14 +292,21 @@ export async function handleGetGroups(
 
   // Null courses still need the original name-based inference. Keep raw names
   // for homoglyph search because legacy normalized values may be missing.
-  const groupsQuery = env.DB.prepare(
-    `SELECT group_code, group_name, course
-     FROM university_groups
-     WHERE university_id = 'lnu'
-     ${courseFilter ? 'AND (course = ? OR course IS NULL)' : ''}
-     ORDER BY group_name ASC`
-  );
-  const dbGroups = await (courseFilter ? groupsQuery.bind(courseFilter) : groupsQuery)
+  const groupsQuery = courseFilter
+    ? env.DB.prepare(
+        `SELECT group_code, group_name, course
+         FROM university_groups
+         WHERE university_id = 'lnu'
+           AND (course = ? OR course IS NULL)
+         ORDER BY group_name ASC`
+      ).bind(courseFilter)
+    : env.DB.prepare(
+        `SELECT group_code, group_name, course
+         FROM university_groups
+         WHERE university_id = 'lnu'
+         ORDER BY group_name ASC`
+      );
+  const dbGroups = await groupsQuery
     .all<{ group_code: string; group_name: string; course: number | null }>();
 
   const includeAll = url.searchParams.get('includeAll') === '1';
