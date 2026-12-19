@@ -324,7 +324,7 @@ export async function handleGetGroups(
         effectiveCourse,
       };
     })
-    .filter(({ row, verified, effectiveCourse }) => {
+    .filter(({ verified, effectiveCourse }) => {
       // Strict verified academic hierarchy filtering:
       // Never include unknown/unverified groups in faculty-scoped or program-scoped results.
       if (activeFaculty) {
