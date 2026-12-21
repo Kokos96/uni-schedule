@@ -1064,7 +1064,7 @@ export async function runNotificationCron(
 
   const parsedBudget = Number(env.MAX_PUSH_SUBREQUESTS_PER_TICK);
   const maxPushSubrequests =
-    Number.isSafeInteger(parsedBudget) && parsedBudget > 0 ? parsedBudget : 6;
+    Number.isSafeInteger(parsedBudget) && parsedBudget > 0 ? parsedBudget : 25;
   let pushSubrequestsUsed = 0;
   const tryReserveSubrequest = (): boolean => {
     if (pushSubrequestsUsed >= maxPushSubrequests) {
@@ -2025,7 +2025,7 @@ export async function runNotificationCron(
              OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
              OR (q.type = 'release')
            )
-         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         ORDER BY q.expires_at ASC, q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
          LIMIT ?`
       )
         .bind(nowIsoTick, nowIsoTick, staleLeaseCutoffIso, maxPushSubrequests)
@@ -2059,7 +2059,7 @@ export async function runNotificationCron(
              OR (q.type = 'academic_change' AND COALESCE(np.academic_change_enabled, 1) = 1)
              OR (q.type = 'release')
            )
-         ORDER BY q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
+         ORDER BY q.expires_at ASC, q.scheduled_at ASC, q.attempt_count ASC, q.created_at ASC
          LIMIT ?`
       )
         .bind(nowIsoTick, nowIsoTick, maxPushSubrequests)
@@ -2100,7 +2100,44 @@ export async function runNotificationCron(
         break;
       }
       const chunk = dueItems.slice(j, j + MAX_CONCURRENT_DELIVERIES);
-      const pendingQueueSuccessSubs = new Set<string>();
+      const chunkSent: Array<{
+        id: string;
+        logId: string;
+        userId: string;
+        deviceId: string;
+        subId: string;
+        dedupKey: string;
+        type: string;
+        academicEventId: string | null;
+        academicEventDate: string | null;
+      }> = [];
+      const chunkExpired: Array<{
+        logId: string;
+        userId: string;
+        deviceId: string;
+        subId: string;
+        dedupKey: string;
+        type: string;
+        errorMessage: string;
+      }> = [];
+      const chunkRetried: Array<{
+        id: string;
+        nextAttempts: number;
+        nextRetryIso: string;
+        errorMessage: string;
+      }> = [];
+      const chunkFailed: Array<{
+        id: string;
+        logId: string;
+        userId: string;
+        deviceId: string;
+        subId: string;
+        dedupKey: string;
+        type: string;
+        nextAttempts: number;
+        errorMessage: string;
+      }> = [];
+      const chunkInvalidJsonIds: string[] = [];
 
       await Promise.allSettled(
         chunk.map(async (item) => {
@@ -2109,13 +2146,7 @@ export async function runNotificationCron(
             payload = JSON.parse(item.payload_json) as PushPayload;
           } catch {
             stats.failed += 1;
-            await env.DB.prepare(
-              supportsClaimLease
-                ? `UPDATE notification_delivery_queue SET status = 'failed', claim_token = NULL, claimed_at = NULL, last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
-                : `UPDATE notification_delivery_queue SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ? WHERE id = ?`
-            )
-              .bind(nowIsoTick, item.id)
-              .run();
+            chunkInvalidJsonIds.push(item.id);
             return;
           }
 
@@ -2144,169 +2175,275 @@ export async function runNotificationCron(
 
           if (sendRes.ok) {
             stats.sent += 1;
-            pendingQueueSuccessSubs.add(item.subscription_id);
-            const stmts: D1PreparedStatement[] = [
-              env.DB.prepare(
-                supportsClaimLease
-                  ? `UPDATE notification_delivery_queue
-                     SET status = 'sent', claim_token = NULL, claimed_at = NULL, attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
-                     WHERE id = ?`
-                  : `UPDATE notification_delivery_queue
-                     SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
-                     WHERE id = ?`
-              ).bind(nowIsoTick, item.id),
-              env.DB.prepare(
-                `INSERT INTO notification_logs (
-                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
-                 ) VALUES (?, ?, ?, ?, ?, ?, 'sent', NULL, ?)
-                 ON CONFLICT(dedup_key) DO UPDATE SET
-                   status = 'sent',
-                   error_message = NULL,
-                   sent_at = excluded.sent_at`
-              ).bind(
-                crypto.randomUUID(),
-                item.user_id,
-                item.device_id,
-                item.subscription_id,
-                item.dedup_key,
-                item.type,
-                nowIsoTick
-              ),
-            ];
-            if (item.academic_event_id && item.academic_event_date) {
-              stmts.push(
-                env.DB.prepare(
-                  `INSERT OR IGNORE INTO academic_notification_deliveries (
-                     id, user_id, event_id, reminder_type, event_date, sent_at
-                   ) VALUES (?, ?, ?, ?, ?, ?)`
-                ).bind(
-                  crypto.randomUUID(),
-                  item.user_id,
-                  item.academic_event_id,
-                  item.type,
-                  item.academic_event_date,
-                  nowIsoTick
-                )
-              );
-            }
-            await env.DB.batch(stmts);
+            chunkSent.push({
+              id: item.id,
+              logId: crypto.randomUUID(),
+              userId: item.user_id,
+              deviceId: item.device_id,
+              subId: item.subscription_id,
+              dedupKey: item.dedup_key,
+              type: item.type,
+              academicEventId: item.academic_event_id,
+              academicEventDate: item.academic_event_date,
+            });
           } else if (sendRes.expired) {
             stats.expiredDeleted += 1;
-            await env.DB.batch([
-              env.DB.prepare(`DELETE FROM push_subscriptions WHERE id = ?`).bind(item.subscription_id),
-              env.DB.prepare(
-                `INSERT INTO notification_logs (
-                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
-                 ) VALUES (?, ?, ?, ?, ?, ?, 'expired', ?, ?)
-                 ON CONFLICT(dedup_key) DO UPDATE SET
-                   status = 'expired',
-                   error_message = excluded.error_message,
-                   sent_at = excluded.sent_at`
-              ).bind(
-                crypto.randomUUID(),
-                item.user_id,
-                item.device_id,
-                item.subscription_id,
-                item.dedup_key,
-                item.type,
-                sendRes.errorMessage ?? 'Expired (404/410)',
-                nowIsoTick
-              ),
-            ]);
+            chunkExpired.push({
+              logId: crypto.randomUUID(),
+              userId: item.user_id,
+              deviceId: item.device_id,
+              subId: item.subscription_id,
+              dedupKey: item.dedup_key,
+              type: item.type,
+              errorMessage: sendRes.errorMessage ?? 'Expired (404/410)',
+            });
           } else if (sendRes.retryable || sendRes.budgetExhausted) {
             const nextAttempts = item.attempt_count + 1;
             const retryDelaySec = sendRes.retryAfterSeconds ?? 300;
             const nextRetryIso = new Date(nowUtc.getTime() + retryDelaySec * 1000).toISOString();
             if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
               stats.retried = (stats.retried ?? 0) + 1;
-              await env.DB.prepare(
-                supportsClaimLease
-                  ? `UPDATE notification_delivery_queue
-                     SET claim_token = NULL, claimed_at = NULL, attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
-                     WHERE id = ?`
-                  : `UPDATE notification_delivery_queue
-                     SET attempt_count = ?, next_retry_at = ?, last_error = ?, updated_at = ?
-                     WHERE id = ?`
-              )
-                .bind(nextAttempts, nextRetryIso, sendRes.errorMessage ?? 'Retryable delivery error', nowIsoTick, item.id)
-                .run();
+              chunkRetried.push({
+                id: item.id,
+                nextAttempts,
+                nextRetryIso,
+                errorMessage: sendRes.errorMessage ?? 'Retryable delivery error',
+              });
             } else {
               stats.failed += 1;
-              await env.DB.batch([
-                env.DB.prepare(
-                  supportsClaimLease
-                    ? `UPDATE notification_delivery_queue
-                       SET status = 'failed', claim_token = NULL, claimed_at = NULL, attempt_count = ?, last_error = ?, updated_at = ?
-                       WHERE id = ?`
-                    : `UPDATE notification_delivery_queue
-                       SET status = 'failed', attempt_count = ?, last_error = ?, updated_at = ?
-                       WHERE id = ?`
-                ).bind(nextAttempts, sendRes.errorMessage ?? 'Retries exhausted', nowIsoTick, item.id),
-                env.DB.prepare(
-                  `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
-                ).bind(item.subscription_id),
-                env.DB.prepare(
-                  `INSERT INTO notification_logs (
-                     id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
-                   ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
-                   ON CONFLICT(dedup_key) DO UPDATE SET
-                     status = 'failed',
-                     error_message = excluded.error_message,
-                     sent_at = excluded.sent_at`
-                ).bind(
-                  crypto.randomUUID(),
-                  item.user_id,
-                  item.device_id,
-                  item.subscription_id,
-                  item.dedup_key,
-                  item.type,
-                  sendRes.errorMessage ?? 'Retries exhausted',
-                  nowIsoTick
-                ),
-              ]);
+              chunkFailed.push({
+                id: item.id,
+                logId: crypto.randomUUID(),
+                userId: item.user_id,
+                deviceId: item.device_id,
+                subId: item.subscription_id,
+                dedupKey: item.dedup_key,
+                type: item.type,
+                nextAttempts,
+                errorMessage: sendRes.errorMessage ?? 'Retries exhausted',
+              });
             }
           } else {
             stats.failed += 1;
-            await env.DB.batch([
-              env.DB.prepare(
-                `UPDATE notification_delivery_queue
-                 SET status = 'failed', attempt_count = attempt_count + 1, last_error = ?, updated_at = ?
-                 WHERE id = ?`
-              ).bind(sendRes.errorMessage ?? 'Non-retryable delivery error', nowIsoTick, item.id),
-              env.DB.prepare(
-                `UPDATE push_subscriptions SET fail_count = fail_count + 1 WHERE id = ?`
-              ).bind(item.subscription_id),
-              env.DB.prepare(
-                `INSERT INTO notification_logs (
-                   id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
-                 ) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)
-                 ON CONFLICT(dedup_key) DO UPDATE SET
-                   status = 'failed',
-                   error_message = excluded.error_message,
-                   sent_at = excluded.sent_at`
-              ).bind(
-                crypto.randomUUID(),
-                item.user_id,
-                item.device_id,
-                item.subscription_id,
-                item.dedup_key,
-                item.type,
-                sendRes.errorMessage ?? 'Non-retryable delivery error',
-                nowIsoTick
-              ),
-            ]);
+            chunkFailed.push({
+              id: item.id,
+              logId: crypto.randomUUID(),
+              userId: item.user_id,
+              deviceId: item.device_id,
+              subId: item.subscription_id,
+              dedupKey: item.dedup_key,
+              type: item.type,
+              nextAttempts: item.attempt_count + 1,
+              errorMessage: sendRes.errorMessage ?? 'Non-retryable delivery error',
+            });
           }
         })
       );
 
-      // Only coalesce the final subscription bookkeeping, never the durable
-      // per-item acknowledgement. A delivery never waits on sibling fetches to commit.
-      if (pendingQueueSuccessSubs.size > 0) {
-        const ids = [...pendingQueueSuccessSubs];
-        await env.DB.prepare(
-          `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0
-           WHERE id IN (SELECT value FROM json_each(?))`
-        ).bind(nowIsoTick, JSON.stringify(ids)).run();
+      // Wave N.2C (Option H): Flush the entire chunk (up to 10 deliveries) in a single atomic
+      // env.DB.batch() using json_each(?) — reduces Phase 2 from 3K SQL / K D1 calls to
+      // ~3 SQL / 1 D1 call per chunk, keeping 1,000-subscriber ticks safely under the 50-query Free limit.
+      const chunkStmts: D1PreparedStatement[] = [];
+
+      if (chunkInvalidJsonIds.length > 0) {
+        chunkStmts.push(
+          env.DB.prepare(
+            supportsClaimLease
+              ? `UPDATE notification_delivery_queue
+                 SET status = 'failed', claim_token = NULL, claimed_at = NULL, last_error = 'Invalid payload JSON', updated_at = ?
+                 WHERE id IN (SELECT value FROM json_each(?))`
+              : `UPDATE notification_delivery_queue
+                 SET status = 'failed', last_error = 'Invalid payload JSON', updated_at = ?
+                 WHERE id IN (SELECT value FROM json_each(?))`
+          ).bind(nowIsoTick, JSON.stringify(chunkInvalidJsonIds))
+        );
+      }
+
+      if (chunkSent.length > 0) {
+        const sentIds = chunkSent.map((x) => x.id);
+        const sentSubIds = Array.from(new Set(chunkSent.map((x) => x.subId)));
+        chunkStmts.push(
+          env.DB.prepare(
+            supportsClaimLease
+              ? `UPDATE notification_delivery_queue
+                 SET status = 'sent', claim_token = NULL, claimed_at = NULL, attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                 WHERE id IN (SELECT value FROM json_each(?))`
+              : `UPDATE notification_delivery_queue
+                 SET status = 'sent', attempt_count = attempt_count + 1, last_error = NULL, updated_at = ?
+                 WHERE id IN (SELECT value FROM json_each(?))`
+          ).bind(nowIsoTick, JSON.stringify(sentIds)),
+          env.DB.prepare(
+            `INSERT INTO notification_logs (
+               id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+             )
+             SELECT
+               json_extract(j.value, '$.logId'),
+               json_extract(j.value, '$.userId'),
+               json_extract(j.value, '$.deviceId'),
+               json_extract(j.value, '$.subId'),
+               json_extract(j.value, '$.dedupKey'),
+               json_extract(j.value, '$.type'),
+               'sent',
+               NULL,
+               ?
+             FROM json_each(?) AS j
+             WHERE true
+             ON CONFLICT(dedup_key) DO UPDATE SET
+               status = 'sent',
+               error_message = NULL,
+               sent_at = excluded.sent_at`
+          ).bind(nowIsoTick, JSON.stringify(chunkSent)),
+          env.DB.prepare(
+            `UPDATE push_subscriptions SET last_success_at = ?, fail_count = 0
+             WHERE id IN (SELECT value FROM json_each(?))`
+          ).bind(nowIsoTick, JSON.stringify(sentSubIds))
+        );
+
+        const academicSent = chunkSent
+          .filter((x) => x.academicEventId && x.academicEventDate)
+          .map((x) => ({
+            id: crypto.randomUUID(),
+            userId: x.userId,
+            eventId: x.academicEventId,
+            type: x.type,
+            eventDate: x.academicEventDate,
+          }));
+        if (academicSent.length > 0) {
+          chunkStmts.push(
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO academic_notification_deliveries (
+                 id, user_id, event_id, reminder_type, event_date, sent_at
+               )
+               SELECT
+                 json_extract(j.value, '$.id'),
+                 json_extract(j.value, '$.userId'),
+                 json_extract(j.value, '$.eventId'),
+                 json_extract(j.value, '$.type'),
+                 json_extract(j.value, '$.eventDate'),
+                 ?
+               FROM json_each(?) AS j`
+            ).bind(nowIsoTick, JSON.stringify(academicSent))
+          );
+        }
+      }
+
+      if (chunkExpired.length > 0) {
+        const expiredSubIds = Array.from(new Set(chunkExpired.map((x) => x.subId)));
+        chunkStmts.push(
+          env.DB.prepare(
+            `DELETE FROM push_subscriptions WHERE id IN (SELECT value FROM json_each(?))`
+          ).bind(JSON.stringify(expiredSubIds)),
+          env.DB.prepare(
+            `INSERT INTO notification_logs (
+               id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+             )
+             SELECT
+               json_extract(j.value, '$.logId'),
+               json_extract(j.value, '$.userId'),
+               json_extract(j.value, '$.deviceId'),
+               json_extract(j.value, '$.subId'),
+               json_extract(j.value, '$.dedupKey'),
+               json_extract(j.value, '$.type'),
+               'expired',
+               json_extract(j.value, '$.errorMessage'),
+               ?
+             FROM json_each(?) AS j
+             WHERE true
+             ON CONFLICT(dedup_key) DO UPDATE SET
+               status = 'expired',
+               error_message = excluded.error_message,
+               sent_at = excluded.sent_at`
+          ).bind(nowIsoTick, JSON.stringify(chunkExpired))
+        );
+      }
+
+      if (chunkRetried.length > 0) {
+        const retriedJson = JSON.stringify(chunkRetried);
+        chunkStmts.push(
+          env.DB.prepare(
+            supportsClaimLease
+              ? `UPDATE notification_delivery_queue
+                 SET claim_token = NULL,
+                     claimed_at = NULL,
+                     attempt_count = (SELECT json_extract(j.value, '$.nextAttempts') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     next_retry_at = (SELECT json_extract(j.value, '$.nextRetryIso') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     last_error = (SELECT json_extract(j.value, '$.errorMessage') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     updated_at = ?
+                 WHERE id IN (SELECT json_extract(j.value, '$.id') FROM json_each(?) AS j)`
+              : `UPDATE notification_delivery_queue
+                 SET attempt_count = (SELECT json_extract(j.value, '$.nextAttempts') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     next_retry_at = (SELECT json_extract(j.value, '$.nextRetryIso') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     last_error = (SELECT json_extract(j.value, '$.errorMessage') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     updated_at = ?
+                 WHERE id IN (SELECT json_extract(j.value, '$.id') FROM json_each(?) AS j)`
+          ).bind(retriedJson, retriedJson, retriedJson, nowIsoTick, retriedJson)
+        );
+      }
+
+      if (chunkFailed.length > 0) {
+        const failedJson = JSON.stringify(chunkFailed);
+        const failCountBySub = new Map<string, number>();
+        for (const f of chunkFailed) {
+          failCountBySub.set(f.subId, (failCountBySub.get(f.subId) ?? 0) + 1);
+        }
+        const failIncJson = JSON.stringify(
+          Array.from(failCountBySub.entries()).map(([subId, inc]) => ({ subId, inc }))
+        );
+        chunkStmts.push(
+          env.DB.prepare(
+            supportsClaimLease
+              ? `UPDATE notification_delivery_queue
+                 SET status = 'failed',
+                     claim_token = NULL,
+                     claimed_at = NULL,
+                     attempt_count = (SELECT json_extract(j.value, '$.nextAttempts') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     last_error = (SELECT json_extract(j.value, '$.errorMessage') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     updated_at = ?
+                 WHERE id IN (SELECT json_extract(j.value, '$.id') FROM json_each(?) AS j)`
+              : `UPDATE notification_delivery_queue
+                 SET status = 'failed',
+                     attempt_count = (SELECT json_extract(j.value, '$.nextAttempts') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     last_error = (SELECT json_extract(j.value, '$.errorMessage') FROM json_each(?) AS j WHERE json_extract(j.value, '$.id') = notification_delivery_queue.id),
+                     updated_at = ?
+                 WHERE id IN (SELECT json_extract(j.value, '$.id') FROM json_each(?) AS j)`
+          ).bind(failedJson, failedJson, nowIsoTick, failedJson),
+          env.DB.prepare(
+            `UPDATE push_subscriptions
+             SET fail_count = fail_count + (SELECT json_extract(j.value, '$.inc') FROM json_each(?) AS j WHERE json_extract(j.value, '$.subId') = push_subscriptions.id)
+             WHERE id IN (SELECT json_extract(j.value, '$.subId') FROM json_each(?) AS j)`
+          ).bind(failIncJson, failIncJson),
+          env.DB.prepare(
+            `INSERT INTO notification_logs (
+               id, user_id, device_id, subscription_id, dedup_key, type, status, error_message, sent_at
+             )
+             SELECT
+               json_extract(j.value, '$.logId'),
+               json_extract(j.value, '$.userId'),
+               json_extract(j.value, '$.deviceId'),
+               json_extract(j.value, '$.subId'),
+               json_extract(j.value, '$.dedupKey'),
+               json_extract(j.value, '$.type'),
+               'failed',
+               json_extract(j.value, '$.errorMessage'),
+               ?
+             FROM json_each(?) AS j
+             WHERE true
+             ON CONFLICT(dedup_key) DO UPDATE SET
+               status = 'failed',
+               error_message = excluded.error_message,
+               sent_at = excluded.sent_at`
+          ).bind(nowIsoTick, failedJson)
+        );
+      }
+
+      if (chunkStmts.length > 0) {
+        if (typeof env.DB.batch === 'function') {
+          await env.DB.batch(chunkStmts);
+        } else {
+          for (const stmt of chunkStmts) {
+            await stmt.run();
+          }
+        }
       }
     }
 
