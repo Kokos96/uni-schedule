@@ -193,3 +193,45 @@ describe('OMEGA-004: Notification Delivery Queue Preferences & Atomic Lease Clai
     }
   });
 });
+
+it('rechecks retry eligibility if another tick released the lease after scheduling a retry', async () => {
+  const d1 = new SqliteQueueD1();
+  seedQueueUser(d1, 1, { enabled: 1, morningEnabled: 1, type: 'morning' });
+  const prepare = d1.prepare.bind(d1);
+  let raced = false;
+  d1.prepare = (sql) => {
+    if (sql.includes('SET claim_token = ?, claimed_at = ?')) {
+      raced = true;
+      d1.db.exec("UPDATE notification_delivery_queue SET next_retry_at='2026-12-15T10:05:00.000Z', attempt_count=1");
+    }
+    return prepare(sql);
+  };
+  const env = { DB: d1, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' } as unknown as Env;
+  const stats = await runNotificationCron(env, new Date('2026-12-15T10:00:00Z'));
+  assert.ok(raced);
+  assert.equal(stats.attempted, 0);
+  assert.equal(d1.db.prepare('SELECT attempt_count FROM notification_delivery_queue').get()?.attempt_count, 1);
+});
+
+it('never falls back to unleased delivery on a transient query error', async () => {
+  const d1 = new SqliteQueueD1();
+  seedQueueUser(d1, 1);
+  const prepare = d1.prepare.bind(d1);
+  d1.prepare = (sql) => {
+    if (sql.includes('q.claim_token IS NULL')) throw new Error('temporary D1 failure');
+    return prepare(sql);
+  };
+  const env = { DB: d1, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' } as unknown as Env;
+  await assert.rejects(runNotificationCron(env, new Date('2026-12-15T10:00:00Z')), /temporary D1 failure/);
+});
+
+it('fails closed instead of using direct delivery when queue discovery fails', async () => {
+  const d1 = new SqliteQueueD1();
+  const prepare = d1.prepare.bind(d1);
+  d1.prepare = (sql) => {
+    if (sql.includes('sqlite_master')) throw new Error('queue discovery failed');
+    return prepare(sql);
+  };
+  const env = { DB: d1, VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' } as unknown as Env;
+  await assert.rejects(runNotificationCron(env, new Date('2026-12-15T10:00:00Z')), /queue discovery failed/);
+});

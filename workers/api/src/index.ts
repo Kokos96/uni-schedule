@@ -634,6 +634,6 @@ export default {
     ctx: ExecutionContext
   ): Promise<void> {
     const nowUtc = new Date(event.scheduledTime || Date.now());
-    ctx.waitUntil(runNotificationCron(env, nowUtc));
+    ctx.waitUntil(runNotificationCron(env, nowUtc, nowUtc.getTime()));
   },
 };

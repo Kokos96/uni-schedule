@@ -44,6 +44,8 @@ export interface PushSendResult {
 }
 
 export interface WebPushRetryOptions {
+  /** Absolute queue expiry, checked again after encryption on each attempt. */
+  deadline?: number;
   /** Synchronous subrequest reservation hook invoked before EVERY fetch() (initial + retries). */
   tryReserveSubrequest?: () => boolean;
 }
@@ -350,7 +352,8 @@ export function isTrustedPushEndpointUrl(input: string | URL): boolean {
 export async function sendWebPushOnce(
   subscription: PushSubscriptionKeys,
   payload: PushPayload,
-  vapid: VapidConfig
+  vapid: VapidConfig,
+  deadline?: number
 ): Promise<PushSendResult> {
   const startedAt = Date.now();
   // Defense-in-depth: never sign VAPID JWT or transmit payload to an untrusted endpoint
@@ -372,7 +375,11 @@ export async function sendWebPushOnce(
       encryptWebPushPayload(payload, subscription),
     ]);
 
-    const ttl = String(payload.ttlSeconds ?? 3600);
+    const remaining = deadline === undefined ? Infinity : Math.floor((deadline - Date.now()) / 1000);
+    if (!(remaining > 0)) {
+      return { ok: false, status: 0, expired: false, retryable: false, errorMessage: 'Notification deadline elapsed' };
+    }
+    const ttl = String(Math.min(payload.ttlSeconds ?? 3600, remaining));
     const urgency = payload.urgency ?? 'normal';
 
     const res = await fetch(subscription.endpoint, {
@@ -465,13 +472,13 @@ export async function sendWebPushWithRetry(
       };
     }
     attemptsUsed += 1;
-    lastResult = await sendWebPushOnce(subscription, payload, vapid);
+    lastResult = await sendWebPushOnce(subscription, payload, vapid, options?.deadline);
     lastResult.attemptsUsed = attemptsUsed;
     if (lastResult.ok || !lastResult.retryable || attempt === maxRetries) {
       return lastResult;
     }
-    // If provider sent Retry-After > 2s, defer to durable Cron queue instead of blocking Worker CPU/wall-clock
-    if (lastResult.retryAfterSeconds && lastResult.retryAfterSeconds > 2) {
+    // Even a one-second Retry-After exceeds our in-tick backoff.
+    if (lastResult.retryAfterSeconds) {
       return lastResult;
     }
     attempt += 1;

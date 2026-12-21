@@ -989,7 +989,9 @@ export async function pruneOperationalTables(
 
 export async function runNotificationCron(
   env: Env,
-  nowUtc: Date = new Date()
+  nowUtc: Date = new Date(),
+  // Synthetic ticks can replay a logical date. Live Cron passes the actual scheduled epoch.
+  tickEpochMs: number = Date.now()
 ): Promise<CronRunStats & { deferredByBudget?: number }> {
   const startedMs = Date.now();
   const scheduledAtIso = nowUtc.toISOString();
@@ -1077,16 +1079,13 @@ export async function runNotificationCron(
   // OMEGA-007: Cache durable queue table presence per DB binding (once true, avoids 288 sqlite_master scans/day)
   let hasDurableQueue = durableQueueSupportByDb.get(env.DB) ?? false;
   if (!hasDurableQueue) {
-    try {
-      const tableCheck = await env.DB.prepare(
-        `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
-      ).first<{ name?: string }>();
-      hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
-      if (hasDurableQueue) {
-        durableQueueSupportByDb.set(env.DB, true);
-      }
-    } catch {
-      hasDurableQueue = false;
+    // Only a successful empty lookup proves a legacy schema. Never bypass leases on D1 errors.
+    const tableCheck = await env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'notification_delivery_queue'`
+    ).first<{ name?: string }>();
+    hasDurableQueue = tableCheck?.name === 'notification_delivery_queue';
+    if (hasDurableQueue) {
+      durableQueueSupportByDb.set(env.DB, true);
     }
   }
 
@@ -2030,7 +2029,9 @@ export async function runNotificationCron(
       )
         .bind(nowIsoTick, nowIsoTick, staleLeaseCutoffIso, maxPushSubrequests)
         .all<QueuedDeliveryRow>();
-    } catch {
+    } catch (error) {
+      // A transient D1 failure must never bypass active leases.
+      if (!/no such column: (?:q\.)?(?:claim_token|claimed_at)\b/i.test(String(error))) throw error;
       // Fallback for pre-0015 schemas without claim_token/claimed_at columns
       supportsClaimLease = false;
       dueRes = await env.DB.prepare(
@@ -2076,9 +2077,10 @@ export async function runNotificationCron(
          SET claim_token = ?, claimed_at = ?, updated_at = ?
          WHERE id IN (SELECT value FROM json_each(?))
            AND status = 'pending'
+           AND next_retry_at <= ? AND expires_at > ?
            AND (claim_token IS NULL OR claimed_at <= ?)`
       )
-        .bind(tickClaimToken, nowIsoTick, nowIsoTick, JSON.stringify(candidateIds), staleLeaseCutoffIso)
+        .bind(tickClaimToken, nowIsoTick, nowIsoTick, JSON.stringify(candidateIds), nowIsoTick, nowIsoTick, staleLeaseCutoffIso)
         .run();
 
       const claimedRes = await env.DB.prepare(
@@ -2159,7 +2161,7 @@ export async function runNotificationCron(
             payload,
             vapid,
             2,
-            { tryReserveSubrequest }
+            { tryReserveSubrequest, deadline: tickEpochMs + (Date.parse(item.expires_at) - nowUtc.getTime()) }
           );
 
           if (sendRes.budgetExhausted && (sendRes.attemptsUsed ?? 0) === 0) {
@@ -2200,7 +2202,8 @@ export async function runNotificationCron(
           } else if (sendRes.retryable || sendRes.budgetExhausted) {
             const nextAttempts = item.attempt_count + 1;
             const retryDelaySec = sendRes.retryAfterSeconds ?? 300;
-            const nextRetryIso = new Date(nowUtc.getTime() + retryDelaySec * 1000).toISOString();
+            const elapsedMs = sendRes.retryAfterSeconds ? Math.max(0, Date.now() - tickEpochMs) : 0;
+            const nextRetryIso = new Date(nowUtc.getTime() + elapsedMs + retryDelaySec * 1000).toISOString();
             if (nextAttempts < MAX_QUEUE_DELIVERY_ATTEMPTS && nextRetryIso < item.expires_at) {
               stats.retried = (stats.retried ?? 0) + 1;
               chunkRetried.push({

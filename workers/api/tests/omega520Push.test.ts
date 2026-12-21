@@ -82,7 +82,9 @@ test('default Cron budget updates only delivered subscriptions and drains the re
     }
     const env = { DB: db.asD1(), VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_PUBLIC_KEY: vapid.publicKey } as Env;
     const delivered = new Set<string>();
-    globalThis.fetch = (async (url: string) => {
+    const providerTtls: number[] = [];
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      providerTtls.push(Number(new Headers(init?.headers).get('TTL')));
       delivered.add(url);
       return new Response(null, {status: 201});
     }) as typeof fetch;
@@ -95,6 +97,8 @@ test('default Cron budget updates only delivered subscriptions and drains the re
     assert.equal(next.sent, 5);
     assert.equal(next.pendingQueueSize, 0);
     assert.equal(delivered.size, 30);
+    assert.equal(providerTtls.length, 30);
+    assert.ok(providerTtls.slice(25).every(ttl => ttl > 0 && ttl <= 3300));
 
     // Same lesson and date for two profiles, with conflicting marks and a shared
     // attendance read. Each queued body must contain only its own user's result.
@@ -257,5 +261,34 @@ test('Wave N.2C: Earliest-Deadline-First prioritizes 15m before_lesson ahead of 
   } finally {
     globalThis.fetch = original;
     db.close();
+  }
+});
+
+test('queue delivery caps provider TTL at the remaining window and respects short Retry-After', async () => {
+  const vapid = await credentials();
+  const sub = {
+    endpoint: 'https://fcm.googleapis.com/send/synthetic',
+    p256dh: vapid.publicKey,
+    auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url'),
+  };
+  const original = globalThis.fetch;
+  const ttls: number[] = [];
+  try {
+    globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
+      ttls.push(Number(new Headers(init?.headers).get('TTL')));
+      return new Response(null, { status: 429, headers: { 'Retry-After': '2' } });
+    }) as typeof fetch;
+    const payload = { title: 'test', body: 'test', ttlSeconds: 900 };
+    const deadline = Date.now() + 300_000;
+    const result = await sendWebPushWithRetry(sub, payload, vapid, 2, { deadline });
+    assert.equal(result.retryAfterSeconds, 2);
+    assert.equal(ttls.length, 1);
+    assert.ok(ttls[0]! > 0 && ttls[0]! <= 300);
+    const stale = await sendWebPushWithRetry(sub, payload, vapid, 2, { deadline: Date.now() - 1 });
+    assert.equal(stale.ok, false);
+    assert.equal(stale.expired, false, 'a late notification must not revoke the subscription');
+    assert.equal(ttls.length, 1);
+  } finally {
+    globalThis.fetch = original;
   }
 });
