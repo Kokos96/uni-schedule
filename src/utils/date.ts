@@ -108,6 +108,51 @@ export function getWeekDates(anchor: Date, includeWeekends = false): Date[] {
   return Array.from({ length: count }, (_, offset) => addDays(monday, offset));
 }
 
+/** Return true if `date` falls on Saturday (6) or Sunday (0) in local time. */
+export function isWeekendDate(date: Date): boolean {
+  const day = date.getDay();
+  return day === 0 || day === 6;
+}
+
+/**
+ * Resolve `date` to itself if visible, otherwise step in `direction` (+1 forward or -1 backward)
+ * until a visible day is found (at most 2 steps covers any Sat/Sun weekend).
+ */
+export function resolveVisibleScheduleDate(
+  date: Date,
+  direction: 1 | -1,
+  isVisible: (candidate: Date) => boolean
+): Date {
+  let candidate = addDays(date, 0);
+  for (let i = 0; i < 2 && !isVisible(candidate); i += 1) {
+    candidate = addDays(candidate, direction);
+  }
+  return candidate;
+}
+
+/** Step one visible day forward (+1) or backward (-1) from the resolved visible `current` date. */
+export function stepVisibleScheduleDate(
+  current: Date,
+  direction: 1 | -1,
+  isVisible: (candidate: Date) => boolean
+): Date {
+  const anchor = resolveVisibleScheduleDate(current, 1, isVisible);
+  return resolveVisibleScheduleDate(addDays(anchor, direction), direction, isVisible);
+}
+
+/**
+ * Shift by `deltaWeeks` ISO weeks and keep the resulting date inside the target week
+ * (if landing on a hidden weekend day, snap back to Friday of that same target week).
+ */
+export function shiftWeekVisibleScheduleDate(
+  current: Date,
+  deltaWeeks: number,
+  isVisible: (candidate: Date) => boolean
+): Date {
+  const anchor = resolveVisibleScheduleDate(current, 1, isVisible);
+  return resolveVisibleScheduleDate(addDays(anchor, deltaWeeks * 7), -1, isVisible);
+}
+
 /** Convert Date.getDay() (0=Sun..6=Sat) into schedule dayNumber (1=Mon..7=Sun). */
 export function getScheduleDayNumber(date: Date): number {
   const day = date.getDay();

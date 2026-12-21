@@ -50,11 +50,14 @@ import {
   resolveTargetLessonIdForMutation,
 } from './utils/attendanceResolution';
 import {
-  addDays,
   formatIsoDate,
   getWeekDates,
   getWeekParity,
+  isWeekendDate,
   parseIsoDate,
+  resolveVisibleScheduleDate,
+  shiftWeekVisibleScheduleDate,
+  stepVisibleScheduleDate,
 } from './utils/date';
 import { isDateInConfirmedSessionInterval, isDateWithinCurrentSemester } from './utils/academicCalendar';
 import { buildWeekGrid, lessonsMap as builtinLessonsMap } from './utils/schedule';
@@ -135,7 +138,7 @@ const AppContent: React.FC = () => {
   useRouteScroll(activeTab);
 
   const { todayDate, todayIso, refreshToday } = useTodayDate();
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [requestedDate, setSelectedDate] = useState<Date>(() => new Date());
 
   const {
     settings,
@@ -209,9 +212,6 @@ const AppContent: React.FC = () => {
     notesDrawerOpen: notesDrawerTarget !== null, closeNotesDrawer,
   });
 
-  const selectedIso = useMemo(() => formatIsoDate(selectedDate), [selectedDate]);
-  const isToday = selectedIso === todayIso;
-
   // Surface any localStorage write failures once when they appear
   const activeStorageError =
     settingsStorageError ??
@@ -234,6 +234,25 @@ const AppContent: React.FC = () => {
     enabled: settings.scheduleSourceMode !== 'unconfigured',
   });
 
+  const isVisibleDay = useCallback(
+    (date: Date) => {
+      if (settings.showWeekends || !isWeekendDate(date)) return true;
+      return academicCalendar.getEventsForDate(formatIsoDate(date)).some(
+        (event) =>
+          event.confirmationStatus === 'confirmed' &&
+          (event.eventType === 'exam' || event.eventType === 'credit')
+      );
+    },
+    [settings.showWeekends, academicCalendar.getEventsForDate]
+  );
+
+  const selectedDate = useMemo(
+    () => resolveVisibleScheduleDate(requestedDate, 1, isVisibleDay),
+    [requestedDate, isVisibleDay]
+  );
+  const selectedIso = useMemo(() => formatIsoDate(selectedDate), [selectedDate]);
+  const isToday = selectedIso === todayIso;
+
   const shouldShowOrdinaryDate = useCallback((isoDate: string) => {
     if (settings.scheduleSourceMode !== 'builtin') return true;
     return isDateWithinCurrentSemester(isoDate) &&
@@ -244,18 +263,10 @@ const AppContent: React.FC = () => {
       );
   }, [settings.scheduleSourceMode, academicCalendar.events, academicCalendar.getEventsForDate]);
 
-  const weekDates = useMemo(() => {
-    const fullWeek = getWeekDates(selectedDate, true);
-    if (settings.showWeekends) return fullWeek;
-    return fullWeek.filter((date, index) => {
-      if (index < 5) return true;
-      const iso = formatIsoDate(date);
-      return iso === selectedIso || academicCalendar.getEventsForDate(iso).some(
-        (event) => event.confirmationStatus === 'confirmed' &&
-          (event.eventType === 'exam' || event.eventType === 'credit')
-      );
-    });
-  }, [selectedDate, selectedIso, settings.showWeekends, academicCalendar.getEventsForDate]);
+  const weekDates = useMemo(
+    () => getWeekDates(selectedDate, true).filter(isVisibleDay),
+    [selectedDate, isVisibleDay]
+  );
 
   const weekParity = useMemo(
     () => getWeekParity(selectedDate, settings.semesterStartDate),
@@ -382,16 +393,16 @@ const AppContent: React.FC = () => {
   }, [settings.theme, updateSettings]);
 
   const handlePrevDay = useCallback(() => {
-    setSelectedDate((prev) => addDays(prev, -1));
-  }, []);
+    setSelectedDate((prev) => stepVisibleScheduleDate(prev, -1, isVisibleDay));
+  }, [isVisibleDay]);
 
   const handleNextDay = useCallback(() => {
-    setSelectedDate((prev) => addDays(prev, 1));
-  }, []);
+    setSelectedDate((prev) => stepVisibleScheduleDate(prev, 1, isVisibleDay));
+  }, [isVisibleDay]);
 
   const handleShiftWeek = useCallback((deltaWeeks: number) => {
-    setSelectedDate((prev) => addDays(prev, deltaWeeks * 7));
-  }, []);
+    setSelectedDate((prev) => shiftWeekVisibleScheduleDate(prev, deltaWeeks, isVisibleDay));
+  }, [isVisibleDay]);
 
   const handleResetToToday = useCallback(() => {
     const now = refreshToday();
