@@ -395,6 +395,11 @@ describe('workers/api Stage 4 Web Push & Cron', () => {
 
     const beforeEnd = evaluateNotificationsForUser(baseRow, { isoDate: '2026-11-20', weekday: 5, minutesOfDay: 580 }, lessons, 4);
     assert.equal(beforeEnd[0]?.type, 'before_end');
+    assert.equal(beforeEnd[0]?.payload.ttlSeconds, 600);
+    const late = evaluateNotificationsForUser(baseRow, { isoDate: '2026-11-20', weekday: 5, minutesOfDay: 584 }, lessons, 4, undefined, undefined, true);
+    assert.equal(late[0]?.payload.ttlSeconds, 360);
+    assert.match(late[0]?.payload.body ?? '', /Кінець о 09:50/);
+    assert.doesNotMatch(late[0]?.payload.body ?? '', /хв/);
 
     const friday = evaluateNotificationsForUser(baseRow, { isoDate: '2026-11-20', weekday: 5, minutesOfDay: 1080 }, lessons, 4);
     assert.equal(friday[0]?.type, 'friday');

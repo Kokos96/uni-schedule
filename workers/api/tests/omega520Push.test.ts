@@ -292,3 +292,33 @@ test('queue delivery caps provider TTL at the remaining window and respects shor
     globalThis.fetch = original;
   }
 });
+
+test('a short lead time never permits delivery at or after lesson start', async () => {
+  const original = globalThis.fetch;
+  const vapid = await credentials();
+  const client = await credentials();
+  for (const lead of [5, 10]) {
+    const db = new RealSqliteD1();
+    try {
+      db.applyMigrations('workers/api/migrations');
+      await seedBeforeLessonBurst(db, 51, client.publicKey);
+      db.sqlite.prepare('UPDATE notification_preferences SET before_lesson_minutes=?').run(lead);
+      const env = { DB: db.asD1(), VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_PUBLIC_KEY: vapid.publicKey } as Env;
+      const start = Date.parse('2026-12-21T06:30:00Z');
+      const attempts: number[] = [];
+      for (let left = lead; left >= 0; left -= 5) {
+        globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
+          attempts.push(left * 60 - Number(new Headers(init?.headers).get('TTL')));
+          return new Response(null, { status: 201 });
+        }) as typeof fetch;
+        await runNotificationCron(env, new Date(start - left * 60_000));
+      }
+      assert.equal(attempts.length, 25 * lead / 5);
+      assert.ok(attempts.every(slack => slack >= 0));
+      assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM notification_delivery_queue WHERE status='expired'").get()?.n, 51 - attempts.length);
+    } finally {
+      globalThis.fetch = original;
+      db.close();
+    }
+  }
+});

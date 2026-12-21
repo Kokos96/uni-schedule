@@ -545,7 +545,8 @@ export function evaluateNotificationsForUser(
   todayLessons: readonly ScheduledLessonRow[],
   weekLessonsCount: number,
   todaySummary?: AttendanceSummaryCounts,
-  weekSummary?: AttendanceSummaryCounts
+  weekSummary?: AttendanceSummaryCounts,
+  queued = false
 ): CandidateNotification[] {
   const candidates: CandidateNotification[] = [];
   const scheduleScope = `${row.university_id}:${row.group_id}:s${row.subgroup}`;
@@ -595,10 +596,10 @@ export function evaluateNotificationsForUser(
           dedupKey: `${row.sub_id}:${scheduleScope}:before_lesson:${local.isoDate}:${lesson.lesson_id}@${lesson.start_time}`,
           payload: {
             title: 'Uni Schedule',
-            body: `Через ${row.before_lesson_minutes} хв — ${lesson.subject}\n${lesson.start_time}–${lesson.end_time}${roomText}`,
+            body: `${queued ? "Початок пари" : `Через ${startMin - local.minutesOfDay} хв`} — ${lesson.subject}\n${lesson.start_time}–${lesson.end_time}${roomText}`,
             tag: `before-${lesson.lesson_id}-${local.isoDate}`,
             url: `/?date=${local.isoDate}&lesson=${encodeURIComponent(lesson.lesson_id)}`,
-            ttlSeconds: 900,
+            ttlSeconds: Math.min(15, startMin - local.minutesOfDay) * 60,
             urgency: 'high',
             actions: [{ action: 'open-schedule', title: 'Деталі пари' }],
           },
@@ -614,10 +615,10 @@ export function evaluateNotificationsForUser(
           dedupKey: `${row.sub_id}:${scheduleScope}:before_end:${local.isoDate}:${lesson.lesson_id}@${lesson.end_time}`,
           payload: {
             title: 'Uni Schedule',
-            body: `До завершення пари ${row.before_end_minutes} хв — ${lesson.subject}\nКінець о ${lesson.end_time}. Не забудь відмітити відвідуваність.`,
+            body: `${queued ? "Завершення пари" : `До завершення пари ${endMin - local.minutesOfDay} хв`} — ${lesson.subject}\nКінець о ${lesson.end_time}. Не забудь відмітити відвідуваність.`,
             tag: `end-${lesson.lesson_id}-${local.isoDate}`,
             url: `/?date=${local.isoDate}&lesson=${encodeURIComponent(lesson.lesson_id)}`,
-            ttlSeconds: 900,
+            ttlSeconds: Math.min(15, endMin - local.minutesOfDay) * 60,
             urgency: 'high',
             actions: [{ action: 'open-schedule', title: 'Відмітити' }],
           },
@@ -1711,7 +1712,8 @@ export async function runNotificationCron(
             todayLessons,
             weekLessons.length,
             todaySummary,
-            weekSummary
+            weekSummary,
+            hasDurableQueue
           );
       const candidates: Array<{
         dedupKey: string;
@@ -1751,7 +1753,9 @@ export async function runNotificationCron(
           }
           alreadyPendingKeys.add(candidate.dedupKey);
           const maxLateMin = getMaxLatenessMinutesForType(candidate.type);
-          const expiresAtIso = new Date(nowUtc.getTime() + maxLateMin * 60_000).toISOString();
+          // A reminder must expire before the event even for 5/10-minute preferences.
+          const lifetime = Math.min(maxLateMin * 60, candidate.payload.ttlSeconds ?? Infinity);
+          const expiresAtIso = new Date(nowUtc.getTime() + lifetime * 1000).toISOString();
           pendingEnqueueItems.push({
             id: crypto.randomUUID(),
             dedupKey: candidate.dedupKey,
